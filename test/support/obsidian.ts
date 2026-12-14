@@ -1,0 +1,12 @@
+// A stand-in for the "obsidian" module, which only exists inside the app. Modules
+// under test import these names, and some extend the classes at load time, so each
+// has to exist; none of them is called by the code the tests reach.
+export class App {}
+export class TFile {}
+export class Component {}
+export class Events {}
+export class MarkdownView {}
+export class Notice {}
+export class Plugin extends Component {}
+export class PluginSettingTab {}
+export const normalizePath = (path: string): string => path;

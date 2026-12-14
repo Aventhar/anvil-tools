@@ -1,0 +1,54 @@
+/*
+ * Anvil-Tools. Each module's rules sit under its own heading, and every selector is
+ * scoped to the plugin's root class or its `at-` prefix (see anvil-kit's SUITE.md).
+ */
+
+/* anvil-kit:tokens:start */
+/*
+ * Anvil suite design tokens. Every Anvil plugin carries this same block, so their
+ * chrome (editors, panels, dialogs, settings) shares one rhythm.
+ *
+ * Tokens are for a plugin's own interface, never for what a user's content draws:
+ * that must look the same in a vault without the theme it was made in.
+ *
+ * Colours are never set here. They come from Obsidian's theme variables, so every
+ * Anvil plugin follows the user's theme, light and dark alike.
+ *
+ * Several plugins define these on body, and the last stylesheet loaded wins. So a
+ * token's value changes only with care, and a token is never removed: an older
+ * plugin may still read it.
+ */
+body {
+	/* Spacing, on a 2px grid. */
+	--anvil-space-1: 2px;
+	--anvil-space-2: 4px;
+	--anvil-space-3: 6px;
+	--anvil-space-4: 8px;
+	--anvil-space-5: 12px;
+	--anvil-space-6: 16px;
+	--anvil-space-7: 24px;
+
+	/* Corners follow the theme. */
+	--anvil-radius-s: var(--radius-s);
+	--anvil-radius-m: var(--radius-m);
+	--anvil-radius-l: var(--radius-l);
+
+	/* Interface text follows the user's interface font size. */
+	--anvil-text-smaller: var(--font-ui-smaller);
+	--anvil-text-small: var(--font-ui-small);
+	--anvil-text-medium: var(--font-ui-medium);
+
+	/* Roles, named for what they do, mapped to the theme. */
+	--anvil-border: var(--background-modifier-border);
+	--anvil-border-focus: var(--background-modifier-border-focus);
+	--anvil-hover: var(--background-modifier-hover);
+	--anvil-panel: var(--background-secondary);
+	--anvil-muted: var(--text-muted);
+	--anvil-faint: var(--text-faint);
+	--anvil-accent: var(--interactive-accent);
+	--anvil-error: var(--text-error);
+	--anvil-warning: var(--text-warning);
+
+	--anvil-transition: 120ms ease-in-out;
+}
+/* anvil-kit:tokens:end */

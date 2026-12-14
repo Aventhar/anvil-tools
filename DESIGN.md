@@ -1,0 +1,84 @@
+# Anvil-Tools — Design
+
+## Positioning
+
+Anvil-Tools gathers small fixes for everyday annoyances: things too small to be a
+plugin of their own, too useful to go without. Each is a module the user switches on.
+A module that grows a real interface of its own, with an editor or a library, has
+outgrown Anvil-Tools and becomes its own Anvil plugin.
+
+## Modules
+
+A module is an entry in `src/modules/index.ts`:
+
+- `id`, `name` and `description`, shown in settings;
+- `create(app, data)`, which returns an Obsidian `Component` holding everything the
+  module does: its events, timers and DOM;
+- `settings`, the module's declarative setting definitions, and `controls`, which read
+  and write them in the plugin's data.
+
+The plugin keeps one running component per switched-on module, added as a child of
+the plugin. Switching a module off removes the child, so Obsidian unloads its events
+and the module's `onunload` clears the rest. Nothing needs a reload, and a module
+that is off costs nothing.
+
+Rules every module keeps:
+
+- **Off by default.** Installing Anvil-Tools changes nothing until a module is on.
+- **Undo on unload.** Whatever a module adds to the screen or the workspace, it takes
+  away when switched off.
+- **Notes are the user's.** A module reads notes freely but writes to them only when
+  the user asks, through `vault.process`.
+- **Every window.** Timers and DOM use the window the note is in.
+- **Logic testable without Obsidian.** The decision (should this note fold?) is a
+  plain function with tests; the component only wires it to the workspace.
+
+## Settings and data
+
+`data.json` holds `modules` (id → on/off), one object per module's settings, and
+`dataVersion`. Loading keeps keys it doesn't know, so data saved by a newer version
+survives an older one, which also says so with a notice. Settings sync from another
+device through `onExternalSettingsChange`, which restarts modules as needed.
+
+The settings tab uses Obsidian's declarative settings: one group per module, a
+**Turn on** toggle, and the module's settings shown only while it's on.
+
+## One owner per job
+
+Where Anvil-Tools and another Anvil plugin could both do a job, one does it. Each
+plugin publishes a versioned API through anvil-kit's registry (see anvil-kit's
+`SUITE.md`), and the other asks before acting.
+
+Anvil-Tools publishes `AnvilToolsApi` (`TOOLS_API_VERSION` 1): the modules and
+whether each is on, `foldsPropertiesOf(path)`, and `onModulesChanged`. Anvil-Layouts
+asks `foldsPropertiesOf` before folding properties in a note with a layout, and leaves
+the note to Anvil-Tools when it answers yes. The more general tool wins: the user's
+broader choice is the one that applies.
+
+## Fold properties on open
+
+Obsidian has no API to fold the properties panel, so the module clicks the panel's
+header, as a person would, 150 ms after the note opens (once the panel is drawn).
+It only folds: an already-folded or hidden panel is left alone, and each tab
+remembers the note it last folded, so switching back to a tab, or unfolding by hand,
+is respected. It listens to both `file-open` and `active-leaf-change`, because opening
+the active note in a second tab changes the tab but not the active file.
+
+## Planned
+
+Each would be a module, off by default.
+
+- **Spell-check dictionary export and import.** Obsidian's dictionary belongs to the
+  app, not the vault. Electron can list and add its words
+  (`listWordsInSpellCheckerDictionary`, `addWordToSpellCheckerDictionary`), so the
+  list could be kept as a vault note that Sync carries between devices. Desktop only;
+  on macOS the words may go to the system's learned words, which needs testing first.
+- **Text to styled symbols.** CSS rules that show a short typed string as styled text
+  or a symbol (font, colour, background), such as action icons in game notes. Showing
+  without changing the note (an editor decoration plus a reading-view
+  post-processor) is preferred; replacing as you type could be a per-rule option.
+  Fonts come from the user, through Anvil-Layouts' font import, never bundled.
+
+Other ideas, not yet chosen: view mode per note or folder from a property, read-only
+notes (`locked: true`), hiding chosen properties, exporting hotkeys and snippet lists,
+closing duplicate tabs, copying a note as clean or rich text.

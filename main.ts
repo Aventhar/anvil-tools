@@ -1,0 +1,160 @@
+import {
+	App,
+	Component,
+	Events,
+	Notice,
+	Plugin,
+	PluginSettingTab,
+	SettingDefinitionItem,
+} from "obsidian";
+import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publishApi } from "./src/kit";
+import { MODULES, ToolModule } from "./src/modules";
+import { FoldPropertiesModule } from "./src/modules/fold-properties";
+import { AnvilToolsData, DATA_VERSION, SavedData, defaultData, loadSettings } from "./src/settings";
+
+export default class AnvilToolsPlugin extends Plugin {
+	data: AnvilToolsData = defaultData();
+
+	/** Fires "changed" when a module is switched, or its settings change. */
+	readonly moduleEvents = new Events();
+
+	/** The modules switched on, each running as a child of the plugin. */
+	private running = new Map<string, Component>();
+
+	private readonly settingTab = new AnvilToolsSettingTab(this.app, this);
+
+	async onload(): Promise<void> {
+		const saved = (await this.loadData()) as SavedData | null;
+		this.data = loadSettings(saved);
+		if (this.data.dataVersion > DATA_VERSION) {
+			new Notice(
+				"Anvil-Tools: these settings were saved by a newer version of the plugin. " +
+					"Update it to be sure everything they hold is understood."
+			);
+		}
+
+		this.addSettingTab(this.settingTab);
+		this.syncModules();
+
+		// Last, so another Anvil plugin told of it finds everything ready.
+		publishApi(this, this.createApi());
+	}
+
+	/**
+	 * Settings rewritten from outside, by Obsidian Sync most often. Taken in at once:
+	 * otherwise the next save here would write this device's older copy over them.
+	 */
+	async onExternalSettingsChange(): Promise<void> {
+		this.data = loadSettings((await this.loadData()) as SavedData | null);
+		this.syncModules();
+		this.moduleEvents.trigger("changed");
+		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+	}
+
+	async save(): Promise<void> {
+		await this.saveData(this.data);
+	}
+
+	isOn(id: string): boolean {
+		return this.data.modules[id] === true;
+	}
+
+	async setModule(id: string, on: boolean): Promise<void> {
+		this.data.modules[id] = on;
+		await this.save();
+		this.syncModules();
+		this.moduleEvents.trigger("changed");
+	}
+
+	/** Starts the modules switched on and stops the ones switched off. */
+	private syncModules(): void {
+		for (const module of MODULES) {
+			const running = this.running.get(module.id);
+			if (this.isOn(module.id) && !running) {
+				this.running.set(module.id, this.addChild(module.create(this.app, () => this.data)));
+			} else if (!this.isOn(module.id) && running) {
+				this.removeChild(running);
+				this.running.delete(module.id);
+			}
+		}
+	}
+
+	private createApi(): AnvilToolsApi {
+		return {
+			plugin: TOOLS_PLUGIN_ID,
+			pluginVersion: this.manifest.version,
+			apiVersion: TOOLS_API_VERSION,
+			modules: () => MODULES.map(({ id, name }) => ({ id, name, on: this.isOn(id) })),
+			isOn: (id) => this.isOn(id),
+			foldsPropertiesOf: (path) => {
+				const fold = this.running.get(TOOLS_MODULES.foldProperties);
+				return fold instanceof FoldPropertiesModule && fold.folds(path);
+			},
+			onModulesChanged: (callback, owner) => {
+				owner.registerEvent(this.moduleEvents.on("changed", () => callback()));
+			},
+		};
+	}
+
+	/** The module a namespaced setting key belongs to, as "fold-properties.folders". */
+	controlFor(key: string): ToolModule["controls"][string] | undefined {
+		for (const module of MODULES) {
+			const control = module.controls[key];
+			if (control) return control;
+		}
+		return undefined;
+	}
+}
+
+/** The key a module's on/off switch is stored under in the settings tab. */
+const switchKey = (id: string): string => `module:${id}`;
+
+/**
+ * Settings, described as definitions so that Obsidian draws them and finds them in
+ * its settings search. One group per module: its switch first, and its own settings
+ * beneath, shown while it is on.
+ */
+class AnvilToolsSettingTab extends PluginSettingTab {
+	constructor(app: App, private plugin: AnvilToolsPlugin) {
+		super(app, plugin);
+	}
+
+	getControlValue(key: string): unknown {
+		if (key.startsWith("module:")) return this.plugin.isOn(key.slice("module:".length));
+		return this.plugin.controlFor(key)?.get(this.plugin.data);
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		if (key.startsWith("module:")) {
+			await this.plugin.setModule(key.slice("module:".length), value === true);
+			// The module's own settings appear or go with it.
+			this.update();
+			return;
+		}
+		const control = this.plugin.controlFor(key);
+		if (!control) return;
+		control.set(this.plugin.data, value);
+		await this.plugin.save();
+		this.plugin.moduleEvents.trigger("changed");
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return MODULES.map((module) => ({
+			type: "group" as const,
+			id: module.id,
+			heading: module.name,
+			items: [
+				{
+					name: "Turn on",
+					id: `${module.id}-on`,
+					desc: module.description,
+					control: { type: "toggle" as const, key: switchKey(module.id) },
+				},
+				...module.settings.map((setting) => ({
+					...setting,
+					visible: () => this.plugin.isOn(module.id),
+				})),
+			],
+		}));
+	}
+}
