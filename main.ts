@@ -86,9 +86,9 @@ export default class AnvilToolsPlugin extends Plugin {
 			apiVersion: TOOLS_API_VERSION,
 			modules: () => MODULES.map(({ id, name }) => ({ id, name, on: this.isOn(id) })),
 			isOn: (id) => this.isOn(id),
-			foldsPropertiesOf: (path) => {
+			propertiesOnOpen: async (path) => {
 				const fold = this.running.get(TOOLS_MODULES.foldProperties);
-				return fold instanceof FoldPropertiesModule && fold.folds(path);
+				return fold instanceof FoldPropertiesModule ? fold.decisionFor(path) : undefined;
 			},
 			onModulesChanged: (callback, owner) => {
 				owner.registerEvent(this.moduleEvents.on("changed", () => callback()));
@@ -139,22 +139,36 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
-		return MODULES.map((module) => ({
-			type: "group" as const,
-			id: module.id,
-			heading: module.name,
-			items: [
+		return MODULES.flatMap((module) => {
+			const visible = (): boolean => this.plugin.isOn(module.id);
+			const [first, ...rest] = module.settings;
+			const groups: SettingDefinitionItem[] = [
 				{
-					name: "Turn on",
-					id: `${module.id}-on`,
-					desc: module.description,
-					control: { type: "toggle" as const, key: switchKey(module.id) },
+					type: "group" as const,
+					id: module.id,
+					heading: module.name,
+					items: [
+						{
+							name: "Turn on",
+							id: `${module.id}-on`,
+							desc: module.description,
+							control: { type: "toggle" as const, key: switchKey(module.id) },
+						},
+						// A first section with no heading of its own sits under the switch.
+						...(first && !first.heading ? first.items.map((item) => ({ ...item, visible })) : []),
+					],
 				},
-				...module.settings.map((setting) => ({
-					...setting,
-					visible: () => this.plugin.isOn(module.id),
-				})),
-			],
-		}));
+			];
+			for (const section of first?.heading ? module.settings : rest) {
+				groups.push({
+					type: "group" as const,
+					id: `${module.id}-${section.heading ?? ""}`,
+					heading: section.heading,
+					visible,
+					items: section.items,
+				});
+			}
+			return groups;
+		});
 	}
 }

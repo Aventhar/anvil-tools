@@ -61,20 +61,46 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 
 A note's properties panel starts folded, so the note itself is what you see first.
 
-- It only ever folds. Unfold the panel and it stays open until you open that note
-  again; switching back to a tab doesn't fold it a second time.
-- Properties already folded, or not shown at all, are left as they are.
+- Unfold the panel and it stays open until you open that note again; switching back
+  to a tab doesn't fold it a second time.
+- Obsidian remembers each note's fold, so a note folded once also opens folded with
+  the module off, until you unfold it.
 - It works the same in Reading view and Live Preview, and in pop-out windows.
 
-Settings:
+**A note can decide for itself.** Add the property `fold-properties: false` to a note
+to have it always open unfolded (if it was folded, it's unfolded), or
+`fold-properties: true` to have it always fold, whatever the settings say.
 
-- **Only in these folders.** Folder paths, separated by commas or one per line.
-  Subfolders count. Leave empty to fold everywhere.
+Settings, in three groups:
+
+*Where to fold*
+
+- **Only in these folders.** Folder paths, separated by commas. Subfolders count.
+  Leave empty to fold everywhere.
+- **Never in these folders.** Folders whose notes always open unfolded, such as
+  `Templates`. Wins over the folders above.
+- **Only with these tags.** Tags, with or without `#`, separated by commas. Nested
+  tags count: `project` covers `project/active`. Leave empty for any note.
+- **Never with these tags.** Notes with one of these tags open unfolded.
+
+*Which notes to fold*
+
 - **Only with at least this many properties.** Notes with fewer are left unfolded.
   Notes with no properties are never touched.
+- **Leave new notes open.** On by default. A note made in the last minute opens with
+  its properties showing, ready to fill in.
+- **Leave notes with a layout open.** Off by default. On, notes holding an
+  [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) layout block open with
+  their properties showing.
 
-Anvil-Layouts has its own *Fold properties in notes with a layout*. With this module
-on, the notes it folds are left to Anvil-Tools, so the two never fold the same note.
+*When to fold*
+
+- **Fold in.** Reading and editing views, or only one of them: the view a note opens
+  in. Switching views afterwards changes nothing.
+
+The rules apply in this order: the note's own `fold-properties`; then *Leave notes
+with a layout open*; then anything that says never (skipped folders and tags, new notes); then
+everything that says only (folders, tags, number of properties, view).
 
 ---
 
@@ -91,7 +117,8 @@ writes nothing to your notes. Its only file is its own settings, in
 `.obsidian/plugins/anvil-tools/data.json`.
 
 Fold properties on open changes only what's on screen: it clicks the properties
-header as you would. Your notes are not changed.
+header as you would, and Obsidian remembers that fold as it would yours. It reads
+your notes' properties, tags and text, and changes none of them.
 
 ## Development
 

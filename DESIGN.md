@@ -50,19 +50,41 @@ plugin publishes a versioned API through anvil-kit's registry (see anvil-kit's
 `SUITE.md`), and the other asks before acting.
 
 Anvil-Tools publishes `AnvilToolsApi` (`TOOLS_API_VERSION` 1): the modules and
-whether each is on, `foldsPropertiesOf(path)`, and `onModulesChanged`. Anvil-Layouts
-asks `foldsPropertiesOf` before folding properties in a note with a layout, and leaves
-the note to Anvil-Tools when it answers yes. The more general tool wins: the user's
+whether each is on, `propertiesOnOpen(path)`, and `onModulesChanged`. Anvil-Layouts
+asks `propertiesOnOpen` before folding properties in a note with a layout, and leaves
+the note to Anvil-Tools whenever it answers. The more general tool wins: the user's
 broader choice is the one that applies.
 
 ## Fold properties on open
 
 Obsidian has no API to fold the properties panel, so the module clicks the panel's
-header, as a person would, 150 ms after the note opens (once the panel is drawn).
-It only folds: an already-folded or hidden panel is left alone, and each tab
-remembers the note it last folded, so switching back to a tab, or unfolding by hand,
-is respected. It listens to both `file-open` and `active-leaf-change`, because opening
-the active note in a second tab changes the tab but not the active file.
+header, as a person would. It listens to both `file-open` and `active-leaf-change`,
+because opening the active note in a second tab changes the tab but not the active
+file, and each tab remembers the note it last handled, so switching back to a tab,
+or unfolding by hand, is respected.
+
+It decides 150 ms after the note opens, when the panel is drawn and the view the note
+opened in is settled; earlier, the view may not hold the note's text or its final
+mode yet. A long note in Reading view can take longer to draw, so it looks again
+for about a second. The note's text comes from `vault.cachedRead`, not the view, for
+the same reason.
+
+`decide` is a plain function over `NoteFacts` (path, property count, tags, the
+note's own `fold-properties`, age, whether it holds a layout block, view), so every
+rule is tested without Obsidian. It answers `"fold"`, `"open"` or nothing:
+
+- `"fold"` folds a panel that is open.
+- `"open"` unfolds a panel that is folded. Only a note's own `fold-properties: false`
+  and *Leave notes with a layout open* give it, because those promise a note that
+  opens unfolded, and Obsidian remembers each note's fold, so a note folded once
+  would otherwise stay folded.
+- Nothing: the module leaves the panel as it is.
+
+The same answer is what `propertiesOnOpen` gives Anvil-Layouts, which folds a layout
+note itself only when the answer is nothing. Anvil-Layouts asks once the panel is
+drawn too, so both decide from the same settled view. This is a bridge: Anvil-Layouts'
+own folding setting is to be removed once Anvil-Tools is published, leaving the job
+to this module alone.
 
 ## Planned
 

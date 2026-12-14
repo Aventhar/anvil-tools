@@ -11,12 +11,28 @@
 import { App, Component, SettingDefinition } from "obsidian";
 import { TOOLS_MODULES } from "../kit";
 import { AnvilToolsData } from "../settings";
-import { FoldPropertiesModule, parseFolders } from "./fold-properties";
+import {
+	FoldPropertiesModule,
+	FoldSettings,
+	FoldView,
+	OVERRIDE_PROPERTY,
+	parseFolders,
+	parseTags,
+} from "./fold-properties";
 
 /** One setting a module adds under its switch, read from and written to the data. */
 export interface ModuleControl {
 	get(data: AnvilToolsData): unknown;
 	set(data: AnvilToolsData, value: unknown): void;
+}
+
+/**
+ * Settings shown together. A module's first section sits under its switch; the rest
+ * follow as groups of their own, with their heading. All are shown while it is on.
+ */
+export interface SettingSection {
+	heading?: string;
+	items: SettingDefinition[];
 }
 
 export interface ToolModule {
@@ -25,10 +41,38 @@ export interface ToolModule {
 	/** What it does, for the settings tab: one or two sentences. */
 	description: string;
 	create(app: App, data: () => AnvilToolsData): Component;
-	/** Settings shown under the module's switch while it is on. Keys are module-prefixed. */
-	settings: SettingDefinition[];
+	/** Settings shown while the module is on. Keys are module-prefixed. */
+	settings: SettingSection[];
 	controls: Record<string, ModuleControl>;
 }
+
+/** A text setting holding a list, read and written through a parser. */
+function listControl(field: "folders" | "skipFolders" | "tags" | "skipTags", parse: (text: string) => string[]): ModuleControl {
+	return {
+		get: (data) => data.foldProperties[field].join(", "),
+		set: (data, value) => {
+			data.foldProperties[field] = parse(typeof value === "string" ? value : "");
+		},
+	};
+}
+
+/** A dropdown setting, which keeps the saved value only if it is one of the choices. */
+function choiceControl<F extends "view">(field: F, choices: Record<FoldSettings[F], string>): ModuleControl {
+	return {
+		get: (data) => data.foldProperties[field],
+		set: (data, value) => {
+			if (typeof value === "string" && Object.prototype.hasOwnProperty.call(choices, value)) {
+				data.foldProperties[field] = value as FoldSettings[F];
+			}
+		},
+	};
+}
+
+const VIEW_CHOICES: Record<FoldView, string> = {
+	both: "Reading and editing",
+	reading: "Reading view only",
+	editing: "Editing view only",
+};
 
 export const MODULES: ToolModule[] = [
 	{
@@ -36,27 +80,72 @@ export const MODULES: ToolModule[] = [
 		name: "Fold properties on open",
 		description:
 			"A note opens with its properties folded, so the note is what you see first. " +
-			"Click Properties to unfold them; they stay open until you open the note again.",
+			"Click Properties to unfold them; they stay open until you open the note again. " +
+			`A note with ${OVERRIDE_PROPERTY}: false always opens unfolded, and one with ` +
+			`${OVERRIDE_PROPERTY}: true always folds, whatever the settings below say.`,
 		create: (app, data) => new FoldPropertiesModule(app, () => data().foldProperties),
 		settings: [
 			{
-				name: "Only in these folders",
-				desc: "Folder paths, separated by commas. Subfolders count too. Empty folds everywhere.",
-				control: { type: "text", key: "fold-properties.folders", placeholder: "Projects, Journal/2026" },
+				heading: "Where to fold",
+				items: [
+					{
+						name: "Only in these folders",
+						desc: "Folder paths, separated by commas. Subfolders count too. Empty folds everywhere.",
+						control: { type: "text", key: "fold-properties.folders", placeholder: "Projects, Journal/2026" },
+					},
+					{
+						name: "Never in these folders",
+						desc: "Folders, and their subfolders, whose notes always open unfolded.",
+						control: { type: "text", key: "fold-properties.skipFolders", placeholder: "Templates, Daily" },
+					},
+					{
+						name: "Only with these tags",
+						desc: "Tags, separated by commas. Nested tags count too: project covers project/active. Empty folds any note.",
+						control: { type: "text", key: "fold-properties.tags", placeholder: "recipe, character" },
+					},
+					{
+						name: "Never with these tags",
+						desc: "Notes with one of these tags, or one nested under it, always open unfolded.",
+						control: { type: "text", key: "fold-properties.skipTags", placeholder: "draft" },
+					},
+				],
 			},
 			{
-				name: "Only with at least this many properties",
-				desc: "A note with only a property or two can show them; one with many is folded.",
-				control: { type: "number", key: "fold-properties.minProperties", min: 1 },
+				heading: "Which notes to fold",
+				items: [
+					{
+						name: "Only with at least this many properties",
+						desc: "A note with only a property or two can show them; one with many is folded.",
+						control: { type: "number", key: "fold-properties.minProperties", min: 1 },
+					},
+					{
+						name: "Leave new notes open",
+						desc: "A note made in the last minute opens with its properties showing, ready to fill in.",
+						control: { type: "toggle", key: "fold-properties.leaveNewOpen" },
+					},
+					{
+						name: "Leave notes with a layout open",
+						desc: "Notes with an Anvil-Layouts layout block open with their properties showing.",
+						control: { type: "toggle", key: "fold-properties.leaveLayoutsOpen" },
+					},
+				],
+			},
+			{
+				heading: "When to fold",
+				items: [
+					{
+						name: "Fold in",
+						desc: "The view a note opens in. Switching views afterwards changes nothing.",
+						control: { type: "dropdown", key: "fold-properties.view", options: VIEW_CHOICES },
+					},
+				],
 			},
 		],
 		controls: {
-			"fold-properties.folders": {
-				get: (data) => data.foldProperties.folders.join(", "),
-				set: (data, value) => {
-					data.foldProperties.folders = parseFolders(typeof value === "string" ? value : "");
-				},
-			},
+			"fold-properties.folders": listControl("folders", parseFolders),
+			"fold-properties.skipFolders": listControl("skipFolders", parseFolders),
+			"fold-properties.tags": listControl("tags", parseTags),
+			"fold-properties.skipTags": listControl("skipTags", parseTags),
 			"fold-properties.minProperties": {
 				get: (data) => data.foldProperties.minProperties,
 				set: (data, value) => {
@@ -64,6 +153,19 @@ export const MODULES: ToolModule[] = [
 					data.foldProperties.minProperties = Number.isFinite(n) && n >= 1 ? n : 1;
 				},
 			},
+			"fold-properties.leaveNewOpen": {
+				get: (data) => data.foldProperties.leaveNewOpen,
+				set: (data, value) => {
+					data.foldProperties.leaveNewOpen = value === true;
+				},
+			},
+			"fold-properties.leaveLayoutsOpen": {
+				get: (data) => data.foldProperties.leaveLayoutsOpen,
+				set: (data, value) => {
+					data.foldProperties.leaveLayoutsOpen = value === true;
+				},
+			},
+			"fold-properties.view": choiceControl("view", VIEW_CHOICES),
 		},
 	},
 ];

@@ -10,3 +10,4 @@ export class Notice {}
 export class Plugin extends Component {}
 export class PluginSettingTab {}
 export const normalizePath = (path: string): string => path;
+export const getAllTags = (): string[] | null => null;

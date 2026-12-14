@@ -2,7 +2,7 @@
  * The shape of Anvil-Tools' settings, and bringing an older file up to date.
  */
 
-import { DEFAULT_FOLD_SETTINGS, FoldSettings } from "./modules/fold-properties";
+import { FoldSettings, defaultFoldSettings } from "./modules/fold-properties";
 
 /**
  * Raise it, and add a step to migrateData, whenever a saved setting changes meaning
@@ -23,7 +23,7 @@ export type SavedData = Partial<AnvilToolsData>;
 export function defaultData(): AnvilToolsData {
 	return {
 		modules: {},
-		foldProperties: { ...DEFAULT_FOLD_SETTINGS, folders: [] },
+		foldProperties: defaultFoldSettings(),
 		dataVersion: DATA_VERSION,
 	};
 }
