@@ -246,3 +246,15 @@ body:not(.at-showing-hidden-properties) .metadata-container.at-all-properties-hi
 .at-showing-hidden-properties .metadata-property.at-hidden-property {
 	opacity: 0.55;
 }
+
+/* "Desktop only", before the description of a tool that can't work on mobile. */
+.at-desktop-only {
+	display: inline-block;
+	margin-inline-end: var(--anvil-space-2);
+	padding: 0 var(--anvil-space-2);
+	border-radius: var(--radius-s);
+	background-color: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+}

@@ -11,6 +11,7 @@ import { DEFAULT_ANVIL_FOLDER } from "./modules/context";
 import { NoteViewSettings, defaultNoteViewSettings } from "./modules/note-default-view";
 import { HiddenPropertiesSettings, defaultHiddenPropertiesSettings } from "./modules/hidden-properties";
 import { TabTidySettings, defaultTabTidySettings } from "./modules/tab-tidy";
+import { VaultBackupSettings, defaultVaultBackupSettings, keepCountFrom } from "./backup/rules";
 
 /**
  * Raise it, and add a step to migrateData, whenever a saved setting changes meaning
@@ -34,6 +35,7 @@ export interface AnvilToolsData {
 	noteView: NoteViewSettings;
 	hiddenProperties: HiddenPropertiesSettings;
 	tabTidy: TabTidySettings;
+	vaultBackup: VaultBackupSettings;
 	dataVersion: number;
 }
 
@@ -52,6 +54,7 @@ export function defaultData(): AnvilToolsData {
 		noteView: defaultNoteViewSettings(),
 		hiddenProperties: defaultHiddenPropertiesSettings(),
 		tabTidy: defaultTabTidySettings(),
+		vaultBackup: defaultVaultBackupSettings(),
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -85,6 +88,9 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	data.hiddenProperties = { ...fresh.hiddenProperties, ...saved?.hiddenProperties };
 	if (!Array.isArray(data.hiddenProperties.names)) data.hiddenProperties.names = [];
 	data.tabTidy = { ...fresh.tabTidy, ...saved?.tabTidy };
+	data.vaultBackup = { ...fresh.vaultBackup, ...saved?.vaultBackup };
+	if (!Array.isArray(data.vaultBackup.skipFolders)) data.vaultBackup.skipFolders = [];
+	data.vaultBackup.keep = keepCountFrom(data.vaultBackup.keep);
 	if (typeof data.folder !== "string" || !data.folder.trim()) data.folder = DEFAULT_ANVIL_FOLDER;
 	const from = saved?.dataVersion ?? DATA_VERSION;
 	// A file from a newer version keeps its number, so going back and forward again

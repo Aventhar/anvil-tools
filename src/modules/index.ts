@@ -40,6 +40,8 @@ import { fontLabel } from "../kit";
 import { StyledSymbolsModule } from "./styled-symbols";
 import { NoteDefaultViewModule, NoteViewSettings } from "./note-default-view";
 import { TabTidyModule } from "./tab-tidy";
+import { VaultBackupModule } from "./vault-backup";
+import { BackupSchedule, MAX_KEPT, VaultBackupSettings, keepCountFrom, parseSkipFolders } from "../backup/rules";
 import { HiddenPropertiesModule, HiddenPropertiesSettings, parsePropertyNames } from "./hidden-properties";
 import { renderSymbol } from "../symbols/display";
 import { iconName } from "../symbols/pickers";
@@ -68,6 +70,8 @@ export interface ToolModule {
 	name: string;
 	/** What it does, for the settings tab: one or two sentences. */
 	description: string;
+	/** Can't work on phones and tablets: its settings say "Desktop only". */
+	desktopOnly?: boolean;
 	create(ctx: ToolContext): Component;
 	/** Settings shown while the module is on. Keys are module-prefixed. */
 	settings: SettingSection[];
@@ -451,6 +455,69 @@ function viewPropertyName(field: "overrideProperty" | "lockProperty", fallback: 
 	};
 }
 
+/** A vault backup on/off setting. */
+function backupToggle(field: keyof Pick<VaultBackupSettings, "includeConfig" | "skipTrash">): ModuleControl {
+	return {
+		get: (data) => data.vaultBackup[field],
+		set: (data, value) => {
+			data.vaultBackup[field] = value === true;
+		},
+	};
+}
+
+const SCHEDULE_CHOICES: Record<BackupSchedule, string> = {
+	manual: "On demand",
+	startup: "When Obsidian starts",
+	daily: "Once a day",
+	"6h": "Every 6 hours",
+};
+
+/** The backup folder, on this device, and when the last backup was made. */
+function backupRows(component: Component): SettingDefinition[] {
+	if (!(component instanceof VaultBackupModule)) return [];
+	const module = component;
+	if (!module.available) {
+		return [{ name: "Not available here", id: "vault-backup-unavailable", desc: "Vault backup works on desktop only.", searchable: false }];
+	}
+	const last = module.lastBackupAt();
+	return [
+		{
+			name: "Backup folder",
+			id: "vault-backup-folder",
+			desc: createFragment((frag) => {
+				frag.createEl("code", { text: module.folder() ?? "" });
+				frag.appendText(
+					module.usesDefaultFolder()
+						? " (the folder this vault is in). Set for this device only."
+						: " Set for this device only."
+				);
+			}),
+			render: (setting: Setting) => {
+				setting.addButton((btn) =>
+					btn.setButtonText("Choose…").onClick(async () => {
+						if (await module.chooseFolder()) module.settingsChanged();
+					})
+				);
+				if (!module.usesDefaultFolder()) {
+					setting.addButton((btn) =>
+						btn.setButtonText("Use the vault's folder").onClick(() => {
+							module.useDefaultFolder();
+							module.settingsChanged();
+						})
+					);
+				}
+				setting.addButton((btn) => btn.setButtonText("Show").onClick(() => void module.showBackups()));
+			},
+		},
+		{
+			name: "Last backup",
+			id: "vault-backup-last",
+			desc: last ? new Date(last).toLocaleString() : "None yet on this device.",
+			searchable: false,
+		},
+	];
+}
+
 /** Every module, in alphabetical order by name: the order settings list them in. */
 export const MODULES: ToolModule[] = sortedByName([
 	{
@@ -649,10 +716,11 @@ export const MODULES: ToolModule[] = sortedByName([
 	{
 		id: "spellcheck-dictionary",
 		name: "Spelling list",
+		desktopOnly: true,
 		description:
 			"Keeps the words you add to Obsidian's spell-check dictionary in a note in this vault, " +
 			"the spelling list, so they go wherever the vault goes, Sync included, and can be edited there. " +
-			"Desktop only: phones and tablets don't let plugins reach the dictionary.",
+			"Phones and tablets don't let plugins reach the dictionary.",
 		create: (ctx) =>
 			new SpellcheckDictionaryModule(
 				ctx.app,
@@ -970,5 +1038,90 @@ export const MODULES: ToolModule[] = sortedByName([
 			},
 		],
 		rows: symbolRows,
+	},
+	{
+		id: "vault-backup",
+		name: "Vault backup",
+		desktopOnly: true,
+		description:
+			"Saves the whole vault as a zip in a folder outside it, by default the folder the vault " +
+			"is in: notes, attachments and, if you like, Obsidian's settings and plugins. Unzip one " +
+			"to get the vault back as it was. Phones and tablets don't let plugins write outside the vault.",
+		create: (ctx) => new VaultBackupModule(ctx.app, () => ctx.data().vaultBackup, () => ctx.settingsChanged()),
+		settings: [
+			{
+				items: [
+					{
+						name: "Back up automatically",
+						desc:
+							"On demand makes one only when you ask. Otherwise one is made on schedule, " +
+							"and skipped when nothing in the vault has changed since the last.",
+						control: { type: "dropdown", key: "vault-backup.schedule", options: SCHEDULE_CHOICES },
+					},
+					{
+						name: "Backups to keep",
+						desc: "Older backups of this vault in the folder go to the system trash. Other files there are never touched.",
+						control: { type: "number", key: "vault-backup.keep", min: 1, max: MAX_KEPT },
+					},
+					{
+						name: "Include Obsidian's settings",
+						desc: "The settings folder: settings, hotkeys, plugins, themes and snippets, so a restored vault is set up as it was.",
+						control: { type: "toggle", key: "vault-backup.includeConfig" },
+					},
+					{
+						name: "Leave out Obsidian's trash",
+						desc: "The .trash folder, where deleted files wait.",
+						control: { type: "toggle", key: "vault-backup.skipTrash" },
+					},
+					{
+						name: "Leave out these folders",
+						desc: "Folder paths, separated by commas. Their subfolders are left out too.",
+						control: { type: "text", key: "vault-backup.skipFolders", placeholder: "Archive/Videos" },
+					},
+				],
+			},
+		],
+		controls: {
+			"vault-backup.schedule": {
+				get: (data) => data.vaultBackup.schedule,
+				set: (data, value) => {
+					if (typeof value === "string" && Object.prototype.hasOwnProperty.call(SCHEDULE_CHOICES, value)) {
+						data.vaultBackup.schedule = value as BackupSchedule;
+					}
+				},
+			},
+			"vault-backup.keep": {
+				get: (data) => data.vaultBackup.keep,
+				set: (data, value) => {
+					data.vaultBackup.keep = keepCountFrom(value);
+				},
+			},
+			"vault-backup.includeConfig": backupToggle("includeConfig"),
+			"vault-backup.skipTrash": backupToggle("skipTrash"),
+			"vault-backup.skipFolders": {
+				get: (data) => data.vaultBackup.skipFolders.join(", "),
+				set: (data, value) => {
+					data.vaultBackup.skipFolders = parseSkipFolders(typeof value === "string" ? value : "");
+				},
+			},
+		},
+		commands: [
+			{
+				id: "now",
+				name: "Back up the vault now",
+				button: { name: "Back up now", desc: "Makes a backup at once, whatever the schedule." },
+				run: (component) => {
+					if (component instanceof VaultBackupModule) void component.backUp();
+				},
+			},
+			{
+				id: "show",
+				name: "Show vault backups",
+				run: (component) => {
+					if (component instanceof VaultBackupModule) void component.showBackups();
+				},
+			},
+		],
+		rows: backupRows,
 	},
 ]);

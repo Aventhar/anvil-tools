@@ -18,6 +18,8 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 **Trash manager.** See what's in your vault's hidden trash folder. Put things back where they came from, or empty it, by hand or automatically after a set number of days.
 
+**Vault backup.** Save your whole vault as a zip, outside the vault, with one click or on a schedule. Keeps the last few and clears out older ones. Desktop only.
+
 Everything the tools create is kept tidily in one Anvil folder of your choosing.
 
 Small quality-of-life utilities for [Obsidian](https://obsidian.md), each switched on
@@ -26,8 +28,10 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 1.0.** Eight modules so far: Fold properties, Hidden properties, Import
-> fonts, Inline glyphs, Note view, Spelling list, Tab tidy, and Trash manager. More are planned; see
+> **Status: 1.1.** Nine modules so far: Fold properties, Hidden properties, Import
+> fonts, Inline glyphs, Note view, Spelling list, Tab tidy, Trash manager, and Vault
+> backup. Tools that can't work on phones and tablets say **Desktop only** in
+> settings: Spelling list and Vault backup. More are planned; see
 > [DESIGN.md](DESIGN.md).
 
 Anvil-Tools is part of the Anvil suite, with
@@ -46,6 +50,7 @@ and where two of them could do the same job, one leaves it to the other.
   - [Spelling list](#spelling-list)
   - [Tab tidy](#tab-tidy)
   - [Trash manager](#trash-manager)
+  - [Vault backup](#vault-backup)
 - [Settings](#settings)
 - [What it touches](#what-it-touches)
 - [Development](#development)
@@ -346,6 +351,42 @@ Settings:
 With deleted files going to the system trash instead, the module says so, and only
 shows what was put in `.trash` before.
 
+### Vault backup
+
+*Desktop only: phones and tablets don't let plugins write outside the vault.*
+
+Saves the whole vault as a zip in a folder outside it: notes, attachments, hidden
+folders, and Obsidian's settings, plugins and themes unless you leave them out. Unzip
+a backup to get the vault back exactly as it was.
+
+- **Back up now** (a button, and the command *Back up the vault now*) makes one at
+  once. A notice shows progress, then the file's size and where it went.
+- Backups are named after the vault and the time, as `My vault 2026-12-15 1430.zip`,
+  so they sort by date.
+- A backup is written as a `.part` file and renamed when it's whole, so an
+  interrupted one never looks complete.
+- Text is compressed; pictures, PDFs and other packed files are stored as they are,
+  which keeps backups quick. Vaults past 4 GB work too.
+
+Settings:
+
+- **Backup folder.** The folder the vault's folder is in, unless you **Choose…**
+  another. It's set per computer, since each has its own folders, and isn't synced.
+  **Show** opens it.
+- **Back up automatically.** *On demand* (the default) only when you ask; or *when
+  Obsidian starts*, *once a day* or *every 6 hours*. A scheduled backup is skipped when
+  nothing in the vault has changed since the last.
+- **Backups to keep.** 3 by default. Older backups of this vault in the folder go to
+  the system trash; other files there are never touched.
+- **Include Obsidian's settings.** On by default: the settings folder, with hotkeys,
+  plugins, themes and snippets.
+- **Leave out Obsidian's trash.** On by default.
+- **Leave out these folders.** Folder paths, separated by commas, such as a folder of
+  large videos kept elsewhere too.
+
+The backup folder is never backed up into itself, and linked folders (symlinks) are
+left out.
+
 ---
 
 ## Settings
@@ -402,6 +443,11 @@ Trash manager reads the vault's `.trash` folder, moves items out of it when you
 restore them, and deletes items in it for good only when you empty it, delete one,
 or set it to empty automatically. Where each item came from, and when, is kept in
 Obsidian's local storage on that device.
+
+Vault backup reads every file in the vault, and writes only into its backup folder:
+the zip, then the older backups of this vault it removes to the system trash. Its
+folder and the time of the last backup are kept in Obsidian's local storage on that
+device.
 
 ## Development
 

@@ -257,6 +257,26 @@ The "Deleted files" setting is read with `vault.getConfig("trashOption")`, which
 isn't in Obsidian's published API; it is called guardedly, and where it can't be
 read, the module behaves as if the setting were Obsidian's trash.
 
+## Vault backup
+
+Desktop only, flagged `desktopOnly` so its settings say so (as Spelling list's do).
+Node's `fs`, `path` and `zlib`, and Electron, are required only when used, so mobile
+never loads them.
+
+Files are read from disk under the vault's base path, not through the vault, so
+hidden folders (the settings folder, `.trash`) can come too; `leftOut` decides,
+always leaving out the backup folder if it's inside the vault, and symlinks.
+`ZipStreamWriter` writes one file at a time to a `.part` file through a sink, so only
+one file is ever in memory, and switches to zip64 for files or offsets past 4 GB or
+more than 65,535 files. Text deflates, other kinds are stored; deflate is kept only if
+it saves space. The finished file is renamed into place. Tests read its output with
+Python's `zipfile`, in both forms, as an outside check.
+
+The backup folder and last backup time are per device (`loadLocalStorage`), since
+paths differ between computers. Scheduled backups are checked every ten minutes and
+30 seconds after start, and skipped when no file or folder changed since the last.
+Old backups are removed by name pattern only (`isBackupOf`), to the system trash.
+
 ## Planned
 
 Each would be a module, off by default. Ideas, not yet chosen: copying a note as

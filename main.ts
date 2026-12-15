@@ -10,7 +10,7 @@ import {
 	SettingDefinitionItem,
 } from "obsidian";
 import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publishApi } from "./src/kit";
-import { GENERAL_CONTROLS, MODULES, ModuleControl, followsAnvilFolder } from "./src/modules";
+import { GENERAL_CONTROLS, MODULES, ModuleControl, ToolModule, followsAnvilFolder } from "./src/modules";
 import { ToolContext, anvilFolder } from "./src/modules/context";
 import { FoldPropertiesModule } from "./src/modules/fold-properties";
 import { FontsModule } from "./src/modules/fonts";
@@ -225,6 +225,15 @@ export default class AnvilToolsPlugin extends Plugin {
 	}
 }
 
+/** A module's description, marked "Desktop only" when it can't work on phones and tablets. */
+function moduleDesc(module: ToolModule): string | DocumentFragment {
+	if (!module.desktopOnly) return module.description;
+	return createFragment((frag) => {
+		frag.createSpan({ cls: "at-desktop-only", text: "Desktop only" });
+		frag.appendText(module.description);
+	});
+}
+
 /** The key a module's on/off switch is stored under in the settings tab. */
 const switchKey = (id: string): string => `module:${id}`;
 
@@ -300,7 +309,7 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 					{
 						name: "Turn on",
 						id: `${module.id}-on`,
-						desc: module.description,
+						desc: moduleDesc(module),
 						control: { type: "toggle" as const, key: switchKey(module.id) },
 					},
 					// A first section with no heading of its own sits under the switch.
