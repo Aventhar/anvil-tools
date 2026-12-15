@@ -1,13 +1,28 @@
 # Anvil-Tools
 
+A small toolbox of everyday helpers for Obsidian. Every tool is off until you switch it on, so you only get what you want, and switching one off undoes it straight away.
+
+**Fold properties on open.** Notes open with their properties tucked away, so your writing is the first thing you see. Choose which notes by folder, tag or property, leave brand-new notes open for filling in, or let a note decide for itself.
+
+**Fonts.** Bring your own font files into your vault so they travel with it to every device. Check each font's name and style before it's saved, then use it in themes, CSS snippets and Anvil-Layouts. Pack fonts into a zip to take to another vault.
+
+**Styled symbols.** Type a short code like [2] or :sword: and see a symbol instead. It can be a character from a symbol font, one of Obsidian's built-in icons, your own picture, or the text itself in a bold colour. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
+
+**Spell-check dictionary.** The words you teach Obsidian's spell checker are saved in a note, so they follow you to your other computers. Desktop only.
+
+**Obsidian trash.** See what's in your vault's hidden trash folder. Put things back where they came from, or empty it, by hand or automatically after a set number of days.
+
+Everything the tools create is kept tidily in one Anvil folder of your choosing.
+
 Small quality-of-life utilities for [Obsidian](https://obsidian.md), each switched on
 when you want it.
 
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 0.1.** Three modules so far: Fold properties on open, Spell-check
-> dictionary, and Obsidian trash. More are planned; see [DESIGN.md](DESIGN.md).
+> **Status: 0.2.** Five modules so far: Fold properties on open, Fonts, Styled
+> symbols, Spell-check dictionary, and Obsidian trash. More are planned; see
+> [DESIGN.md](DESIGN.md).
 
 Anvil-Tools is part of the Anvil suite, with
 [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts). The plugins look alike,
