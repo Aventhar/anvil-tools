@@ -1,3 +1,4 @@
+import type { Extension } from "@codemirror/state";
 import {
 	App,
 	Component,
@@ -33,7 +34,21 @@ export default class AnvilToolsPlugin extends Plugin {
 			this.fontEvents.trigger("changed", renamed);
 			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 		},
+		setEditorExtension: (id, extension) => {
+			if (extension) this.extensionsById.set(id, extension);
+			else this.extensionsById.delete(id);
+			// The array Obsidian was given, changed in place: updateOptions applies it.
+			this.editorExtensions.splice(0, this.editorExtensions.length, ...this.extensionsById.values());
+			this.app.workspace.updateOptions();
+		},
+		settingsChanged: () => {
+			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+		},
 	};
+
+	/** Every module's editor extensions, registered once as one array. */
+	private readonly editorExtensions: Extension[] = [];
+	private readonly extensionsById = new Map<string, Extension>();
 
 	/** The modules switched on, each running as a child of the plugin. */
 	private running = new Map<string, Component>();
@@ -50,6 +65,7 @@ export default class AnvilToolsPlugin extends Plugin {
 			);
 		}
 
+		this.registerEditorExtension(this.editorExtensions);
 		this.addSettingTab(this.settingTab);
 		this.addModuleCommands();
 		this.syncModules();
@@ -221,7 +237,7 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 					name: "Anvil folder",
 					desc:
 						"Where the files the tools make are kept, each kind in its own folder inside it: " +
-						"Fonts, Dictionary, Exports. Changing it moves them. Files you put elsewhere stay there.",
+						"Fonts, Dictionary, Vectors, Exports. Changing it moves them. Files you put elsewhere stay there.",
 					control: { type: "folder", key: "general.folder", placeholder: "Anvil" },
 				},
 			],

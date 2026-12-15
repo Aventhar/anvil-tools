@@ -117,3 +117,119 @@ body {
 .at-font-empty .setting-item-name {
 	color: var(--text-muted);
 }
+
+/* -------------------------------------------------------- styled symbols -- */
+
+/* A symbol: each part set by its rule, through these properties, and otherwise the text's own. */
+.at-symbol {
+	font-family: var(--at-symbol-font, inherit);
+	color: var(--at-symbol-color, inherit);
+	background-color: var(--at-symbol-background, transparent);
+	font-weight: var(--at-symbol-weight, inherit);
+	font-style: var(--at-symbol-style, inherit);
+	font-size: var(--at-symbol-size, inherit);
+	line-height: 1;
+}
+
+.at-symbol-has-background {
+	padding: 0 0.2em;
+	border-radius: var(--anvil-radius-s);
+}
+
+.at-symbol-icon,
+.at-symbol-svg,
+.at-symbol-svg-tinted {
+	display: inline-flex;
+	align-items: center;
+	vertical-align: -0.125em;
+}
+
+.at-symbol-icon svg {
+	width: 1em;
+	height: 1em;
+}
+
+.at-symbol-svg,
+.at-symbol-svg-tinted {
+	width: 1em;
+	height: 1em;
+}
+
+/* An SVG in its own colours. */
+.at-symbol-svg {
+	background: var(--at-symbol-svg) center / contain no-repeat;
+}
+
+/* An SVG as a shape, painted in the rule's colour. */
+.at-symbol-svg-tinted {
+	background-color: currentcolor;
+	mask: var(--at-symbol-svg) center / contain no-repeat;
+}
+
+.at-symbol-svg-tinted.at-symbol-has-background {
+	padding: 0;
+	box-shadow: 0 0 0 0.2em var(--at-symbol-background);
+}
+
+/* Its picture is gone: the text, marked. */
+.at-symbol-missing {
+	border-bottom: 1px dashed var(--text-error);
+}
+
+/* The rule form's preview: the text typed, then the line as it will read. */
+.at-symbol-preview {
+	display: flex;
+	align-items: baseline;
+	gap: var(--anvil-space-5);
+	padding: var(--anvil-space-5);
+	margin-bottom: var(--anvil-space-5);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--anvil-radius-m);
+	font-size: 1.2em;
+}
+
+.at-symbol-preview-typed {
+	font-family: var(--font-monospace);
+	color: var(--text-muted);
+}
+
+.at-symbol-preview-arrow,
+.at-symbol-preview-empty {
+	color: var(--text-faint);
+}
+
+.at-symbol-rule-match {
+	font-family: var(--font-monospace);
+}
+
+.at-symbol-rule-preview {
+	font-size: 1.4em;
+	margin-right: var(--anvil-space-5);
+}
+
+/* Pickers: each font named in itself, its source beneath; icons and pictures beside their names. */
+.at-font-choice-name {
+	font-family: var(--at-choice-font, inherit);
+	font-size: 1.15em;
+}
+
+.at-font-choice-source {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.at-icon-choice {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-4);
+}
+
+.at-icon-choice-icon {
+	display: inline-flex;
+}
+
+.at-svg-choice-image {
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
+}

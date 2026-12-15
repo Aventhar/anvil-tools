@@ -8,11 +8,12 @@
  * file in `<Anvil folder>/Fonts` plus an entry in this plugin's data.
  */
 
-import { App, Component, TFile, normalizePath } from "obsidian";
+import { App, Component, normalizePath } from "obsidian";
 import type { FontFamilySummary } from "../kit";
 import { FONT_EXTENSIONS, FontEntry, FontInfo, FontLibrary, isUsableFont, readFontInfo, sameBytes } from "../fonts/font-files";
 import { ZipEntry, readZip, writeZip } from "../fonts/zip";
 import { ANVIL_SUBFOLDERS, ToolContext, anvilSubfolder } from "./context";
+import { ensureFolder, freePath, writeUnique } from "../vault-files";
 
 export interface FontsData {
 	entries: FontEntry[];
@@ -358,40 +359,16 @@ export class FontsModule extends Component {
 		return { added, moved: layoutsRunning, found: theirs.length };
 	}
 
-	/**
-	 * Writes a file into a folder under its own name, or "name 2", "name 3"… if another
-	 * file has it. The same bytes already there are reused instead of written twice.
-	 */
+	/** Writes a file into a folder, never over another. Returns its path. */
 	async writeUnique(folder: string, fileName: string, bytes: ArrayBuffer): Promise<string> {
-		await this.ensureFolder(folder);
-		const dot = fileName.lastIndexOf(".");
-		const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
-		const ext = dot > 0 ? fileName.slice(dot) : "";
-		for (let n = 1; ; n++) {
-			const path = normalizePath(`${folder}/${n === 1 ? stem : `${stem} ${n}`}${ext}`);
-			const existing = this.app.vault.getAbstractFileByPath(path);
-			if (!existing) {
-				await this.app.vault.createBinary(path, bytes);
-				return path;
-			}
-			if (existing instanceof TFile && sameBytes(await this.app.vault.readBinary(existing), bytes)) return path;
-		}
+		return (await writeUnique(this.app, folder, fileName, bytes)).path;
 	}
 
 	private freePath(path: string): string {
-		const dot = path.lastIndexOf(".");
-		const stem = dot > path.lastIndexOf("/") ? path.slice(0, dot) : path;
-		const ext = dot > path.lastIndexOf("/") ? path.slice(dot) : "";
-		let candidate = path;
-		for (let n = 2; this.app.vault.getAbstractFileByPath(candidate); n++) candidate = `${stem} ${n}${ext}`;
-		return candidate;
+		return freePath(this.app, path);
 	}
 
-	private async ensureFolder(folder: string): Promise<void> {
-		let path = "";
-		for (const part of folder.split("/").filter(Boolean)) {
-			path = path ? `${path}/${part}` : part;
-			if (!this.app.vault.getAbstractFileByPath(path)) await this.app.vault.createFolder(path);
-		}
+	private ensureFolder(folder: string): Promise<void> {
+		return ensureFolder(this.app, folder);
 	}
 }

@@ -36,6 +36,12 @@ import { FontsModule, familiesOf } from "./fonts";
 import { FontEditModal, chooseFiles, importFontFiles } from "../fonts/font-import";
 import { FontExportModal } from "../fonts/export-modal";
 import { describeFace } from "../fonts/font-files";
+import { fontLabel } from "../fonts/font-picker";
+import { StyledSymbolsModule } from "./styled-symbols";
+import { renderSymbol } from "../symbols/display";
+import { iconName } from "../symbols/pickers";
+import { SymbolRuleModal } from "../symbols/rule-modal";
+import { SymbolRule, characterCode, newRule } from "../symbols/rules";
 
 /** One setting a module adds under its switch, read from and written to the data. */
 export interface ModuleControl {
@@ -318,6 +324,90 @@ const VIEW_CHOICES: Record<FoldView, string> = {
 	reading: "Reading view only",
 	editing: "Editing view only",
 };
+
+/** Opens the form for a new symbol rule. */
+function addSymbol(module: StyledSymbolsModule): void {
+	new SymbolRuleModal(module, newRule(`rule-${Date.now().toString(36)}`), true).open();
+}
+
+/** Picks a zip of SVG files and unpacks it under Vectors. */
+async function importIconLibrary(module: StyledSymbolsModule): Promise<void> {
+	const [file] = await chooseFiles(activeDocument, ".zip", false);
+	if (!file) return;
+	const working = new Notice(`Anvil-Tools: unpacking ${file.name}…`, 0);
+	try {
+		const { folder, pictures, skipped } = await module.importIconLibrary(file.name, await file.arrayBuffer());
+		const already = skipped ? ` ${skipped} were there already.` : "";
+		new Notice(
+			pictures + skipped === 0
+				? `Anvil-Tools: ${file.name} has no SVG files in it.`
+				: `Anvil-Tools: ${pictures} ${pictures === 1 ? "picture" : "pictures"} saved to ${folder}.${already}`
+		);
+	} catch (error) {
+		new Notice(`Anvil-Tools: ${error instanceof Error ? error.message : String(error)}`);
+	} finally {
+		working.hide();
+	}
+}
+
+/** What a rule shows, in words, for its row in settings. */
+function describeRule(rule: SymbolRule): string {
+	const parts: string[] = [];
+	if (rule.source === "character") parts.push(`Character ${characterCode(rule.show)}`);
+	if (rule.source === "icon") parts.push(`Icon: ${iconName(rule.show)}`);
+	if (rule.source === "svg") parts.push(`Picture: ${rule.show}`);
+	if (rule.source === "text") parts.push("The text, restyled");
+	if (rule.font && (rule.source === "character" || rule.source === "text")) parts.push(fontLabel(rule.font));
+	if (rule.replace) parts.push("replaced as you type");
+	return parts.join(" · ");
+}
+
+/** One row per rule: what it matches, what it shows, with Edit and Delete. */
+function symbolRows(component: Component): SettingDefinition[] {
+	if (!(component instanceof StyledSymbolsModule)) return [];
+	const module = component;
+	const rules = [...module.rules()].sort((a, b) => a.match.localeCompare(b.match));
+	if (rules.length === 0) {
+		return [
+			{
+				name: "No symbols yet.",
+				id: "symbols-empty",
+				searchable: false,
+				render: (setting: Setting) => setting.settingEl.addClass("at-font-empty"),
+			},
+		];
+	}
+	return rules.map((rule) => ({
+		name: rule.match,
+		id: `symbols-rule-${rule.id}`,
+		desc: describeRule(rule),
+		render: (setting: Setting) => {
+			setting.nameEl.addClass("at-symbol-rule-match");
+			setting.controlEl.createSpan({ cls: "at-symbol-rule-preview" }).append(
+				renderSymbol(setting.controlEl.doc, rule, rule.replace ? rule.show : rule.match, module.resourceUrl)
+			);
+			setting.addButton((btn) =>
+				btn.setButtonText("Edit…").onClick(() => new SymbolRuleModal(module, rule, false).open())
+			);
+			setting.addButton((btn) =>
+				btn
+					.setButtonText("Delete")
+					.setDestructive()
+					.onClick(() =>
+						new ConfirmModal(
+							module.app,
+							`Delete the symbol for ${rule.match}?`,
+							rule.replace
+								? "Characters it already wrote into notes stay there, unstyled."
+								: "Notes keep the text as typed; it's just no longer shown as a symbol.",
+							"Delete",
+							() => module.deleteRule(rule.id)
+						).open()
+					)
+			);
+		},
+	}));
+}
 
 /** Every module, in alphabetical order by name: the order settings list them in. */
 export const MODULES: ToolModule[] = sortedByName([
@@ -614,5 +704,41 @@ export const MODULES: ToolModule[] = sortedByName([
 			}),
 		],
 		rows: fontRows,
+	},
+	{
+		id: "styled-symbols",
+		name: "Styled symbols",
+		description:
+			"Shows short text you type, such as [2] or :react:, as a symbol: a character in a font " +
+			"you choose, an icon, an SVG picture, or the text itself restyled. Notes keep the text " +
+			"as typed unless a symbol is set to replace it as you type.",
+		create: (ctx) => new StyledSymbolsModule(ctx),
+		settings: [],
+		controls: {},
+		commands: [
+			{
+				id: "add",
+				name: "Add a styled symbol…",
+				button: { name: "Add a symbol", desc: "Choose the text to match, and what it shows as." },
+				run: (component) => {
+					if (component instanceof StyledSymbolsModule) addSymbol(component);
+				},
+			},
+			{
+				id: "import-icons",
+				name: "Import an icon library…",
+				button: {
+					name: "Import an icon library",
+					desc:
+						"A zip of SVG files, such as an icon set downloaded from its site. It's unpacked into a " +
+						"folder of its own in Vectors under the Anvil folder, its licence beside it, and its " +
+						"pictures can then be chosen as SVG pictures.",
+				},
+				run: (component) => {
+					if (component instanceof StyledSymbolsModule) void importIconLibrary(component);
+				},
+			},
+		],
+		rows: symbolRows,
 	},
 ]);

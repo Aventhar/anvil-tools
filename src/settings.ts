@@ -6,6 +6,7 @@ import { FoldSettings, defaultFoldSettings } from "./modules/fold-properties";
 import { DictionarySettings, defaultDictionarySettings } from "./modules/spellcheck-dictionary";
 import { TrashSettings, defaultTrashSettings } from "./modules/obsidian-trash";
 import { FontsData, defaultFontsData } from "./modules/fonts";
+import { SymbolRule, SymbolsSettings, cleanRule, defaultSymbolsSettings } from "./symbols/rules";
 import { DEFAULT_ANVIL_FOLDER } from "./modules/context";
 
 /**
@@ -26,6 +27,7 @@ export interface AnvilToolsData {
 	dictionary: DictionarySettings;
 	trash: TrashSettings;
 	fonts: FontsData;
+	symbols: SymbolsSettings;
 	dataVersion: number;
 }
 
@@ -40,6 +42,7 @@ export function defaultData(): AnvilToolsData {
 		dictionary: defaultDictionarySettings(),
 		trash: defaultTrashSettings(),
 		fonts: defaultFontsData(),
+		symbols: defaultSymbolsSettings(),
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -60,6 +63,12 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	data.trash = { ...fresh.trash, ...saved?.trash };
 	data.fonts = { ...fresh.fonts, ...saved?.fonts };
 	if (!Array.isArray(data.fonts.entries)) data.fonts.entries = [];
+	data.symbols = { ...fresh.symbols, ...saved?.symbols };
+	data.symbols.rules = Array.isArray(data.symbols.rules)
+		? data.symbols.rules
+				.filter((r): r is SymbolRule => typeof r === "object" && r !== null)
+				.map((r, i) => cleanRule(r, typeof r.id === "string" && r.id ? r.id : `rule-${i + 1}`))
+		: [];
 	if (typeof data.folder !== "string" || !data.folder.trim()) data.folder = DEFAULT_ANVIL_FOLDER;
 	const from = saved?.dataVersion ?? DATA_VERSION;
 	// A file from a newer version keeps its number, so going back and forward again

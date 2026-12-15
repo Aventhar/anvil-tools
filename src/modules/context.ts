@@ -2,6 +2,7 @@
  * What every module is given to work with.
  */
 
+import type { Extension } from "@codemirror/state";
 import { App, normalizePath } from "obsidian";
 import type { AnvilToolsData } from "../settings";
 
@@ -13,6 +14,10 @@ export interface ToolContext {
 	save(): Promise<void>;
 	/** Says the installed fonts changed, with any family renamed (old name → new). */
 	fontsChanged(renamed: Record<string, string>): void;
+	/** Adds, replaces or (with null) removes an editor extension, in every editor at once. */
+	setEditorExtension(id: string, extension: Extension | null): void;
+	/** Redraws the settings tab, if it's open, after a module changed what it lists. */
+	settingsChanged(): void;
 }
 
 export const DEFAULT_ANVIL_FOLDER = "Anvil";
@@ -22,6 +27,7 @@ export const ANVIL_SUBFOLDERS = {
 	fonts: "Fonts",
 	dictionary: "Dictionary",
 	exports: "Exports",
+	vectors: "Vectors",
 } as const;
 
 /** A subfolder of the Anvil folder. */

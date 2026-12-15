@@ -20,6 +20,7 @@ and where two of them could do the same job, one leaves it to the other.
   - [Fold properties on open](#fold-properties-on-open)
   - [Fonts](#fonts)
   - [Spell-check dictionary](#spell-check-dictionary)
+  - [Styled symbols](#styled-symbols)
   - [Obsidian trash](#obsidian-trash)
 - [Settings](#settings)
 - [What it touches](#what-it-touches)
@@ -188,6 +189,36 @@ window as it opens.
 
 Other Anvil plugins list these fonts, and hear when one is added or renamed.
 
+### Styled symbols
+
+Shows short text you type as a symbol: `[2]` as the two-action symbol of a game's
+icon font, `:sword:` as a sword, `:hi:` as bold text on yellow. Each symbol is a rule
+with:
+
+- **Text to match,** exactly as typed, capitals included.
+- **What it shows:** a character (any font's, typed, pasted or given by its code,
+  such as `U+E001`), an icon from the set Obsidian comes with, an SVG picture from
+  the vault, or the text itself, restyled.
+- **Its style:** font, colour, background, bold, italic and size. The font picker
+  offers Obsidian's own font settings (so a symbol can follow your text font), the
+  Fonts tool's fonts, every font loaded in Obsidian (its own, your theme's and
+  snippets'), your computer's fonts (**Show my computer's fonts**, desktop only), and
+  any name you type.
+
+Symbols show in Reading view and Live Preview alike. Where the cursor touches one, it
+shows as typed, so it can be edited. Code, maths, links, tags, web addresses and
+Source mode are left as typed.
+
+The note keeps the text you typed, so it still reads well without Anvil-Tools, in
+search, and in other apps. A character rule can instead **replace as you type**:
+the match is written into the note as the character itself.
+
+**Import an icon library** takes a zip of SVG files, such as an icon set downloaded
+from its site, and unpacks it into a folder of its own in `Vectors` under the Anvil
+folder, with its licence and readme beside it. Its pictures can then be chosen like
+any SVG. Check an icon set's licence before sharing a vault that uses it: some ask
+to be credited.
+
 ### Obsidian trash
 
 When Settings → Files and links → **Deleted files** is *Move to Obsidian trash*,
@@ -228,7 +259,7 @@ Settings → Anvil-Tools starts with **General**, then lists one group per modul
 module off stops it at once; nothing needs reloading.
 
 - **Anvil folder** (`Anvil` unless set): where the files the tools make are kept,
-  each kind in its own folder inside it: `Fonts`, `Dictionary`, `Exports`. Every Anvil
+  each kind in its own folder inside it: `Fonts`, `Dictionary`, `Vectors`, `Exports`. Every Anvil
   plugin uses the same folder. Changing it moves what's in those folders; files you
   placed elsewhere stay where they are.
 
@@ -252,6 +283,10 @@ Fonts writes font files into its `Fonts` folder and packages into `Exports`, and
 reads Anvil-Layouts' settings file only when you ask it to bring in that plugin's
 fonts. Fonts are registered with Obsidian's windows while the module is on, and
 removed when it's off.
+
+Styled symbols changes only what's on screen, unless a rule replaces as you type:
+then it writes the rule's character into the note in place of what was typed, as
+typing it yourself would. Importing an icon library writes its files into `Vectors`.
 
 Obsidian trash reads the vault's `.trash` folder, moves items out of it when you
 restore them, and deletes items in it for good only when you empty it, delete one,

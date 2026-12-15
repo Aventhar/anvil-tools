@@ -17,3 +17,10 @@ export class FuzzySuggestModal {}
 export class Setting {}
 export class TFolder {}
 export const setIcon = (): void => {};
+export class SuggestModal {}
+export class MarkdownPreviewRenderer {
+	static registerPostProcessor(): void {}
+	static unregisterPostProcessor(): void {}
+}
+export const getIconIds = (): string[] => [];
+export const editorLivePreviewField = {};
