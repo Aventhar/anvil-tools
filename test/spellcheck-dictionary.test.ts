@@ -4,6 +4,7 @@ import {
 	dictionaryNotePath,
 	MAX_REMOVED_BY_NOTE,
 	backupCountFrom,
+	backupFolderOfOld,
 	backupNumber,
 	backupPath,
 	formatNote,
@@ -124,20 +125,28 @@ describe("the note", () => {
 });
 
 describe("backups", () => {
-	const note = "Words/Spell-check dictionary.md";
+	const note = "Anvil/Dictionary/word-list.md";
+	const folder = "Anvil/Backups";
 
-	it("are named after the note, with a two-digit number", () => {
-		expect(backupPath(note, 1)).toBe("Words/Spell-check dictionary-bak01.md");
-		expect(backupPath(note, 12)).toBe("Words/Spell-check dictionary-bak12.md");
+	it("are kept in the Backups folder, named after the note, with a two-digit number", () => {
+		expect(backupPath(folder, note, 1)).toBe("Anvil/Backups/word-list-bak01.md");
+		expect(backupPath(folder, note, 12)).toBe("Anvil/Backups/word-list-bak12.md");
+		expect(backupPath("", "word-list.md", 1)).toBe("word-list-bak01.md");
 	});
 
 	it("are recognised by that name only", () => {
-		expect(backupNumber(note, "Words/Spell-check dictionary-bak07.md")).toBe(7);
-		expect(backupNumber(note, "Words/Spell-check dictionary-bak7.md")).toBeNull();
-		expect(backupNumber(note, "Words/Spell-check dictionary-bak07 copy.md")).toBeNull();
-		expect(backupNumber(note, "Words/Spell-check dictionary.md")).toBeNull();
-		expect(backupNumber(note, "Words/Other-bak01.md")).toBeNull();
-		expect(backupNumber(note, "Elsewhere/Spell-check dictionary-bak01.md")).toBeNull();
+		expect(backupNumber(folder, note, "Anvil/Backups/word-list-bak07.md")).toBe(7);
+		expect(backupNumber(folder, note, "Anvil/Backups/word-list-bak7.md")).toBeNull();
+		expect(backupNumber(folder, note, "Anvil/Backups/word-list-bak07 copy.md")).toBeNull();
+		expect(backupNumber(folder, note, "Anvil/Backups/word-list.md")).toBeNull();
+		expect(backupNumber(folder, note, "Anvil/Backups/Other-bak01.md")).toBeNull();
+		expect(backupNumber(folder, note, "Anvil/Dictionary/word-list-bak01.md")).toBeNull();
+	});
+
+	it("were kept beside the note before 1.0", () => {
+		expect(backupFolderOfOld(note)).toBe("Anvil/Dictionary");
+		expect(backupPath(backupFolderOfOld(note), note, 1)).toBe("Anvil/Dictionary/word-list-bak01.md");
+		expect(backupFolderOfOld("word-list.md")).toBe("");
 	});
 
 	it("are kept in a number from 0 to 99", () => {

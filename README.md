@@ -246,8 +246,9 @@ Settings:
 - **Keep in step automatically.** On by default. Off, nothing happens until you
   press a button below or run a command.
 - **Backups to keep.** 5 by default, up to 99. Before the note changes, its old text
-  is kept beside it as `word-list-bak01.md`, the version before that as
-  `-bak02`, and so on. The oldest one past this number goes to the trash, the way
+  is kept in the `Backups` folder under the Anvil folder as `word-list-bak01.md`,
+  the version before that as `-bak02`, and so on. Backups kept beside the note by
+  earlier versions move there by themselves. The oldest one past this number goes to the trash, the way
   Obsidian's *Deleted files* setting says. 0 keeps none.
 - **Export now.** Writes the dictionary's words to the note, replacing its list.
 - **Import now.** Adds the note's words to the dictionary. Removes nothing.
@@ -305,9 +306,15 @@ Settings → Anvil-Tools starts with **General**, then lists one group per modul
 module off stops it at once; nothing needs reloading.
 
 - **Anvil folder** (`Anvil` unless set): where the files the tools make are kept,
-  each kind in its own folder inside it: `Fonts`, `Dictionary`, `Vectors`, `Exports`. Every Anvil
-  plugin uses the same folder. Changing it moves what's in those folders; files you
-  placed elsewhere stay where they are.
+  each kind in its own folder inside it: `Backups`, `Dictionary`, `Exports`, `Fonts`,
+  `Vectors`.
+  Changing it moves what's in those folders; files you placed elsewhere stay where
+  they are.
+
+  This is the suite's Anvil folder. Other Anvil plugins, such as
+  [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts), use it unless you turn
+  off **Use Anvil folder location from Anvil-Tools settings** in theirs, and changing
+  it there changes it here. When it changes, each plugin moves its own folders.
 
 ## What it touches
 
@@ -331,7 +338,7 @@ would. It reads your notes' properties and tags; only its lock commands change a
 note, adding or removing its lock property.
 
 Spelling list writes its note and that note's backups
-(`-bak01` and on, beside it), and nothing else in the vault. Backups past the number
+(`-bak01` and on, in `Backups`), and nothing else in the vault. Backups past the number
 kept go to the trash. It adds words to and removes words from Obsidian's spell-check dictionary, as
 the note says. On macOS, Obsidian may also pass words added there to the system's
 own spelling list. It keeps the list of words last agreed on in Obsidian's local

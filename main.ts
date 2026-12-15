@@ -22,6 +22,9 @@ export default class AnvilToolsPlugin extends Plugin {
 	/** Fires "changed" when a module is switched, or its settings change. */
 	readonly moduleEvents = new Events();
 
+	/** Fires "changed" with (folder, from, moved) when the Anvil folder changes. */
+	readonly folderEvents = new Events();
+
 	/** Fires "changed" with the renamed families when the installed fonts change. */
 	readonly fontEvents = new Events();
 
@@ -79,7 +82,11 @@ export default class AnvilToolsPlugin extends Plugin {
 	 * otherwise the next save here would write this device's older copy over them.
 	 */
 	async onExternalSettingsChange(): Promise<void> {
+		const before = anvilFolder(this.data);
 		this.data = loadSettings((await this.loadData()) as SavedData | null);
+		// The files came by Sync with the setting, or will: nothing is moved here.
+		const folder = anvilFolder(this.data);
+		if (folder !== before) this.folderEvents.trigger("changed", folder, before, false);
 		this.syncModules();
 		this.moduleEvents.trigger("changed");
 		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
@@ -162,10 +169,35 @@ export default class AnvilToolsPlugin extends Plugin {
 					this.fontEvents.on("changed", (renamed: Record<string, string>) => callback(renamed))
 				);
 			},
+			anvilFolder: () => anvilFolder(this.data),
+			setAnvilFolder: (folder) => this.setAnvilFolder(folder),
+			onAnvilFolderChanged: (callback, owner) => {
+				owner.registerEvent(
+					this.folderEvents.on("changed", (folder: string, from: string, moved: boolean) =>
+						callback(folder, from, moved)
+					)
+				);
+			},
 			onModulesChanged: (callback, owner) => {
 				owner.registerEvent(this.moduleEvents.on("changed", () => callback()));
 			},
 		};
+	}
+
+	/**
+	 * Sets the Anvil folder, from these settings or another Anvil plugin's: Anvil-Tools'
+	 * files move there, and every plugin following it hears.
+	 */
+	async setAnvilFolder(value: unknown): Promise<void> {
+		const before = anvilFolder(this.data);
+		GENERAL_CONTROLS["general.folder"].set(this.data, value);
+		const folder = anvilFolder(this.data);
+		if (folder === before) return;
+		await this.save();
+		this.anvilFolderMoved(before);
+		this.folderEvents.trigger("changed", folder, before, true);
+		this.moduleEvents.trigger("changed");
+		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 	}
 
 	/**
@@ -215,18 +247,18 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 			this.update();
 			return;
 		}
+		if (key === "general.folder") {
+			await this.plugin.setAnvilFolder(value);
+			return;
+		}
 		const control = this.plugin.controlFor(key);
 		if (!control) return;
 		const before = structuredClone(this.plugin.data);
 		control.set(this.plugin.data, value);
 		await this.plugin.save();
-		if (key === "general.folder") {
-			this.plugin.anvilFolderMoved(anvilFolder(before));
-		} else {
-			const module = MODULES.find((m) => key in m.controls);
-			const running = module && this.plugin.runningModule(module.id);
-			if (running) control.changed?.(running, before);
-		}
+		const module = MODULES.find((m) => key in m.controls);
+		const running = module && this.plugin.runningModule(module.id);
+		if (running) control.changed?.(running, before);
 		this.plugin.moduleEvents.trigger("changed");
 	}
 
@@ -241,7 +273,8 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 					name: "Anvil folder",
 					desc:
 						"Where the files the tools make are kept, each kind in its own folder inside it: " +
-						"Fonts, Dictionary, Vectors, Exports. Changing it moves them. Files you put elsewhere stay there.",
+						"Backups, Dictionary, Exports, Fonts, Vectors. Changing it moves them. Files you put elsewhere stay there. " +
+						"Other Anvil plugins use this folder too, unless told not to in their settings, and can change it.",
 					control: { type: "folder", key: "general.folder", placeholder: "Anvil" },
 				},
 			],

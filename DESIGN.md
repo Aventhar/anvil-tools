@@ -59,6 +59,14 @@ asks `propertiesOnOpen` before folding properties in a note with a layout, and l
 the note to Anvil-Tools whenever it answers. The more general tool wins: the user's
 broader choice is the one that applies.
 
+Anvil-Tools also owns the **Anvil folder** setting. `anvilFolder()`, `setAnvilFolder()`
+and `onAnvilFolderChanged()` (optional methods, from 1.0.0) let another plugin follow
+it and change it from its own settings. Every change goes through
+`AnvilToolsPlugin.setAnvilFolder`, from either side: Anvil-Tools' modules move their own
+files, then the change is announced with `moved: true`, and each follower moves its
+own. A change that arrives by Sync is announced with `moved: false`, since the files
+travel with it.
+
 ## Fold properties
 
 Obsidian has no API to fold the properties panel, so the module clicks the panel's
@@ -169,16 +177,18 @@ Removal can spread, so one guard: a note that loses more than 20 words at once i
 taken to have lost them by accident, an emptied note or an old copy from a sync
 conflict, and those words are kept and written back. Merges run one at a time.
 
-Before each change to the note, its old text is kept as `<note>-bak01.md`, the older
+Before each change to the note, its old text is kept as `Backups/<note>-bak01.md`
+under the Anvil folder (the suite's place for backups; before 1.0 they sat beside the
+note, and are moved there once on load), the older
 backups moving down a number (oldest first, so each moves into a free name) and the
 one past the number kept going through `fileManager.trashFile`. Only files named
-exactly `<note>-bakNN.md`, beside the note, count as backups. The note itself is
+exactly `<note>-bakNN.md`, in Backups, count as backups. The note itself is
 written with `vault.process`, and a note edited since it was read is left as it is;
 that edit brings another merge.
 
 The note's place is two settings, a folder (Obsidian's folder picker) and a name,
-kept as one path. Changing either moves the note and its backups with
-`fileManager.renameFile` 1.5 seconds after the last change, so typing a name renames
+kept as one path. Changing either moves the note (and a new name renames its backups
+in Backups to match) with `fileManager.renameFile` 1.5 seconds after the last change, so typing a name renames
 it once; automatic merges wait meanwhile, or they would make a new note at the place
 it is going. The record of words last agreed on moves with it. A move never
 overwrites a note already there. A setting's control can react to its change

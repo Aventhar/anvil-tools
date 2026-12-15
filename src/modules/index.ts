@@ -31,7 +31,7 @@ import {
 	joinNotePath,
 	splitNotePath,
 } from "./spellcheck-dictionary";
-import { ANVIL_SUBFOLDERS, DEFAULT_ANVIL_FOLDER, ToolContext, anvilFolder } from "./context";
+import { ANVIL_SUBFOLDERS, DEFAULT_ANVIL_FOLDER, ToolContext, anvilFolder, anvilSubfolder } from "./context";
 import { FontsModule, familiesOf } from "./fonts";
 import { FontEditModal, chooseFiles, importFontFiles } from "../fonts/font-import";
 import { FontExportModal } from "../fonts/export-modal";
@@ -583,7 +583,8 @@ export const MODULES: ToolModule[] = sortedByName([
 			new SpellcheckDictionaryModule(
 				ctx.app,
 				() => ctx.data().dictionary,
-				() => defaultDictionaryNote(anvilFolder(ctx.data()))
+				() => defaultDictionaryNote(anvilFolder(ctx.data())),
+				() => anvilSubfolder(ctx.data(), "backups")
 			),
 		settings: [
 			{
@@ -591,7 +592,7 @@ export const MODULES: ToolModule[] = sortedByName([
 					{
 						name: "Folder",
 						desc:
-							"The folder the spelling list is kept in. Changing it moves the note and its backups. " +
+							"The folder the spelling list is kept in. Changing it moves the note; its backups stay in Backups. " +
 							"Left as it is, it follows the Anvil folder.",
 						control: {
 							type: "folder",
@@ -620,9 +621,9 @@ export const MODULES: ToolModule[] = sortedByName([
 					{
 						name: "Backups to keep",
 						desc:
-							"Before the note changes, its old list is kept as a note named after it with -bak01 " +
-							"added, the one before as -bak02, and so on; the oldest past this number goes to the trash. " +
-							"0 keeps none.",
+							"Before the note changes, its old list is kept in the Backups folder under the Anvil folder, " +
+							"named after it with -bak01 added, the one before as -bak02, and so on; the oldest past " +
+							"this number goes to the trash. 0 keeps none.",
 						control: { type: "number", key: "spellcheck-dictionary.backups", min: 0, max: MAX_BACKUPS },
 					},
 				],

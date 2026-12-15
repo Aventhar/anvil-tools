@@ -23,7 +23,7 @@ export interface DictionarySettings {
 	notePath: string;
 	/** Keep the note and the dictionary in step without being asked. */
 	auto: boolean;
-	/** How many earlier versions of the note to keep, as "<name>-bak01.md" and on. */
+	/** How many earlier versions of the note to keep, as "<name>-bak01.md" and on, in Backups. */
 	backups: number;
 }
 
@@ -52,17 +52,28 @@ export function backupCountFrom(value: unknown): number {
 	return Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_BACKUPS) : 5;
 }
 
-/** "Words/Dictionary.md", 3 → "Words/Dictionary-bak03.md". 1 is the newest. */
-export function backupPath(notePath: string, n: number): string {
-	return `${notePath.replace(/\.md$/i, "")}-bak${String(n).padStart(2, "0")}.md`;
+/**
+ * A backup of the note, in the backups folder and named after it:
+ * "Anvil/Backups", "Words/word-list.md", 3 → "Anvil/Backups/word-list-bak03.md".
+ * 1 is the newest.
+ */
+export function backupPath(backupsFolder: string, notePath: string, n: number): string {
+	const { name } = splitNotePath(notePath);
+	const folder = backupsFolder ? `${backupsFolder}/` : "";
+	return `${folder}${name}-bak${String(n).padStart(2, "0")}.md`;
 }
 
-/** Which backup of the note a path is, or null if it isn't one. */
-export function backupNumber(notePath: string, path: string): number | null {
-	const stem = notePath.replace(/\.md$/i, "");
-	if (!path.startsWith(`${stem}-bak`)) return null;
-	const match = /^(\d{2})\.md$/i.exec(path.slice(stem.length + 4));
+/** Which backup of the note a path in the backups folder is, or null if it isn't one. */
+export function backupNumber(backupsFolder: string, notePath: string, path: string): number | null {
+	const stem = backupPath(backupsFolder, notePath, 0).slice(0, -"00.md".length);
+	if (!path.startsWith(stem)) return null;
+	const match = /^(\d{2})\.md$/i.exec(path.slice(stem.length));
 	return match ? Number(match[1]) : null;
+}
+
+/** Where backups were kept before 1.0: beside the note. */
+export function backupFolderOfOld(notePath: string): string {
+	return splitNotePath(notePath).folder;
 }
 
 /** "Words/Dictionary.md" → { folder: "Words", name: "Dictionary" }. The root folder is "". */
@@ -218,8 +229,8 @@ export class SpellcheckDictionaryModule extends Component {
 	/** Runs one at a time, so two merges never interleave. */
 	private queue: Promise<void> = Promise.resolve();
 	private noteTimer: number | undefined;
-	/** Where the note was before its place in settings started changing, until it moves. */
-	private movingFrom: string | null = null;
+	/** Where the note and its backups were before their place started changing, until they move. */
+	private movingFrom: { note: string; backups: string } | null = null;
 	private moveTimer: number | undefined;
 	/** Set on unload, so work still queued when the module stops is dropped. */
 	private stopped = false;
@@ -229,6 +240,8 @@ export class SpellcheckDictionaryModule extends Component {
 		private settings: () => DictionarySettings,
 		/** The note's path when none is saved: the default under the Anvil folder. */
 		private defaultNote: () => string,
+		/** The Backups folder under the Anvil folder. */
+		private backupsFolder: () => string,
 		private dictionary: Dictionary | null = appDictionary()
 	) {
 		super();
@@ -237,6 +250,7 @@ export class SpellcheckDictionaryModule extends Component {
 	onload(): void {
 		if (!this.dictionary) return;
 		this.app.workspace.onLayoutReady(() => {
+			void this.adoptOldBackups();
 			if (this.settings().auto) void this.sync();
 		});
 		// Words are added through Obsidian's own menu, which says nothing: look now and then,
@@ -278,48 +292,82 @@ export class SpellcheckDictionaryModule extends Component {
 	 * The note's place changed from `from`, a full path: move the note, and its backups,
 	 * there once the typing stops. A move already waiting keeps its first `from`.
 	 */
-	noteMoved(from: string): void {
-		this.movingFrom ??= from;
+	noteMoved(from: string, fromBackups = this.backupsFolder()): void {
+		this.movingFrom ??= { note: from, backups: fromBackups };
 		window.clearTimeout(this.moveTimer);
 		this.moveTimer = window.setTimeout(() => {
 			const origin = this.movingFrom;
 			this.movingFrom = null;
-			if (origin) void this.moveNote(origin, this.notePath());
+			if (origin) void this.moveNote(origin.note, this.notePath(), origin.backups, this.backupsFolder());
 		}, MOVE_SETTLE_MS);
 	}
 
-	/** The Anvil folder moved from `fromRoot`: a note kept in the default place follows it. */
+	/**
+	 * The Anvil folder moved from `fromRoot`: the backups follow it, and so does the
+	 * note when it's kept in the default place.
+	 */
 	anvilFolderMoved(fromRoot: string): void {
-		if (this.settings().notePath.trim()) return;
-		const from = defaultDictionaryNote(fromRoot);
-		if (from !== this.notePath()) this.noteMoved(from);
+		const fromBackups = normalizePath(`${fromRoot}/${ANVIL_SUBFOLDERS.backups}`);
+		const from = this.settings().notePath.trim() ? this.notePath() : defaultDictionaryNote(fromRoot);
+		if (from !== this.notePath() || fromBackups !== this.backupsFolder()) this.noteMoved(from, fromBackups);
 	}
 
-	/** Moves the note and its backups. Never over a note already there. */
-	private moveNote(from: string, to: string): Promise<void> {
+	/**
+	 * Moves the note, and its backups to match. The note never goes over one already
+	 * there; a backup never goes over one either.
+	 */
+	private moveNote(from: string, to: string, fromBackups: string, toBackups: string): Promise<void> {
 		return this.enqueue(async () => {
-			if (from === to) return;
-			const note = this.app.vault.getFileByPath(from);
-			if (!note) return;
-			if (this.app.vault.getAbstractFileByPath(to)) {
-				new Notice(
-					`Anvil-Tools: there's already a note at ${to}, so it is now the spelling list, and its ` +
-						`words are merged with the dictionary. The old one is still at ${from}.`
-				);
-				return;
-			}
-			await this.ensureFolder(to);
-			await this.app.fileManager.renameFile(note, to);
-			for (let n = 1; n <= MAX_BACKUPS; n++) {
-				const backup = this.app.vault.getFileByPath(backupPath(from, n));
-				if (backup && !this.app.vault.getAbstractFileByPath(backupPath(to, n))) {
-					await this.app.fileManager.renameFile(backup, backupPath(to, n));
+			if (from !== to) {
+				const note = this.app.vault.getFileByPath(from);
+				if (!note) return;
+				if (this.app.vault.getAbstractFileByPath(to)) {
+					new Notice(
+						`Anvil-Tools: there's already a note at ${to}, so it is now the spelling list, and its ` +
+							`words are merged with the dictionary. The old one is still at ${from}.`
+					);
+					return;
 				}
+				await this.ensureFolder(to);
+				await this.app.fileManager.renameFile(note, to);
+				// What the note and the dictionary last agreed on goes with it.
+				const agreed: unknown = this.app.loadLocalStorage(`${BASE_KEY}:${from}`);
+				this.app.saveLocalStorage(`${BASE_KEY}:${to}`, agreed);
+				this.app.saveLocalStorage(`${BASE_KEY}:${from}`, null);
 			}
-			// What the note and the dictionary last agreed on goes with it.
-			const agreed: unknown = this.app.loadLocalStorage(`${BASE_KEY}:${from}`);
-			this.app.saveLocalStorage(`${BASE_KEY}:${to}`, agreed);
-			this.app.saveLocalStorage(`${BASE_KEY}:${from}`, null);
+			await this.moveBackups(fromBackups, from, toBackups, to);
+		});
+	}
+
+	/** Moves each backup of a note to its place for another, unless one is there. */
+	private async moveBackups(fromFolder: string, fromNote: string, toFolder: string, toNote: string): Promise<void> {
+		if (backupPath(fromFolder, fromNote, 1) === backupPath(toFolder, toNote, 1)) return;
+		for (let n = 1; n <= MAX_BACKUPS; n++) {
+			const backup = this.app.vault.getFileByPath(backupPath(fromFolder, fromNote, n));
+			const target = backupPath(toFolder, toNote, n);
+			if (!backup || this.app.vault.getAbstractFileByPath(target)) continue;
+			await this.ensureFolder(target);
+			await this.app.fileManager.renameFile(backup, target);
+		}
+		// The old backups folder goes, if that left it empty.
+		const old = fromFolder ? this.app.vault.getFolderByPath(fromFolder) : null;
+		if (old && old.children.length === 0) await this.app.fileManager.trashFile(old);
+	}
+
+	/** Backups kept beside the note, as before 1.0, move into the Backups folder. Once. */
+	private adoptOldBackups(): Promise<void> {
+		return this.enqueue(async () => {
+			const note = this.notePath();
+			const beside = backupFolderOfOld(note);
+			if (beside === this.backupsFolder()) return;
+			if (!this.app.vault.getFileByPath(backupPath(beside, note, 1))) return;
+			for (let n = 1; n <= MAX_BACKUPS; n++) {
+				const backup = this.app.vault.getFileByPath(backupPath(beside, note, n));
+				const target = backupPath(this.backupsFolder(), note, n);
+				if (!backup || this.app.vault.getAbstractFileByPath(target)) continue;
+				await this.ensureFolder(target);
+				await this.app.fileManager.renameFile(backup, target);
+			}
 		});
 	}
 
@@ -440,17 +488,21 @@ export class SpellcheckDictionaryModule extends Component {
 	private async backUp(note: TFile, text: string): Promise<void> {
 		const keep = backupCountFrom(this.settings().backups);
 		const vault = this.app.vault;
-		const backups = (note.parent?.children ?? [])
+		const folder = this.backupsFolder();
+		const backups = (this.app.vault.getFolderByPath(folder)?.children ?? [])
 			.filter((file): file is TFile => file instanceof TFile)
-			.map((file) => ({ file, n: backupNumber(note.path, file.path) }))
+			.map((file) => ({ file, n: backupNumber(folder, note.path, file.path) }))
 			.filter((b): b is { file: TFile; n: number } => b.n !== null)
 			.sort((a, b) => b.n - a.n);
 		// Oldest first, so each moves into a number already free.
 		for (const { file, n } of backups) {
 			if (n >= keep) await this.app.fileManager.trashFile(file);
-			else await vault.rename(file, backupPath(note.path, n + 1));
+			else await vault.rename(file, backupPath(folder, note.path, n + 1));
 		}
-		if (keep > 0) await vault.create(backupPath(note.path, 1), text);
+		if (keep === 0) return;
+		const first = backupPath(folder, note.path, 1);
+		await this.ensureFolder(first);
+		await vault.create(first, text);
 	}
 
 	private loadBase(): string[] | null {

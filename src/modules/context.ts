@@ -5,6 +5,7 @@
 import type { Extension } from "@codemirror/state";
 import { App, normalizePath } from "obsidian";
 import type { AnvilToolsData } from "../settings";
+import { AnvilSubfolder, anvilSubfolderOf, cleanAnvilFolder } from "../kit/folders";
 
 export interface ToolContext {
 	app: App;
@@ -20,19 +21,11 @@ export interface ToolContext {
 	settingsChanged(): void;
 }
 
-export const DEFAULT_ANVIL_FOLDER = "Anvil";
-
-/** The suite's subfolders of the Anvil folder, one per kind of file (see anvil-kit's SUITE.md). */
-export const ANVIL_SUBFOLDERS = {
-	fonts: "Fonts",
-	dictionary: "Dictionary",
-	exports: "Exports",
-	vectors: "Vectors",
-} as const;
+export { ANVIL_SUBFOLDERS, DEFAULT_ANVIL_FOLDER } from "../kit/folders";
 
 /** A subfolder of the Anvil folder. */
-export function anvilSubfolder(data: Pick<AnvilToolsData, "folder">, kind: keyof typeof ANVIL_SUBFOLDERS): string {
-	return normalizePath(`${anvilFolder(data)}/${ANVIL_SUBFOLDERS[kind]}`);
+export function anvilSubfolder(data: Pick<AnvilToolsData, "folder">, kind: AnvilSubfolder): string {
+	return normalizePath(anvilSubfolderOf(anvilFolder(data), kind));
 }
 
 /**
@@ -40,6 +33,5 @@ export function anvilSubfolder(data: Pick<AnvilToolsData, "folder">, kind: keyof
  * named for it (Anvil/Fonts, Anvil/Dictionary). Empty means the default.
  */
 export function anvilFolder(data: Pick<AnvilToolsData, "folder">): string {
-	const folder = normalizePath((data.folder ?? "").trim()).replace(/^\/+|\/+$/g, "");
-	return folder && folder !== "/" ? folder : DEFAULT_ANVIL_FOLDER;
+	return cleanAnvilFolder(data.folder);
 }
