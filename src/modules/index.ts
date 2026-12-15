@@ -8,7 +8,7 @@
  * about it.
  */
 
-import { App, Component, Notice, SettingDefinition } from "obsidian";
+import { Component, Notice, Setting, SettingDefinition } from "obsidian";
 import { TOOLS_MODULES } from "../kit";
 import { AnvilToolsData } from "../settings";
 import {
@@ -22,13 +22,20 @@ import {
 } from "./fold-properties";
 import { ConfirmModal, ObsidianTrashModule, TrashModal, dayCountFrom } from "./obsidian-trash";
 import {
-	DEFAULT_DICTIONARY_NOTE,
+	DEFAULT_DICTIONARY_NAME,
 	MAX_BACKUPS,
 	SpellcheckDictionaryModule,
 	backupCountFrom,
+	defaultDictionaryNote,
+	dictionaryNotePath,
 	joinNotePath,
 	splitNotePath,
 } from "./spellcheck-dictionary";
+import { ANVIL_SUBFOLDERS, DEFAULT_ANVIL_FOLDER, ToolContext, anvilFolder } from "./context";
+import { FontsModule, familiesOf } from "./fonts";
+import { FontEditModal, chooseFiles, importFontFiles } from "../fonts/font-import";
+import { FontExportModal } from "../fonts/export-modal";
+import { describeFace } from "../fonts/font-files";
 
 /** One setting a module adds under its switch, read from and written to the data. */
 export interface ModuleControl {
@@ -52,13 +59,38 @@ export interface ToolModule {
 	name: string;
 	/** What it does, for the settings tab: one or two sentences. */
 	description: string;
-	create(app: App, data: () => AnvilToolsData): Component;
+	create(ctx: ToolContext): Component;
 	/** Settings shown while the module is on. Keys are module-prefixed. */
 	settings: SettingSection[];
 	controls: Record<string, ModuleControl>;
 	/** Commands, offered in the palette while the module is on. Ids are module-prefixed. */
 	commands?: ModuleCommand[];
+	/**
+	 * Rows that change with what the module holds, drawn after its buttons, such as a
+	 * list of fonts. Given the module's running component.
+	 */
+	rows?(component: Component): SettingDefinition[];
 }
+
+/** A running module that keeps files in the Anvil folder, and moves them when it moves. */
+export interface FollowsAnvilFolder {
+	anvilFolderMoved(fromRoot: string): void;
+}
+
+export function followsAnvilFolder(component: Component): component is Component & FollowsAnvilFolder {
+	return typeof (component as Partial<FollowsAnvilFolder>).anvilFolderMoved === "function";
+}
+
+/** Settings for the whole plugin, shown above the modules. */
+export const GENERAL_CONTROLS: Record<string, ModuleControl> = {
+	"general.folder": {
+		get: (data) => data.folder,
+		set: (data, value) => {
+			const folder = typeof value === "string" ? value.trim().replace(/^\/+|\/+$/g, "") : "";
+			data.folder = folder || DEFAULT_ANVIL_FOLDER;
+		},
+	},
+};
 
 export interface ModuleCommand {
 	id: string;
@@ -139,8 +171,135 @@ function emptyTrash(module: ObsidianTrashModule): void {
 
 /** After the dictionary note's place changes: the module moves it there. */
 const movesNote = (component: Component, before: AnvilToolsData): void => {
-	if (component instanceof SpellcheckDictionaryModule) component.noteMoved(before.dictionary.notePath);
+	if (component instanceof SpellcheckDictionaryModule) {
+		component.noteMoved(dictionaryNotePath(before.dictionary, anvilFolder(before)));
+	}
 };
+
+/**
+ * Saves the note's path from a folder and name. The default place is saved as empty,
+ * so the note keeps following the Anvil folder.
+ */
+function setNotePath(data: AnvilToolsData, folder: string, name: string): void {
+	const path = joinNotePath(folder, name);
+	data.dictionary.notePath = path === defaultDictionaryNote(anvilFolder(data)) ? "" : path;
+}
+
+const currentNote = (data: AnvilToolsData): { folder: string; name: string } =>
+	splitNotePath(dictionaryNotePath(data.dictionary, anvilFolder(data)));
+
+/** A command that runs on the fonts module, when that's what is running. */
+const onFonts = (
+	id: string,
+	name: string,
+	run: (module: FontsModule) => unknown,
+	button?: ModuleCommand["button"]
+): ModuleCommand => ({
+	id,
+	name,
+	button,
+	run: (component) => {
+		if (component instanceof FontsModule) void run(component);
+	},
+});
+
+/** Picks a font package and imports it, saying what came in and what didn't. */
+async function importPackage(fonts: FontsModule): Promise<void> {
+	const [file] = await chooseFiles(activeDocument, ".zip", false);
+	if (!file) return;
+	try {
+		const result = await fonts.importPackage(await file.arrayBuffer());
+		const parts: string[] = [];
+		parts.push(result.added.length ? `Added ${result.added.join(", ")}.` : "No new fonts.");
+		if (result.alreadyHad) parts.push(`${result.alreadyHad} already installed.`);
+		if (result.conflicts.length) {
+			parts.push(`Not imported, since a different font has the same name here: ${result.conflicts.join(", ")}.`);
+		}
+		if (result.unusable.length) parts.push(`Not fonts Obsidian can use: ${result.unusable.join(", ")}.`);
+		new Notice(`Anvil-Tools: ${parts.join(" ")}`, 10000);
+	} catch (error) {
+		new Notice(`Anvil-Tools: ${error instanceof Error ? error.message : String(error)}`);
+	}
+}
+
+async function bringInLayoutsFonts(fonts: FontsModule): Promise<void> {
+	const { added, moved, found } = await fonts.bringInLayoutsFonts();
+	if (found === 0) {
+		new Notice("Anvil-Tools: Anvil-Layouts has no imported fonts to bring in.");
+		return;
+	}
+	const where = moved ? ` Their files moved to ${fonts.folder()}.` : "";
+	new Notice(
+		added === 0
+			? "Anvil-Tools: every font Anvil-Layouts imported is here already."
+			: `Anvil-Tools: brought in ${added} ${added === 1 ? "font" : "fonts"} from Anvil-Layouts.${where}`
+	);
+}
+
+/** One row per family, drawn in its own font, with Edit and Delete. */
+function fontRows(component: Component): SettingDefinition[] {
+	if (!(component instanceof FontsModule)) return [];
+	const fonts = component;
+	const families = familiesOf(fonts.entries());
+	if (families.length === 0) {
+		return [
+			{
+				name: "No fonts imported yet.",
+				id: "fonts-empty",
+				searchable: false,
+				render: (setting: Setting) => setting.settingEl.addClass("at-font-empty"),
+			},
+		];
+	}
+	return families.map(({ family, faces }) => {
+		const missing = faces.filter((f) => fonts.library.isMissing(f.path));
+		const restricted = faces.some((f) => f.embedding === "restricted");
+		return {
+			name: family,
+			id: `fonts-family-${family}`,
+			desc: createFragment((frag) => {
+				frag.appendText(
+					faces
+						.slice()
+						.sort((a, b) => a.weight.localeCompare(b.weight) || a.style.localeCompare(b.style))
+						.map(describeFace)
+						.join(", ")
+				);
+				if (restricted) {
+					frag.createDiv({ cls: "at-font-warning", text: "Its licence restricts sharing: it starts unticked when exporting." });
+				}
+				if (missing.length > 0) {
+					frag.createDiv({ cls: "at-font-warning", text: `File not found: ${missing.map((f) => f.path).join(", ")}` });
+				}
+			}),
+			render: (setting: Setting) => {
+				setting.nameEl.addClass("at-font-family-name");
+				setting.nameEl.style.fontFamily = `"${family}"`;
+				setting.addButton((btn) =>
+					btn
+						.setButtonText("Edit…")
+						.setTooltip("Correct the name, weight or style of this family's files")
+						.onClick(() => new FontEditModal(fonts.app, fonts, faces, () => {}).open())
+				);
+				setting.addButton((btn) =>
+					btn
+						.setButtonText("Delete")
+						.setDestructive()
+						.onClick(() =>
+							new ConfirmModal(
+								fonts.app,
+								`Delete ${family}?`,
+								`Its ${faces.length === 1 ? "file goes" : `${faces.length} files go`} the way of any deleted file, ` +
+									"and anything using it falls back to another font.",
+								"Delete",
+								() => fonts.removeFamily(family)
+							).open()
+						)
+				);
+			},
+		};
+	});
+}
 
 /** A dropdown setting, which keeps the saved value only if it is one of the choices. */
 function choiceControl<F extends "view">(field: F, choices: Record<FoldSettings[F], string>): ModuleControl {
@@ -168,7 +327,7 @@ export const MODULES: ToolModule[] = sortedByName([
 		description:
 			"A note opens with its properties folded, so the note is what you see first. " +
 			"Click Properties to unfold them; they stay open until you open the note again.",
-		create: (app, data) => new FoldPropertiesModule(app, () => data().foldProperties),
+		create: (ctx) => new FoldPropertiesModule(ctx.app, () => ctx.data().foldProperties),
 		settings: [
 			{
 				heading: "Where to fold",
@@ -300,17 +459,24 @@ export const MODULES: ToolModule[] = sortedByName([
 			"Keeps the words you add to Obsidian's spell-check dictionary in a note in this " +
 			"vault, so they go wherever the vault goes, Sync included, and can be edited there. " +
 			"Desktop only: phones and tablets don't let plugins reach the dictionary.",
-		create: (app, data) => new SpellcheckDictionaryModule(app, () => data().dictionary),
+		create: (ctx) =>
+			new SpellcheckDictionaryModule(
+				ctx.app,
+				() => ctx.data().dictionary,
+				() => defaultDictionaryNote(anvilFolder(ctx.data()))
+			),
 		settings: [
 			{
 				items: [
 					{
 						name: "Folder",
-						desc: "The folder the dictionary note is kept in. Changing it moves the note and its backups.",
+						desc:
+							"The folder the dictionary note is kept in. Changing it moves the note and its backups. " +
+							"Left as it is, it follows the Anvil folder.",
 						control: {
 							type: "folder",
 							key: "spellcheck-dictionary.folder",
-							placeholder: splitNotePath(DEFAULT_DICTIONARY_NOTE).folder,
+							placeholder: `${DEFAULT_ANVIL_FOLDER}/${ANVIL_SUBFOLDERS.dictionary}`,
 							includeRoot: true,
 						},
 					},
@@ -320,7 +486,7 @@ export const MODULES: ToolModule[] = sortedByName([
 						control: {
 							type: "text",
 							key: "spellcheck-dictionary.noteName",
-							placeholder: splitNotePath(DEFAULT_DICTIONARY_NOTE).name,
+							placeholder: DEFAULT_DICTIONARY_NAME,
 						},
 					},
 					{
@@ -344,19 +510,13 @@ export const MODULES: ToolModule[] = sortedByName([
 		],
 		controls: {
 			"spellcheck-dictionary.folder": {
-				get: (data) => splitNotePath(data.dictionary.notePath).folder,
-				set: (data, value) => {
-					const { name } = splitNotePath(data.dictionary.notePath);
-					data.dictionary.notePath = joinNotePath(typeof value === "string" ? value : "", name);
-				},
+				get: (data) => currentNote(data).folder,
+				set: (data, value) => setNotePath(data, typeof value === "string" ? value : "", currentNote(data).name),
 				changed: movesNote,
 			},
 			"spellcheck-dictionary.noteName": {
-				get: (data) => splitNotePath(data.dictionary.notePath).name,
-				set: (data, value) => {
-					const { folder } = splitNotePath(data.dictionary.notePath);
-					data.dictionary.notePath = joinNotePath(folder, typeof value === "string" ? value : "");
-				},
+				get: (data) => currentNote(data).name,
+				set: (data, value) => setNotePath(data, currentNote(data).folder, typeof value === "string" ? value : ""),
 				changed: movesNote,
 			},
 			"spellcheck-dictionary.backups": {
@@ -392,7 +552,7 @@ export const MODULES: ToolModule[] = sortedByName([
 			"Shows what's in the vault's .trash folder, where deleted files go when Settings → Files " +
 			"and links → Deleted files is Move to Obsidian trash, and restores or deletes it, item by " +
 			"item or all at once. Files deleted while this is on can be restored to the folder they came from.",
-		create: (app, data) => new ObsidianTrashModule(app, () => data().trash),
+		create: (ctx) => new ObsidianTrashModule(ctx.app, () => ctx.data().trash),
 		settings: [
 			{
 				items: [
@@ -424,5 +584,35 @@ export const MODULES: ToolModule[] = sortedByName([
 				desc: "Deletes everything in the trash for good, after asking.",
 			}),
 		],
+	},
+	{
+		id: TOOLS_MODULES.fonts,
+		name: "Fonts",
+		description:
+			"Imports font files into the vault, so layouts, CSS snippets and themes can use them " +
+			"on every device the vault goes to, and packs them into font packages to take to " +
+			"another vault. Fonts are kept in the Fonts folder under the Anvil folder.",
+		create: (ctx) => new FontsModule(ctx),
+		settings: [],
+		controls: {},
+		commands: [
+			onFonts("import", "Import fonts…", (m) => importFontFiles(m, activeDocument, () => {}), {
+				name: "Import fonts",
+				desc: "Choose .woff2, .woff, .ttf or .otf files. You can check each one's name, weight and style before it is saved.",
+			}),
+			onFonts("import-package", "Import a font package…", importPackage, {
+				name: "Import a font package",
+				desc: "A zip made by Export fonts, or any zip of font files. Fonts already here are skipped.",
+			}),
+			onFonts("export", "Export fonts…", (m) => new FontExportModal(m).open(), {
+				name: "Export fonts",
+				desc: "Packs the families you choose into a zip, for another vault or another person.",
+			}),
+			onFonts("bring-in-layouts", "Bring in Anvil-Layouts' fonts", bringInLayoutsFonts, {
+				name: "Bring in Anvil-Layouts' fonts",
+				desc: "Takes over the fonts imported in Anvil-Layouts, so they are kept here from now on.",
+			}),
+		],
+		rows: fontRows,
 	},
 ]);

@@ -9,8 +9,10 @@ import {
 	SettingDefinitionItem,
 } from "obsidian";
 import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publishApi } from "./src/kit";
-import { MODULES, ToolModule } from "./src/modules";
+import { GENERAL_CONTROLS, MODULES, ModuleControl, followsAnvilFolder } from "./src/modules";
+import { ToolContext, anvilFolder } from "./src/modules/context";
 import { FoldPropertiesModule } from "./src/modules/fold-properties";
+import { FontsModule } from "./src/modules/fonts";
 import { AnvilToolsData, DATA_VERSION, SavedData, defaultData, loadSettings } from "./src/settings";
 
 export default class AnvilToolsPlugin extends Plugin {
@@ -18,6 +20,20 @@ export default class AnvilToolsPlugin extends Plugin {
 
 	/** Fires "changed" when a module is switched, or its settings change. */
 	readonly moduleEvents = new Events();
+
+	/** Fires "changed" with the renamed families when the installed fonts change. */
+	readonly fontEvents = new Events();
+
+	/** What each module is given. */
+	private readonly context: ToolContext = {
+		app: this.app,
+		data: () => this.data,
+		save: () => this.save(),
+		fontsChanged: (renamed) => {
+			this.fontEvents.trigger("changed", renamed);
+			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+		},
+	};
 
 	/** The modules switched on, each running as a child of the plugin. */
 	private running = new Map<string, Component>();
@@ -66,6 +82,8 @@ export default class AnvilToolsPlugin extends Plugin {
 		await this.save();
 		this.syncModules();
 		this.moduleEvents.trigger("changed");
+		// Switched off, its fonts are gone; switched on, it says so once they're loaded.
+		if (id === TOOLS_MODULES.fonts && !on) this.context.fontsChanged({});
 	}
 
 	/** A module's running component, while it is on. */
@@ -96,7 +114,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		for (const module of MODULES) {
 			const running = this.running.get(module.id);
 			if (this.isOn(module.id) && !running) {
-				this.running.set(module.id, this.addChild(module.create(this.app, () => this.data)));
+				this.running.set(module.id, this.addChild(module.create(this.context)));
 			} else if (!this.isOn(module.id) && running) {
 				this.removeChild(running);
 				this.running.delete(module.id);
@@ -115,14 +133,35 @@ export default class AnvilToolsPlugin extends Plugin {
 				const fold = this.running.get(TOOLS_MODULES.foldProperties);
 				return fold instanceof FoldPropertiesModule ? fold.decisionFor(path) : undefined;
 			},
+			fonts: () => {
+				const fonts = this.running.get(TOOLS_MODULES.fonts);
+				return fonts instanceof FontsModule ? fonts.families() : [];
+			},
+			onFontsChanged: (callback, owner) => {
+				owner.registerEvent(
+					this.fontEvents.on("changed", (renamed: Record<string, string>) => callback(renamed))
+				);
+			},
 			onModulesChanged: (callback, owner) => {
 				owner.registerEvent(this.moduleEvents.on("changed", () => callback()));
 			},
 		};
 	}
 
-	/** The module a namespaced setting key belongs to, as "fold-properties.folders". */
-	controlFor(key: string): ToolModule["controls"][string] | undefined {
+	/**
+	 * The Anvil folder was renamed from `fromRoot`: each running module moves what it
+	 * keeps there.
+	 */
+	anvilFolderMoved(fromRoot: string): void {
+		if (fromRoot === anvilFolder(this.data)) return;
+		for (const running of this.running.values()) {
+			if (followsAnvilFolder(running)) running.anvilFolderMoved(fromRoot);
+		}
+	}
+
+	/** The control a namespaced setting key belongs to, as "fold-properties.folders". */
+	controlFor(key: string): ModuleControl | undefined {
+		if (key in GENERAL_CONTROLS) return GENERAL_CONTROLS[key];
 		for (const module of MODULES) {
 			const control = module.controls[key];
 			if (control) return control;
@@ -161,13 +200,36 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 		const before = structuredClone(this.plugin.data);
 		control.set(this.plugin.data, value);
 		await this.plugin.save();
-		const module = MODULES.find((m) => key in m.controls);
-		const running = module && this.plugin.runningModule(module.id);
-		if (running) control.changed?.(running, before);
+		if (key === "general.folder") {
+			this.plugin.anvilFolderMoved(anvilFolder(before));
+		} else {
+			const module = MODULES.find((m) => key in m.controls);
+			const running = module && this.plugin.runningModule(module.id);
+			if (running) control.changed?.(running, before);
+		}
 		this.plugin.moduleEvents.trigger("changed");
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
+		const general: SettingDefinitionItem = {
+			type: "group",
+			id: "general",
+			heading: "General",
+			cls: "at-module",
+			items: [
+				{
+					name: "Anvil folder",
+					desc:
+						"Where the files the tools make are kept, each kind in its own folder inside it: " +
+						"Fonts, Dictionary, Exports. Changing it moves them. Files you put elsewhere stay there.",
+					control: { type: "folder", key: "general.folder", placeholder: "Anvil" },
+				},
+			],
+		};
+		return [general, ...this.moduleGroups()];
+	}
+
+	private moduleGroups(): SettingDefinitionItem[] {
 		return MODULES.map((module) => {
 			const visible = (): boolean => this.plugin.isOn(module.id);
 			const [first, ...rest] = module.settings;
@@ -200,6 +262,11 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 								if (running) command.run(running);
 							},
 						})),
+					// Rows that list what the module holds, while it is running.
+					...(() => {
+						const running = this.plugin.runningModule(module.id);
+						return running && module.rows ? module.rows(running).map((item) => ({ ...item, visible })) : [];
+					})(),
 					// Each further section: a heading row inside the card, then its settings.
 					...headed.flatMap((section) => [
 						{

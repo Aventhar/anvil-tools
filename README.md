@@ -18,6 +18,7 @@ and where two of them could do the same job, one leaves it to the other.
 - [Installing](#installing)
 - [Modules](#modules)
   - [Fold properties on open](#fold-properties-on-open)
+  - [Fonts](#fonts)
   - [Spell-check dictionary](#spell-check-dictionary)
   - [Obsidian trash](#obsidian-trash)
 - [Settings](#settings)
@@ -121,7 +122,8 @@ belongs to the app on one device, not to your vault. This module keeps those wor
 in a note in the vault, so they go wherever the vault goes: to your other computers
 by Sync, or into a backup.
 
-- The note is `Anvil-Tools/Spell-check dictionary.md` unless you choose another. It
+- The note is `word-list.md` in the `Dictionary` folder under the Anvil folder
+  (see [Settings](#settings)) unless you choose another place. It
   lists one word per line, as a list, and is made the first time it's needed.
 - A word you add in Obsidian is written to the note within half a minute (or as soon
   as you come back to the window). A word added to the note, by you or by Sync from
@@ -162,6 +164,30 @@ Desktop only: on phones and tablets, plugins can't reach the dictionary, so the
 module does nothing there. The note still syncs, and the next desktop to open the
 vault takes in any words added to it.
 
+### Fonts
+
+Imports font files into the vault, so layouts, CSS snippets and themes can name them,
+and they go wherever the vault goes. Each font is registered with every Obsidian
+window as it opens.
+
+- **Import fonts** takes `.woff2`, `.woff`, `.ttf` and `.otf` files. Each file's
+  family, weight and style are read from the font itself, and shown with a sample in
+  that font to check or correct before it's saved to the `Fonts` folder under the
+  Anvil folder.
+- Settings list each family, drawn in its own font, with **Edit…** to correct its
+  names and **Delete**. A deleted family's files go the way of any deleted file.
+- **Export fonts** packs the families you tick into a zip, a *font package*, saved in
+  the `Exports` folder: the font files and a `fonts.json` saying what each one is. A
+  font whose licence says it must not be passed on starts unticked, with a warning.
+- **Import a font package** brings such a zip into another vault. Fonts already there
+  are skipped, and a different font under a name already in use is reported and left
+  out, never written over. Any zip of font files works too.
+- **Bring in Anvil-Layouts' fonts** takes over the fonts imported in Anvil-Layouts.
+  While Anvil-Layouts is on, their files move into the `Fonts` folder and it follows
+  them; otherwise they are used where they are.
+
+Other Anvil plugins list these fonts, and hear when one is added or renamed.
+
 ### Obsidian trash
 
 When Settings → Files and links → **Deleted files** is *Move to Obsidian trash*,
@@ -197,9 +223,14 @@ shows what was put in `.trash` before.
 
 ## Settings
 
-Settings → Anvil-Tools lists one group per module: a **Turn on** switch, and the
-module's own settings beneath it once it's on. Turning a module off stops it at once;
-nothing needs reloading.
+Settings → Anvil-Tools starts with **General**, then lists one group per module: a
+**Turn on** switch, and the module's own settings beneath it once it's on. Turning a
+module off stops it at once; nothing needs reloading.
+
+- **Anvil folder** (`Anvil` unless set): where the files the tools make are kept,
+  each kind in its own folder inside it: `Fonts`, `Dictionary`, `Exports`. Every Anvil
+  plugin uses the same folder. Changing it moves what's in those folders; files you
+  placed elsewhere stay where they are.
 
 ## What it touches
 
@@ -216,6 +247,11 @@ kept go to the trash. It adds words to and removes words from Obsidian's spell-c
 the note says. On macOS, Obsidian may also pass words added there to the system's
 own spelling list. It keeps the list of words last agreed on in Obsidian's local
 storage on that device.
+
+Fonts writes font files into its `Fonts` folder and packages into `Exports`, and
+reads Anvil-Layouts' settings file only when you ask it to bring in that plugin's
+fonts. Fonts are registered with Obsidian's windows while the module is on, and
+removed when it's off.
 
 Obsidian trash reads the vault's `.trash` folder, moves items out of it when you
 restore them, and deletes items in it for good only when you empty it, delete one,
@@ -267,4 +303,5 @@ modules planned next are in [DESIGN.md](DESIGN.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). The released `main.js` includes a WOFF2 decoder under
+its own MIT and Apache 2.0 licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -13,9 +13,13 @@
  */
 
 import { App, Component, Notice, Platform, TFile, normalizePath } from "obsidian";
+import { ANVIL_SUBFOLDERS } from "./context";
 
 export interface DictionarySettings {
-	/** The note the words are kept in, from the vault's root. */
+	/**
+	 * The note the words are kept in, from the vault's root. Empty: the default, in the
+	 * Dictionary folder under the Anvil folder, following that folder when it moves.
+	 */
 	notePath: string;
 	/** Keep the note and the dictionary in step without being asked. */
 	auto: boolean;
@@ -23,10 +27,20 @@ export interface DictionarySettings {
 	backups: number;
 }
 
-export const DEFAULT_DICTIONARY_NOTE = "Anvil-Tools/Spell-check dictionary.md";
+export const DEFAULT_DICTIONARY_NAME = "word-list";
+
+/** Where the note is kept unless the user puts it elsewhere. */
+export function defaultDictionaryNote(anvilFolder: string): string {
+	return normalizePath(`${anvilFolder}/${ANVIL_SUBFOLDERS.dictionary}/${DEFAULT_DICTIONARY_NAME}.md`);
+}
+
+/** The note's path: the one saved, or the default under this Anvil folder. */
+export function dictionaryNotePath(settings: Pick<DictionarySettings, "notePath">, anvilFolder: string): string {
+	return notePathFrom(settings.notePath, defaultDictionaryNote(anvilFolder));
+}
 
 export function defaultDictionarySettings(): DictionarySettings {
-	return { notePath: DEFAULT_DICTIONARY_NOTE, auto: true, backups: 5 };
+	return { notePath: "", auto: true, backups: 5 };
 }
 
 /** The most backups kept: two digits' worth. */
@@ -65,14 +79,14 @@ export function joinNotePath(folder: string, name: string): string {
 	const cleanFolder = normalizePath(folder.trim()).replace(/^\/+|\/+$/g, "");
 	// A name is a name: slashes would put the note in another folder.
 	const cleanName = name.trim().replace(/\.md$/i, "").replace(/[\\/]/g, "-").trim();
-	const finalName = cleanName || splitNotePath(DEFAULT_DICTIONARY_NOTE).name;
-	return notePathFrom(cleanFolder && cleanFolder !== "/" ? `${cleanFolder}/${finalName}` : finalName);
+	const finalName = cleanName || DEFAULT_DICTIONARY_NAME;
+	return notePathFrom(cleanFolder && cleanFolder !== "/" ? `${cleanFolder}/${finalName}` : finalName, "");
 }
 
-/** "Words/dict" → "Words/dict.md": the path as typed, made a Markdown note's. */
-export function notePathFrom(text: string): string {
+/** "Words/dict" → "Words/dict.md": the path as typed, made a Markdown note's. Empty is `fallback`. */
+export function notePathFrom(text: string, fallback: string): string {
 	const path = normalizePath(text.trim()).replace(/^\/+/, "");
-	if (!path || path === "/") return DEFAULT_DICTIONARY_NOTE;
+	if (!path || path === "/") return fallback;
 	return path.toLowerCase().endsWith(".md") ? path : `${path}.md`;
 }
 
@@ -213,6 +227,8 @@ export class SpellcheckDictionaryModule extends Component {
 	constructor(
 		private app: App,
 		private settings: () => DictionarySettings,
+		/** The note's path when none is saved: the default under the Anvil folder. */
+		private defaultNote: () => string,
 		private dictionary: Dictionary | null = appDictionary()
 	) {
 		super();
@@ -255,21 +271,28 @@ export class SpellcheckDictionaryModule extends Component {
 	}
 
 	notePath(): string {
-		return notePathFrom(this.settings().notePath);
+		return notePathFrom(this.settings().notePath, this.defaultNote());
 	}
 
 	/**
-	 * The note's place in settings changed from `from`: move the note, and its backups,
+	 * The note's place changed from `from`, a full path: move the note, and its backups,
 	 * there once the typing stops. A move already waiting keeps its first `from`.
 	 */
 	noteMoved(from: string): void {
-		this.movingFrom ??= notePathFrom(from);
+		this.movingFrom ??= from;
 		window.clearTimeout(this.moveTimer);
 		this.moveTimer = window.setTimeout(() => {
 			const origin = this.movingFrom;
 			this.movingFrom = null;
 			if (origin) void this.moveNote(origin, this.notePath());
 		}, MOVE_SETTLE_MS);
+	}
+
+	/** The Anvil folder moved from `fromRoot`: a note kept in the default place follows it. */
+	anvilFolderMoved(fromRoot: string): void {
+		if (this.settings().notePath.trim()) return;
+		const from = defaultDictionaryNote(fromRoot);
+		if (from !== this.notePath()) this.noteMoved(from);
 	}
 
 	/** Moves the note and its backups. Never over a note already there. */

@@ -5,6 +5,8 @@
 import { FoldSettings, defaultFoldSettings } from "./modules/fold-properties";
 import { DictionarySettings, defaultDictionarySettings } from "./modules/spellcheck-dictionary";
 import { TrashSettings, defaultTrashSettings } from "./modules/obsidian-trash";
+import { FontsData, defaultFontsData } from "./modules/fonts";
+import { DEFAULT_ANVIL_FOLDER } from "./modules/context";
 
 /**
  * Raise it, and add a step to migrateData, whenever a saved setting changes meaning
@@ -13,11 +15,17 @@ import { TrashSettings, defaultTrashSettings } from "./modules/obsidian-trash";
 export const DATA_VERSION = 1;
 
 export interface AnvilToolsData {
+	/**
+	 * The folder every file Anvil-Tools makes lives under, each kind in a subfolder of
+	 * its own: Fonts, Dictionary, Exports. Shared in name with the other Anvil plugins.
+	 */
+	folder: string;
 	/** Which modules are switched on, by id. A module missing here is off. */
 	modules: Record<string, boolean>;
 	foldProperties: FoldSettings;
 	dictionary: DictionarySettings;
 	trash: TrashSettings;
+	fonts: FontsData;
 	dataVersion: number;
 }
 
@@ -26,10 +34,12 @@ export type SavedData = Partial<AnvilToolsData>;
 /** Fresh objects every time, so a save can never change the defaults themselves. */
 export function defaultData(): AnvilToolsData {
 	return {
+		folder: DEFAULT_ANVIL_FOLDER,
 		modules: {},
 		foldProperties: defaultFoldSettings(),
 		dictionary: defaultDictionarySettings(),
 		trash: defaultTrashSettings(),
+		fonts: defaultFontsData(),
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -48,6 +58,9 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	data.foldProperties = { ...fresh.foldProperties, ...saved?.foldProperties };
 	data.dictionary = { ...fresh.dictionary, ...saved?.dictionary };
 	data.trash = { ...fresh.trash, ...saved?.trash };
+	data.fonts = { ...fresh.fonts, ...saved?.fonts };
+	if (!Array.isArray(data.fonts.entries)) data.fonts.entries = [];
+	if (typeof data.folder !== "string" || !data.folder.trim()) data.folder = DEFAULT_ANVIL_FOLDER;
 	const from = saved?.dataVersion ?? DATA_VERSION;
 	// A file from a newer version keeps its number, so going back and forward again
 	// does not run steps twice.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	DEFAULT_DICTIONARY_NOTE,
+	defaultDictionaryNote,
+	dictionaryNotePath,
 	MAX_REMOVED_BY_NOTE,
 	backupCountFrom,
 	backupNumber,
@@ -106,13 +107,19 @@ describe("the note", () => {
 		expect(joinNotePath("", "Dictionary")).toBe("Dictionary.md");
 		expect(joinNotePath("/", "Dictionary")).toBe("Dictionary.md");
 		expect(joinNotePath("Words", "a/b")).toBe("Words/a-b.md");
-		expect(joinNotePath("Words", "  ")).toBe("Words/Spell-check dictionary.md");
+		expect(joinNotePath("Words", "  ")).toBe("Words/word-list.md");
 	});
 
 	it("lives at a path typed loosely", () => {
-		expect(notePathFrom(" Words/My dictionary ")).toBe("Words/My dictionary.md");
-		expect(notePathFrom("/Words.md")).toBe("Words.md");
-		expect(notePathFrom("")).toBe(DEFAULT_DICTIONARY_NOTE);
+		expect(notePathFrom(" Words/My dictionary ", "x.md")).toBe("Words/My dictionary.md");
+		expect(notePathFrom("/Words.md", "x.md")).toBe("Words.md");
+		expect(notePathFrom("", "x.md")).toBe("x.md");
+	});
+
+	it("is word-list in the Dictionary folder under the Anvil folder, unless placed elsewhere", () => {
+		expect(defaultDictionaryNote("Anvil")).toBe("Anvil/Dictionary/word-list.md");
+		expect(dictionaryNotePath({ notePath: "" }, "Assets/Anvil")).toBe("Assets/Anvil/Dictionary/word-list.md");
+		expect(dictionaryNotePath({ notePath: "Words/dict.md" }, "Assets/Anvil")).toBe("Words/dict.md");
 	});
 });
 
@@ -145,9 +152,9 @@ describe("dictionary settings", () => {
 	const dictionary = MODULES.find((m) => m.id === "spellcheck-dictionary")!;
 
 	it("start with the default note, kept in step automatically", () => {
-		expect(defaultData().dictionary).toEqual({ notePath: DEFAULT_DICTIONARY_NOTE, auto: true, backups: 5 });
+		expect(defaultData().dictionary).toEqual({ notePath: "", auto: true, backups: 5 });
 		expect(loadSettings({ dictionary: { auto: false } } as never).dictionary).toEqual({
-			notePath: DEFAULT_DICTIONARY_NOTE,
+			notePath: "",
 			auto: false,
 			backups: 5,
 		});
@@ -160,6 +167,18 @@ describe("dictionary settings", () => {
 		dictionary.controls["spellcheck-dictionary.auto"].set(data, false);
 		dictionary.controls["spellcheck-dictionary.backups"].set(data, "12");
 		expect(data.dictionary).toEqual({ notePath: "Words/dict.md", auto: false, backups: 12 });
+	});
+
+	it("save the default place as empty, so the note follows the Anvil folder", () => {
+		const data = defaultData();
+		expect(dictionary.controls["spellcheck-dictionary.folder"].get(data)).toBe("Anvil/Dictionary");
+		expect(dictionary.controls["spellcheck-dictionary.noteName"].get(data)).toBe("word-list");
+		dictionary.controls["spellcheck-dictionary.noteName"].set(data, "dict");
+		expect(data.dictionary.notePath).toBe("Anvil/Dictionary/dict.md");
+		dictionary.controls["spellcheck-dictionary.noteName"].set(data, "word-list");
+		expect(data.dictionary.notePath).toBe("");
+		data.folder = "Assets/Anvil";
+		expect(dictionary.controls["spellcheck-dictionary.folder"].get(data)).toBe("Assets/Anvil/Dictionary");
 	});
 
 	it("offer their commands under module-prefixed ids", () => {

@@ -88,3 +88,32 @@ body {
 	color: var(--anvil-muted);
 	font-size: var(--anvil-text-small);
 }
+
+/* ----------------------------------------------------------------- fonts -- */
+
+/* A line of text in the font being imported, so the file can be recognized. */
+.at-font-sample {
+	display: block;
+	margin-top: 4px;
+	font-size: 1.3em;
+	color: var(--text-normal);
+	line-height: 1.3;
+}
+
+.at-font-licence {
+	padding: 0 0 12px;
+}
+
+.at-font-licence.mod-warning,
+.at-font-warning {
+	color: var(--text-error);
+}
+
+/* Settings: each imported font's name, drawn in that font and a little larger. */
+.at-font-family-name {
+	font-size: 1.2em;
+}
+
+.at-font-empty .setting-item-name {
+	color: var(--text-muted);
+}
