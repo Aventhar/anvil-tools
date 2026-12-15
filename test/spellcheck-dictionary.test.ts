@@ -6,7 +6,9 @@ import {
 	backupNumber,
 	backupPath,
 	formatNote,
+	joinNotePath,
 	mergeWords,
+	splitNotePath,
 	notePathFrom,
 	parseNoteWords,
 } from "../src/modules/spellcheck-dictionary";
@@ -96,6 +98,17 @@ describe("the note", () => {
 		expect(parseNoteWords(formatNote([]))).toEqual([]);
 	});
 
+	it("is placed by folder and name", () => {
+		expect(splitNotePath("Words/Deep/Dictionary.md")).toEqual({ folder: "Words/Deep", name: "Dictionary" });
+		expect(splitNotePath("Dictionary.md")).toEqual({ folder: "", name: "Dictionary" });
+		expect(joinNotePath("Words", "Dictionary")).toBe("Words/Dictionary.md");
+		expect(joinNotePath(" /Words/ ", "Dictionary.md")).toBe("Words/Dictionary.md");
+		expect(joinNotePath("", "Dictionary")).toBe("Dictionary.md");
+		expect(joinNotePath("/", "Dictionary")).toBe("Dictionary.md");
+		expect(joinNotePath("Words", "a/b")).toBe("Words/a-b.md");
+		expect(joinNotePath("Words", "  ")).toBe("Words/Spell-check dictionary.md");
+	});
+
 	it("lives at a path typed loosely", () => {
 		expect(notePathFrom(" Words/My dictionary ")).toBe("Words/My dictionary.md");
 		expect(notePathFrom("/Words.md")).toBe("Words.md");
@@ -142,7 +155,8 @@ describe("dictionary settings", () => {
 
 	it("write what was typed", () => {
 		const data = defaultData();
-		dictionary.controls["spellcheck-dictionary.notePath"].set(data, "Words/dict");
+		dictionary.controls["spellcheck-dictionary.folder"].set(data, "Words/");
+		dictionary.controls["spellcheck-dictionary.noteName"].set(data, "dict");
 		dictionary.controls["spellcheck-dictionary.auto"].set(data, false);
 		dictionary.controls["spellcheck-dictionary.backups"].set(data, "12");
 		expect(data.dictionary).toEqual({ notePath: "Words/dict.md", auto: false, backups: 12 });

@@ -157,8 +157,12 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 		}
 		const control = this.plugin.controlFor(key);
 		if (!control) return;
+		const before = structuredClone(this.plugin.data);
 		control.set(this.plugin.data, value);
 		await this.plugin.save();
+		const module = MODULES.find((m) => key in m.controls);
+		const running = module && this.plugin.runningModule(module.id);
+		if (running) control.changed?.(running, before);
 		this.plugin.moduleEvents.trigger("changed");
 	}
 

@@ -51,6 +51,24 @@ export function backupNumber(notePath: string, path: string): number | null {
 	return match ? Number(match[1]) : null;
 }
 
+/** "Words/Dictionary.md" → { folder: "Words", name: "Dictionary" }. The root folder is "". */
+export function splitNotePath(path: string): { folder: string; name: string } {
+	const slash = path.lastIndexOf("/");
+	return {
+		folder: slash < 0 ? "" : path.slice(0, slash),
+		name: path.slice(slash + 1).replace(/\.md$/i, ""),
+	};
+}
+
+/** The note's path from a folder and a name, each typed loosely. */
+export function joinNotePath(folder: string, name: string): string {
+	const cleanFolder = normalizePath(folder.trim()).replace(/^\/+|\/+$/g, "");
+	// A name is a name: slashes would put the note in another folder.
+	const cleanName = name.trim().replace(/\.md$/i, "").replace(/[\\/]/g, "-").trim();
+	const finalName = cleanName || splitNotePath(DEFAULT_DICTIONARY_NOTE).name;
+	return notePathFrom(cleanFolder && cleanFolder !== "/" ? `${cleanFolder}/${finalName}` : finalName);
+}
+
 /** "Words/dict" → "Words/dict.md": the path as typed, made a Markdown note's. */
 export function notePathFrom(text: string): string {
 	const path = normalizePath(text.trim()).replace(/^\/+/, "");
@@ -179,10 +197,16 @@ const CHECK_EVERY_MS = 30_000;
 /** How long after the note changes it is read, so a burst of edits is read once. */
 const NOTE_SETTLE_MS = 1_000;
 
+/** How long after the note's place is changed in settings it moves, so typing a name moves it once. */
+const MOVE_SETTLE_MS = 1_500;
+
 export class SpellcheckDictionaryModule extends Component {
 	/** Runs one at a time, so two merges never interleave. */
 	private queue: Promise<void> = Promise.resolve();
 	private noteTimer: number | undefined;
+	/** Where the note was before its place in settings started changing, until it moves. */
+	private movingFrom: string | null = null;
+	private moveTimer: number | undefined;
 	/** Set on unload, so work still queued when the module stops is dropped. */
 	private stopped = false;
 
@@ -222,6 +246,7 @@ export class SpellcheckDictionaryModule extends Component {
 	onunload(): void {
 		this.stopped = true;
 		window.clearTimeout(this.noteTimer);
+		window.clearTimeout(this.moveTimer);
 	}
 
 	/** Whether there is a dictionary to keep: desktop only. */
@@ -233,9 +258,53 @@ export class SpellcheckDictionaryModule extends Component {
 		return notePathFrom(this.settings().notePath);
 	}
 
+	/**
+	 * The note's place in settings changed from `from`: move the note, and its backups,
+	 * there once the typing stops. A move already waiting keeps its first `from`.
+	 */
+	noteMoved(from: string): void {
+		this.movingFrom ??= notePathFrom(from);
+		window.clearTimeout(this.moveTimer);
+		this.moveTimer = window.setTimeout(() => {
+			const origin = this.movingFrom;
+			this.movingFrom = null;
+			if (origin) void this.moveNote(origin, this.notePath());
+		}, MOVE_SETTLE_MS);
+	}
+
+	/** Moves the note and its backups. Never over a note already there. */
+	private moveNote(from: string, to: string): Promise<void> {
+		return this.enqueue(async () => {
+			if (from === to) return;
+			const note = this.app.vault.getFileByPath(from);
+			if (!note) return;
+			if (this.app.vault.getAbstractFileByPath(to)) {
+				new Notice(
+					`Anvil-Tools: there's already a note at ${to}, so it is now the dictionary note, and its ` +
+						`words are merged with the dictionary. The old one is still at ${from}.`
+				);
+				return;
+			}
+			await this.ensureFolder(to);
+			await this.app.fileManager.renameFile(note, to);
+			for (let n = 1; n <= MAX_BACKUPS; n++) {
+				const backup = this.app.vault.getFileByPath(backupPath(from, n));
+				if (backup && !this.app.vault.getAbstractFileByPath(backupPath(to, n))) {
+					await this.app.fileManager.renameFile(backup, backupPath(to, n));
+				}
+			}
+			// What the note and the dictionary last agreed on goes with it.
+			const agreed: unknown = this.app.loadLocalStorage(`${BASE_KEY}:${from}`);
+			this.app.saveLocalStorage(`${BASE_KEY}:${to}`, agreed);
+			this.app.saveLocalStorage(`${BASE_KEY}:${from}`, null);
+		});
+	}
+
 	/** Brings the note and the dictionary into step. Says what changed when asked to. */
 	sync(tell = false): Promise<void> {
 		return this.enqueue(async (dictionary) => {
+			// The note is about to move: syncing now would make a new one where it's going.
+			if (this.movingFrom !== null) return;
 			const note = this.app.vault.getFileByPath(this.notePath());
 			const noteWords = note ? parseNoteWords(await this.app.vault.cachedRead(note)) : [];
 			// No note yet (or moved away): nothing it holds can have been removed from it.
@@ -329,9 +398,14 @@ export class SpellcheckDictionaryModule extends Component {
 			await this.app.vault.process(note, (current) => (current === old ? text : current));
 			return;
 		}
-		const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-		if (folder && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
+		await this.ensureFolder(path);
 		await this.app.vault.create(path, text);
+	}
+
+	/** Makes the folder a note at this path goes in, if it isn't there. */
+	private async ensureFolder(path: string): Promise<void> {
+		const { folder } = splitNotePath(path);
+		if (folder && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
 	}
 
 	/**

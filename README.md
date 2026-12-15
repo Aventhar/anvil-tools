@@ -134,7 +134,11 @@ by Sync, or into a backup.
 
 Settings:
 
-- **Dictionary note.** Where the words are kept, from the vault's root.
+- **Folder** and **Note name.** Where the words are kept: `Anvil-Tools` and
+  `Spell-check dictionary` unless you change them. Change either and the note, with
+  its backups, moves there once you stop typing. If a note is already at the new
+  place, nothing is overwritten: that note becomes the dictionary note, its words
+  are merged with the dictionary, and the old one stays where it was.
 - **Keep in step automatically.** On by default. Off, nothing happens until you
   press a button below or run a command.
 - **Backups to keep.** 5 by default, up to 99. Before the note changes, its old text

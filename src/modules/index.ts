@@ -25,13 +25,16 @@ import {
 	MAX_BACKUPS,
 	SpellcheckDictionaryModule,
 	backupCountFrom,
-	notePathFrom,
+	joinNotePath,
+	splitNotePath,
 } from "./spellcheck-dictionary";
 
 /** One setting a module adds under its switch, read from and written to the data. */
 export interface ModuleControl {
 	get(data: AnvilToolsData): unknown;
 	set(data: AnvilToolsData, value: unknown): void;
+	/** Called after a change, with the module's running component and the data as it was. */
+	changed?(component: Component, before: AnvilToolsData): void;
 }
 
 /**
@@ -99,6 +102,11 @@ function ruleControl(field: "properties" | "skipProperties"): ModuleControl {
 		},
 	};
 }
+
+/** After the dictionary note's place changes: the module moves it there. */
+const movesNote = (component: Component, before: AnvilToolsData): void => {
+	if (component instanceof SpellcheckDictionaryModule) component.noteMoved(before.dictionary.notePath);
+};
 
 /** A dropdown setting, which keeps the saved value only if it is one of the choices. */
 function choiceControl<F extends "view">(field: F, choices: Record<FoldSettings[F], string>): ModuleControl {
@@ -262,9 +270,23 @@ export const MODULES: ToolModule[] = [
 			{
 				items: [
 					{
-						name: "Dictionary note",
-						desc: "Where the words are kept, from the vault's root. Made when first needed.",
-						control: { type: "text", key: "spellcheck-dictionary.notePath", placeholder: DEFAULT_DICTIONARY_NOTE },
+						name: "Folder",
+						desc: "The folder the dictionary note is kept in. Changing it moves the note and its backups.",
+						control: {
+							type: "folder",
+							key: "spellcheck-dictionary.folder",
+							placeholder: splitNotePath(DEFAULT_DICTIONARY_NOTE).folder,
+							includeRoot: true,
+						},
+					},
+					{
+						name: "Note name",
+						desc: "Changing it renames the note and its backups. Made when first needed.",
+						control: {
+							type: "text",
+							key: "spellcheck-dictionary.noteName",
+							placeholder: splitNotePath(DEFAULT_DICTIONARY_NOTE).name,
+						},
 					},
 					{
 						name: "Keep in step automatically",
@@ -286,11 +308,21 @@ export const MODULES: ToolModule[] = [
 			},
 		],
 		controls: {
-			"spellcheck-dictionary.notePath": {
-				get: (data) => data.dictionary.notePath,
+			"spellcheck-dictionary.folder": {
+				get: (data) => splitNotePath(data.dictionary.notePath).folder,
 				set: (data, value) => {
-					data.dictionary.notePath = notePathFrom(typeof value === "string" ? value : "");
+					const { name } = splitNotePath(data.dictionary.notePath);
+					data.dictionary.notePath = joinNotePath(typeof value === "string" ? value : "", name);
 				},
+				changed: movesNote,
+			},
+			"spellcheck-dictionary.noteName": {
+				get: (data) => splitNotePath(data.dictionary.notePath).name,
+				set: (data, value) => {
+					const { folder } = splitNotePath(data.dictionary.notePath);
+					data.dictionary.notePath = joinNotePath(folder, typeof value === "string" ? value : "");
+				},
+				changed: movesNote,
 			},
 			"spellcheck-dictionary.backups": {
 				get: (data) => data.dictionary.backups,

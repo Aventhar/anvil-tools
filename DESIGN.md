@@ -120,6 +120,14 @@ exactly `<note>-bakNN.md`, beside the note, count as backups. The note itself is
 written with `vault.process`, and a note edited since it was read is left as it is;
 that edit brings another merge.
 
+The note's place is two settings, a folder (Obsidian's folder picker) and a name,
+kept as one path. Changing either moves the note and its backups with
+`fileManager.renameFile` 1.5 seconds after the last change, so typing a name renames
+it once; automatic merges wait meanwhile, or they would make a new note at the place
+it is going. The record of words last agreed on moves with it. A move never
+overwrites a note already there. A setting's control can react to its change
+(`ModuleControl.changed`, given the running module and the data as it was).
+
 Commands a module offers can also be buttons in its settings (`ModuleCommand.button`),
 so Export now and Import now in settings are the same code as the commands.
 
