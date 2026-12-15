@@ -22,13 +22,34 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 Everything the tools create is kept tidily in one Anvil folder of your choosing.
 
+![A note with Inline glyphs: action symbols from an icon font, coloured icons and status markers, with its properties folded away](docs/inline-glyphs.png)
+
+*Inline glyphs in Reading view. The note says `=1=`, `:sword:` and `TODO`; the reader
+sees symbols from an icon font, coloured icons and status markers. Its properties are
+folded away by Fold properties.*
+
+<table>
+<tr>
+<td width="33%"><img src="docs/glyph-picker.png" alt="The glyph picker showing every character in an icon font, with the selected symbol named [one-action]"></td>
+<td width="33%"><img src="docs/glyph-list.png" alt="The Inline glyphs settings: each glyph's text, what it shows, and a preview"></td>
+<td width="33%"><img src="docs/import-fonts.png" alt="The Import fonts settings: each imported family listed in its own font"></td>
+</tr>
+<tr>
+<td>The glyph picker: every character in a font, named from the font itself.
+Icons and SVG files have tabs of their own.</td>
+<td>Your glyphs in settings, each with a preview.</td>
+<td>Imported fonts, each shown in itself, ready for themes, snippets and
+Anvil-Layouts.</td>
+</tr>
+</table>
+
 Small quality-of-life utilities for [Obsidian](https://obsidian.md), each switched on
 when you want it.
 
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 1.1.** Nine modules so far: Fold properties, Hidden properties, Import
+> **Status: 1.3.** Nine modules so far: Fold properties, Hidden properties, Import
 > fonts, Inline glyphs, Note view, Spelling list, Tab tidy, Trash manager, and Vault
 > backup. Tools that can't work on phones and tablets say **Desktop only** in
 > settings: Spelling list and Vault backup. More are planned; see
@@ -227,6 +248,10 @@ its size, folder and filters on this device.
 Glyphs show in Reading view and Live Preview alike. Where the cursor touches one, it
 shows as typed, so it can be edited. Code, maths, links, tags, web addresses and
 Source mode are left as typed.
+
+![Live Preview with the cursor on =2=, which shows as typed while the other glyphs are drawn](docs/live-preview.png)
+
+*Live Preview: where the cursor is, `=2=` shows as typed, ready to edit.*
 
 The note keeps the text you typed, so it still reads well without Anvil-Tools, in
 search, and in other apps. A character rule can instead **replace as you type**:
