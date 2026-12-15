@@ -1,5 +1,5 @@
 /**
- * Obsidian trash: view, restore and empty the vault's `.trash` folder, where deleted
+ * Trash manager: view, restore and empty the vault's `.trash` folder, where deleted
  * files go when Settings → Files and links → Deleted files is "Move to Obsidian trash".
  *
  * Obsidian keeps no record of where a trashed file came from, or when it was deleted:
@@ -294,7 +294,7 @@ export class ObsidianTrashModule extends Component {
 
 	private enqueue<T>(run: () => Promise<T>): Promise<T> {
 		const next = this.queue.then(() => {
-			if (this.stopped) throw new Error("Anvil-Tools: the Obsidian trash module was switched off.");
+			if (this.stopped) throw new Error("Anvil-Tools: the Trash manager was switched off.");
 			return run();
 		});
 		this.queue = next.catch((error: unknown) => {
@@ -376,7 +376,7 @@ export class TrashModal extends Modal {
 	}
 
 	onOpen(): void {
-		this.titleEl.setText("Obsidian trash");
+		this.titleEl.setText("Trash manager");
 		this.modalEl.addClass("at-trash-modal");
 		void this.draw();
 	}

@@ -2,15 +2,17 @@
 
 A small toolbox of everyday helpers for Obsidian. Every tool is off until you switch it on, so you only get what you want, and switching one off undoes it straight away.
 
-**Fold properties on open.** Notes open with their properties tucked away, so your writing is the first thing you see. Choose which notes by folder, tag or property, leave brand-new notes open for filling in, or let a note decide for itself.
+**Fold properties.** Notes open with their properties tucked away, so your writing is the first thing you see. Choose which notes by folder, tag or property, leave brand-new notes open for filling in, or let a note decide for itself.
 
-**Fonts.** Bring your own font files into your vault so they travel with it to every device. Check each font's name and style before it's saved, then use it in themes, CSS snippets and Anvil-Layouts. Pack fonts into a zip to take to another vault.
+**Import fonts.** Bring your own font files into your vault so they travel with it to every device. Check each font's name and style before it's saved, then use it in themes, CSS snippets and Anvil-Layouts. Pack fonts into a zip to take to another vault.
 
-**Styled symbols.** Type a short code like [2] or :sword: and see a symbol instead. It can be a character from a symbol font, one of Obsidian's built-in icons, your own picture, or the text itself in a bold colour. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
+**Inline glyphs.** Type a short code like [2] or :sword: and see a glyph instead. It can be a character from a symbol font, one of Obsidian's built-in icons, your own picture, or the text itself in a bold colour. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
 
-**Spell-check dictionary.** The words you teach Obsidian's spell checker are saved in a note, so they follow you to your other computers. Desktop only.
+**Note view.** Open each note the way you use it: reference notes and recipes in Reading view, drafts ready to edit. Choose by folder or tag, or let a note pick for itself. Lock a finished note so it can't be edited by accident.
 
-**Obsidian trash.** See what's in your vault's hidden trash folder. Put things back where they came from, or empty it, by hand or automatically after a set number of days.
+**Spelling list.** The words you teach Obsidian's spell checker are saved in a note, so they follow you to your other computers. Desktop only.
+
+**Trash manager.** See what's in your vault's hidden trash folder. Put things back where they came from, or empty it, by hand or automatically after a set number of days.
 
 Everything the tools create is kept tidily in one Anvil folder of your choosing.
 
@@ -20,8 +22,8 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 0.2.** Six modules so far: Fold properties on open, Fonts, Note default
-> view, Styled symbols, Spell-check dictionary, and Obsidian trash. More are planned; see
+> **Status: 0.3.** Six modules so far: Fold properties, Import fonts, Inline glyphs,
+> Note view, Spelling list, and Trash manager. More are planned; see
 > [DESIGN.md](DESIGN.md).
 
 Anvil-Tools is part of the Anvil suite, with
@@ -32,12 +34,12 @@ and where two of them could do the same job, one leaves it to the other.
 
 - [Installing](#installing)
 - [Modules](#modules)
-  - [Fold properties on open](#fold-properties-on-open)
-  - [Fonts](#fonts)
-  - [Note default view](#note-default-view)
-  - [Spell-check dictionary](#spell-check-dictionary)
-  - [Styled symbols](#styled-symbols)
-  - [Obsidian trash](#obsidian-trash)
+  - [Fold properties](#fold-properties)
+  - [Import fonts](#import-fonts)
+  - [Inline glyphs](#inline-glyphs)
+  - [Note view](#note-view)
+  - [Spelling list](#spelling-list)
+  - [Trash manager](#trash-manager)
 - [Settings](#settings)
 - [What it touches](#what-it-touches)
 - [Development](#development)
@@ -77,7 +79,7 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 
 ## Modules
 
-### Fold properties on open
+### Fold properties
 
 A note's properties panel starts folded, so the note itself is what you see first.
 
@@ -132,7 +134,60 @@ with a layout open*; then anything that says never (skipped folders, tags and
 properties, new notes); then everything that says only (folders, tags, properties,
 number of properties, view).
 
-### Note default view
+### Import fonts
+
+Imports font files into the vault, so layouts, CSS snippets and themes can name them,
+and they go wherever the vault goes. Each font is registered with every Obsidian
+window as it opens.
+
+- **Import fonts** takes `.woff2`, `.woff`, `.ttf` and `.otf` files. Each file's
+  family, weight and style are read from the font itself, and shown with a sample in
+  that font to check or correct before it's saved to the `Fonts` folder under the
+  Anvil folder.
+- Settings list each family, drawn in its own font, with **Edit…** to correct its
+  names and **Delete**. A deleted family's files go the way of any deleted file.
+- **Export fonts** packs the families you tick into a zip, a *font package*, saved in
+  the `Exports` folder: the font files and a `fonts.json` saying what each one is. A
+  font whose licence says it must not be passed on starts unticked, with a warning.
+- **Import a font package** brings such a zip into another vault. Fonts already there
+  are skipped, and a different font under a name already in use is reported and left
+  out, never written over. Any zip of font files works too.
+
+Other Anvil plugins list these fonts, and hear when one is added or renamed.
+Anvil-Layouts 2.0 and later hands over the fonts it used to keep, and any carried by
+older layout exports, so they're installed here like any other.
+
+### Inline glyphs
+
+Shows short text you type as a glyph: `[2]` as the two-action symbol of a game's
+icon font, `:sword:` as a sword, `:hi:` as bold text on yellow. Each glyph is a rule
+with:
+
+- **Text to match,** exactly as typed, capitals included.
+- **What it shows:** a character (any font's, typed, pasted or given by its code,
+  such as `U+E001`), an icon from the set Obsidian comes with, an SVG picture from
+  the vault, or the text itself, restyled.
+- **Its style:** font, colour, background, bold, italic and size. The font picker
+  offers Obsidian's own font settings (so a glyph can follow your text font), the
+  Import fonts tool's fonts, every font loaded in Obsidian (its own, your theme's and
+  snippets'), your computer's fonts (**Show my computer's fonts**, desktop only), and
+  any name you type.
+
+Glyphs show in Reading view and Live Preview alike. Where the cursor touches one, it
+shows as typed, so it can be edited. Code, maths, links, tags, web addresses and
+Source mode are left as typed.
+
+The note keeps the text you typed, so it still reads well without Anvil-Tools, in
+search, and in other apps. A character rule can instead **replace as you type**:
+the match is written into the note as the character itself.
+
+**Import an icon library** takes a zip of SVG files, such as an icon set downloaded
+from its site, and unpacks it into a folder of its own in `Vectors` under the Anvil
+folder, with its licence and readme beside it. Its pictures can then be chosen like
+any SVG. Check an icon set's licence before sharing a vault that uses it: some ask
+to be credited.
+
+### Note view
 
 Opens each note in the view that suits it. Reference notes, recipes or a finished
 archive can open in Reading view; drafts open ready to edit.
@@ -161,7 +216,7 @@ to editing switches it straight back. Three commands go with it:
 A lock guards against slips, not changes: the file can still be changed by other
 plugins, sync or another app.
 
-### Spell-check dictionary
+### Spelling list
 
 Obsidian's spell-check dictionary, the words you add with **Add to dictionary**,
 belongs to the app on one device, not to your vault. This module keeps those words
@@ -183,15 +238,15 @@ by Sync, or into a backup.
 
 Settings:
 
-- **Folder** and **Note name.** Where the words are kept: `Anvil-Tools` and
-  `Spell-check dictionary` unless you change them. Change either and the note, with
-  its backups, moves there once you stop typing. If a note is already at the new
-  place, nothing is overwritten: that note becomes the dictionary note, its words
-  are merged with the dictionary, and the old one stays where it was.
+- **Folder** and **Note name.** Where the words are kept: `Dictionary` under the
+  Anvil folder, and `word-list`, unless you change them. Change either and the note,
+  with its backups, moves there once you stop typing. If a note is already at the new
+  place, nothing is overwritten: that note becomes the spelling list, its words are
+  merged with the dictionary, and the old one stays where it was.
 - **Keep in step automatically.** On by default. Off, nothing happens until you
   press a button below or run a command.
 - **Backups to keep.** 5 by default, up to 99. Before the note changes, its old text
-  is kept beside it as `Spell-check dictionary-bak01.md`, the version before that as
+  is kept beside it as `word-list-bak01.md`, the version before that as
   `-bak02`, and so on. The oldest one past this number goes to the trash, the way
   Obsidian's *Deleted files* setting says. 0 keeps none.
 - **Export now.** Writes the dictionary's words to the note, replacing its list.
@@ -199,71 +254,18 @@ Settings:
 
 Commands, while the module is on:
 
-- **Bring the spell-check dictionary and its note into step.** What the automatic
+- **Bring the spell-check dictionary and the spelling list into step.** What the automatic
   setting does, on demand, with a notice saying what changed.
-- **Save the spell-check dictionary to its note.** The same as **Export now**.
-- **Add the words in the dictionary note to the spell-check dictionary.** The same
+- **Save the spell-check dictionary to the spelling list.** The same as **Export now**.
+- **Add the words in the spelling list to the spell-check dictionary.** The same
   as **Import now**.
-- **Open the spell-check dictionary note.**
+- **Open the spelling list.**
 
 Desktop only: on phones and tablets, plugins can't reach the dictionary, so the
 module does nothing there. The note still syncs, and the next desktop to open the
 vault takes in any words added to it.
 
-### Fonts
-
-Imports font files into the vault, so layouts, CSS snippets and themes can name them,
-and they go wherever the vault goes. Each font is registered with every Obsidian
-window as it opens.
-
-- **Import fonts** takes `.woff2`, `.woff`, `.ttf` and `.otf` files. Each file's
-  family, weight and style are read from the font itself, and shown with a sample in
-  that font to check or correct before it's saved to the `Fonts` folder under the
-  Anvil folder.
-- Settings list each family, drawn in its own font, with **Edit…** to correct its
-  names and **Delete**. A deleted family's files go the way of any deleted file.
-- **Export fonts** packs the families you tick into a zip, a *font package*, saved in
-  the `Exports` folder: the font files and a `fonts.json` saying what each one is. A
-  font whose licence says it must not be passed on starts unticked, with a warning.
-- **Import a font package** brings such a zip into another vault. Fonts already there
-  are skipped, and a different font under a name already in use is reported and left
-  out, never written over. Any zip of font files works too.
-
-Other Anvil plugins list these fonts, and hear when one is added or renamed.
-Anvil-Layouts 2.0 and later hands over the fonts it used to keep, and any carried by
-older layout exports, so they're installed here like any other.
-
-### Styled symbols
-
-Shows short text you type as a symbol: `[2]` as the two-action symbol of a game's
-icon font, `:sword:` as a sword, `:hi:` as bold text on yellow. Each symbol is a rule
-with:
-
-- **Text to match,** exactly as typed, capitals included.
-- **What it shows:** a character (any font's, typed, pasted or given by its code,
-  such as `U+E001`), an icon from the set Obsidian comes with, an SVG picture from
-  the vault, or the text itself, restyled.
-- **Its style:** font, colour, background, bold, italic and size. The font picker
-  offers Obsidian's own font settings (so a symbol can follow your text font), the
-  Fonts tool's fonts, every font loaded in Obsidian (its own, your theme's and
-  snippets'), your computer's fonts (**Show my computer's fonts**, desktop only), and
-  any name you type.
-
-Symbols show in Reading view and Live Preview alike. Where the cursor touches one, it
-shows as typed, so it can be edited. Code, maths, links, tags, web addresses and
-Source mode are left as typed.
-
-The note keeps the text you typed, so it still reads well without Anvil-Tools, in
-search, and in other apps. A character rule can instead **replace as you type**:
-the match is written into the note as the character itself.
-
-**Import an icon library** takes a zip of SVG files, such as an icon set downloaded
-from its site, and unpacks it into a folder of its own in `Vectors` under the Anvil
-folder, with its licence and readme beside it. Its pictures can then be chosen like
-any SVG. Check an icon set's licence before sharing a vault that uses it: some ask
-to be credited.
-
-### Obsidian trash
+### Trash manager
 
 When Settings → Files and links → **Deleted files** is *Move to Obsidian trash*,
 deleted files go to a hidden `.trash` folder in the vault, which Obsidian doesn't
@@ -312,30 +314,30 @@ module off stops it at once; nothing needs reloading.
 Anvil-Tools makes no network requests, and has no telemetry and no remote code. Its
 own settings are in `.obsidian/plugins/anvil-tools/data.json`.
 
-Fold properties on open changes only what's on screen: it clicks the properties
+Fold properties changes only what's on screen: it clicks the properties
 header as you would, and Obsidian remembers that fold as it would yours. It reads
 your notes' properties, tags and text, and changes none of them.
 
-Note default view switches the view a note is shown in, as the view's own button
+Import fonts writes font files into its `Fonts` folder and packages into `Exports`. Fonts
+are registered with Obsidian's windows while the module is on, and
+removed when it's off.
+
+Inline glyphs changes only what's on screen, unless a rule replaces as you type:
+then it writes the rule's character into the note in place of what was typed, as
+typing it yourself would. Importing an icon library writes its files into `Vectors`.
+
+Note view switches the view a note is shown in, as the view's own button
 would. It reads your notes' properties and tags; only its lock commands change a
 note, adding or removing its lock property.
 
-Spell-check dictionary writes its dictionary note and that note's backups
+Spelling list writes its note and that note's backups
 (`-bak01` and on, beside it), and nothing else in the vault. Backups past the number
 kept go to the trash. It adds words to and removes words from Obsidian's spell-check dictionary, as
 the note says. On macOS, Obsidian may also pass words added there to the system's
 own spelling list. It keeps the list of words last agreed on in Obsidian's local
 storage on that device.
 
-Fonts writes font files into its `Fonts` folder and packages into `Exports`. Fonts
-are registered with Obsidian's windows while the module is on, and
-removed when it's off.
-
-Styled symbols changes only what's on screen, unless a rule replaces as you type:
-then it writes the rule's character into the note in place of what was typed, as
-typing it yourself would. Importing an icon library writes its files into `Vectors`.
-
-Obsidian trash reads the vault's `.trash` folder, moves items out of it when you
+Trash manager reads the vault's `.trash` folder, moves items out of it when you
 restore them, and deletes items in it for good only when you empty it, delete one,
 or set it to empty automatically. Where each item came from, and when, is kept in
 Obsidian's local storage on that device.

@@ -1,5 +1,5 @@
 /**
- * Fold properties on open: a note's properties panel starts folded, so the note
+ * Fold properties: a note's properties panel starts folded, so the note
  * itself is what you see first.
  *
  * It acts once per note per tab: unfold the panel and it stays open until you open

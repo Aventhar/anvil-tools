@@ -1,5 +1,5 @@
 /**
- * Spell-check dictionary: keeps the words added to Obsidian's spell-check dictionary
+ * Spelling list: keeps the words added to Obsidian's spell-check dictionary
  * in a note in the vault, so they travel with it (by Sync or any other way) and can be
  * read and edited there.
  *
@@ -303,7 +303,7 @@ export class SpellcheckDictionaryModule extends Component {
 			if (!note) return;
 			if (this.app.vault.getAbstractFileByPath(to)) {
 				new Notice(
-					`Anvil-Tools: there's already a note at ${to}, so it is now the dictionary note, and its ` +
+					`Anvil-Tools: there's already a note at ${to}, so it is now the spelling list, and its ` +
 						`words are merged with the dictionary. The old one is still at ${from}.`
 				);
 				return;
@@ -339,7 +339,7 @@ export class SpellcheckDictionaryModule extends Component {
 			this.saveBase(merge.words);
 			if (merge.kept.length > 0) {
 				new Notice(
-					`Anvil-Tools: the dictionary note lost ${merge.kept.length} words at once, so they were ` +
+					`Anvil-Tools: the spelling list lost ${merge.kept.length} words at once, so they were ` +
 						"kept and written back. To remove them, delete fewer at a time."
 				);
 			}
@@ -380,7 +380,7 @@ export class SpellcheckDictionaryModule extends Component {
 			new Notice(
 				adding.length
 					? `Anvil-Tools: ${adding.length} words added to the dictionary.`
-					: "Anvil-Tools: the dictionary already has every word in the note."
+					: "Anvil-Tools: the dictionary already has every word in the spelling list."
 			);
 		});
 	}

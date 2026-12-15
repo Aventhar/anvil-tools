@@ -1,5 +1,5 @@
 /**
- * Note default view: a note opens in the view chosen for it, Reading or editing, by
+ * Note view: a note opens in the view chosen for it, Reading or editing, by
  * its folder, its tags or a property of its own. A locked note opens in Reading view
  * and stays there until it is unlocked.
  *
@@ -208,7 +208,7 @@ export class NoteDefaultViewModule extends Component {
 		const settings = this.settings();
 		const name = settings.lockProperty.trim();
 		if (!settings.lockOn || !name) {
-			new Notice("Turn on Lock notes with a property in Note default view's settings first.");
+			new Notice("Turn on Lock notes with a property in Note view's settings first.");
 			return;
 		}
 		this.unlocked.delete(view.leaf);

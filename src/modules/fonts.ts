@@ -1,6 +1,6 @@
 /**
  * Fonts: imports font files into the vault and registers them with every window, so
- * any CSS can name them (layouts, styled symbols, the user's own snippets), and packs
+ * any CSS can name them (layouts, inline glyphs, the user's own snippets), and packs
  * them into font packages to take elsewhere.
  *
  * Moved here from Anvil-Layouts, which owned font import until Anvil-Tools took it

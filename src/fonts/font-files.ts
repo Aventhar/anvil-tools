@@ -6,7 +6,7 @@
  * over. A font is a file in the vault plus an entry saying what to call it. The file
  * is what syncs and what a font package carries; the entry is what gets registered
  * with each window's document, so the family can be named anywhere CSS is written:
- * layouts, styled symbols, and the user's own snippets.
+ * layouts, inline glyphs, and the user's own snippets.
  *
  * Files rather than bytes in the plugin's data: a font is easily half a megabyte, and
  * data.json is read whole every time the plugin loads.

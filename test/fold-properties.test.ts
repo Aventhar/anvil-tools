@@ -267,7 +267,7 @@ describe("module settings", () => {
 	it("are listed in alphabetical order", () => {
 		const names = MODULES.map((m) => m.name);
 		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-		expect(names[0]).toBe("Fold properties on open");
+		expect(names[0]).toBe("Fold properties");
 	});
 
 	it("have a control for every setting shown", () => {

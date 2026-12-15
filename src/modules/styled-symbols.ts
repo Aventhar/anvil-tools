@@ -1,5 +1,5 @@
 /**
- * Styled symbols: short text typed in a note, such as [2], shown as a symbol: a
+ * Inline glyphs: short text typed in a note, such as [2], shown as a symbol: a
  * character in a chosen font, an icon, an SVG picture, or the same text restyled.
  * Only shown, unless a rule says to replace as you type, so the note itself keeps
  * plain text that reads well anywhere, and switching the module off undoes it all.

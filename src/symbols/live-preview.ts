@@ -1,5 +1,5 @@
 /**
- * Styled symbols in the editor. In Live Preview each match is drawn as its symbol,
+ * Inline glyphs in the editor. In Live Preview each match is drawn as its symbol,
  * except where the cursor or selection touches it, which shows the text as typed so
  * it can be edited, as Obsidian does with its own formatting. Source mode is left alone.
  * Rules that replace as you type do so in either mode.

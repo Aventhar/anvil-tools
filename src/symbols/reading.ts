@@ -1,5 +1,5 @@
 /**
- * Styled symbols in Reading view, and anywhere else Obsidian renders Markdown:
+ * Inline glyphs in Reading view, and anywhere else Obsidian renders Markdown:
  * embeds, hover previews, callouts, tables.
  */
 

@@ -13,7 +13,7 @@ export interface RuleModalHost {
 	rules(): SymbolRule[];
 	saveRule(rule: SymbolRule): Promise<void>;
 	resourceUrl: ResourceUrl;
-	/** The Fonts tool's families, for the font picker. */
+	/** The Import fonts tool's families, for the font picker. */
 	anvilFamilies(): string[];
 	/** Where SVG files are kept: the Vectors folder under the Anvil folder. */
 	vectorsFolder(): string;
@@ -40,7 +40,7 @@ export class SymbolRuleModal extends Modal {
 	}
 
 	onOpen(): void {
-		this.titleEl.setText(this.isNew ? "New symbol" : "Edit symbol");
+		this.titleEl.setText(this.isNew ? "New glyph" : "Edit glyph");
 		this.modalEl.addClass("at-symbol-modal");
 		this.draw();
 	}
@@ -194,7 +194,7 @@ export class SymbolRuleModal extends Modal {
 				.setName("Replace as you type")
 				.setDesc(
 					"Typing the match writes the character into the note in its place. Off, the note " +
-						"keeps the text you typed and only shows the symbol, so it still reads well " +
+						"keeps the text you typed and only shows the glyph, so it still reads well " +
 						"without Anvil-Tools, in search, and in other apps."
 				)
 				.addToggle((t) =>
@@ -264,7 +264,7 @@ export class SymbolRuleModal extends Modal {
 		}
 		const clash = this.host.rules().find((r) => r.id !== rule.id && r.match === rule.match);
 		if (clash) {
-			new Notice(`Another symbol already matches ${rule.match}.`);
+			new Notice(`Another glyph already matches ${rule.match}.`);
 			return;
 		}
 		await this.host.saveRule(rule);

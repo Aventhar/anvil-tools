@@ -357,7 +357,7 @@ function symbolRows(component: Component): SettingDefinition[] {
 	if (rules.length === 0) {
 		return [
 			{
-				name: "No symbols yet.",
+				name: "No glyphs yet.",
 				id: "symbols-empty",
 				searchable: false,
 				render: (setting: Setting) => setting.settingEl.addClass("at-font-empty"),
@@ -383,10 +383,10 @@ function symbolRows(component: Component): SettingDefinition[] {
 					.onClick(() =>
 						new ConfirmModal(
 							module.app,
-							`Delete the symbol for ${rule.match}?`,
+							`Delete the glyph for ${rule.match}?`,
 							rule.replace
 								? "Characters it already wrote into notes stay there, unstyled."
-								: "Notes keep the text as typed; it's just no longer shown as a symbol.",
+								: "Notes keep the text as typed; it's just no longer shown as a glyph.",
 							"Delete",
 							() => module.deleteRule(rule.id)
 						).open()
@@ -443,7 +443,7 @@ function viewPropertyName(field: "overrideProperty" | "lockProperty", fallback: 
 export const MODULES: ToolModule[] = sortedByName([
 	{
 		id: TOOLS_MODULES.foldProperties,
-		name: "Fold properties on open",
+		name: "Fold properties",
 		description:
 			"A note opens with its properties folded, so the note is what you see first. " +
 			"Click Properties to unfold them; they stay open until you open the note again.",
@@ -574,10 +574,10 @@ export const MODULES: ToolModule[] = sortedByName([
 	},
 	{
 		id: "spellcheck-dictionary",
-		name: "Spell-check dictionary",
+		name: "Spelling list",
 		description:
-			"Keeps the words you add to Obsidian's spell-check dictionary in a note in this " +
-			"vault, so they go wherever the vault goes, Sync included, and can be edited there. " +
+			"Keeps the words you add to Obsidian's spell-check dictionary in a note in this vault, " +
+			"the spelling list, so they go wherever the vault goes, Sync included, and can be edited there. " +
 			"Desktop only: phones and tablets don't let plugins reach the dictionary.",
 		create: (ctx) =>
 			new SpellcheckDictionaryModule(
@@ -591,7 +591,7 @@ export const MODULES: ToolModule[] = sortedByName([
 					{
 						name: "Folder",
 						desc:
-							"The folder the dictionary note is kept in. Changing it moves the note and its backups. " +
+							"The folder the spelling list is kept in. Changing it moves the note and its backups. " +
 							"Left as it is, it follows the Anvil folder.",
 						control: {
 							type: "folder",
@@ -653,21 +653,21 @@ export const MODULES: ToolModule[] = sortedByName([
 			},
 		},
 		commands: [
-			onDictionary("sync", "Bring the spell-check dictionary and its note into step", (m) => m.sync(true)),
-			onDictionary("save", "Save the spell-check dictionary to its note", (m) => m.saveToNote(), {
+			onDictionary("sync", "Bring the spell-check dictionary and the spelling list into step", (m) => m.sync(true)),
+			onDictionary("save", "Save the spell-check dictionary to the spelling list", (m) => m.saveToNote(), {
 				name: "Export now",
-				desc: "Writes the dictionary's words to the note, replacing its list. Works with the automatic setting on or off.",
+				desc: "Writes the dictionary's words to the spelling list, replacing what it held. Works with the automatic setting on or off.",
 			}),
-			onDictionary("add", "Add the words in the dictionary note to the spell-check dictionary", (m) => m.addFromNote(), {
+			onDictionary("add", "Add the words in the spelling list to the spell-check dictionary", (m) => m.addFromNote(), {
 				name: "Import now",
-				desc: "Adds the note's words to the dictionary. Removes nothing.",
+				desc: "Adds the spelling list's words to the dictionary. Removes nothing.",
 			}),
-			onDictionary("open", "Open the spell-check dictionary note", (m) => m.openNote()),
+			onDictionary("open", "Open the spelling list", (m) => m.openNote()),
 		],
 	},
 	{
 		id: "note-default-view",
-		name: "Note default view",
+		name: "Note view",
 		description:
 			"Opens each note in the view that suits it: Reading view for notes you read, editing for " +
 			"notes you write, chosen by folder, tag or the note's own property. A locked note opens in " +
@@ -754,7 +754,7 @@ export const MODULES: ToolModule[] = sortedByName([
 	},
 	{
 		id: "obsidian-trash",
-		name: "Obsidian trash",
+		name: "Trash manager",
 		description:
 			"Shows what's in the vault's .trash folder, where deleted files go when Settings → Files " +
 			"and links → Deleted files is Move to Obsidian trash, and restores or deletes it, item by " +
@@ -794,7 +794,7 @@ export const MODULES: ToolModule[] = sortedByName([
 	},
 	{
 		id: TOOLS_MODULES.fonts,
-		name: "Fonts",
+		name: "Import fonts",
 		description:
 			"Imports font files into the vault, so layouts, CSS snippets and themes can use them " +
 			"on every device the vault goes to, and packs them into font packages to take to " +
@@ -820,19 +820,19 @@ export const MODULES: ToolModule[] = sortedByName([
 	},
 	{
 		id: "styled-symbols",
-		name: "Styled symbols",
+		name: "Inline glyphs",
 		description:
-			"Shows short text you type, such as [2] or :react:, as a symbol: a character in a font " +
+			"Shows short text you type, such as [2] or :react:, as a glyph: a character in a font " +
 			"you choose, an icon, an SVG picture, or the text itself restyled. Notes keep the text " +
-			"as typed unless a symbol is set to replace it as you type.",
+			"as typed unless a glyph is set to replace it as you type.",
 		create: (ctx) => new StyledSymbolsModule(ctx),
 		settings: [],
 		controls: {},
 		commands: [
 			{
 				id: "add",
-				name: "Add a styled symbol…",
-				button: { name: "Add a symbol", desc: "Choose the text to match, and what it shows as." },
+				name: "Add an inline glyph…",
+				button: { name: "Add a glyph", desc: "Choose the text to match, and what it shows as." },
 				run: (component) => {
 					if (component instanceof StyledSymbolsModule) addSymbol(component);
 				},

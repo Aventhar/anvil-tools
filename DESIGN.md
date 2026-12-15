@@ -11,7 +11,11 @@ outgrown Anvil-Tools and becomes its own Anvil plugin.
 
 A module is an entry in `src/modules/index.ts`:
 
-- `id`, `name` and `description`, shown in settings;
+- `id`, `name` and `description`, shown in settings. The name can change freely; the
+  id can't, since saved settings, setting keys and command ids (and so the user's
+  hotkeys) hang on it. Fold properties is still `fold-properties`, Import fonts
+  `fonts`, Inline glyphs `styled-symbols`, Note view `note-default-view`, Spelling
+  list `spellcheck-dictionary` and Trash manager `obsidian-trash`;
 - `create(app, data)`, which returns an Obsidian `Component` holding everything the
   module does: its events, timers and DOM;
 - `settings`, the module's declarative setting definitions, and `controls`, which read
@@ -55,7 +59,7 @@ asks `propertiesOnOpen` before folding properties in a note with a layout, and l
 the note to Anvil-Tools whenever it answers. The more general tool wins: the user's
 broader choice is the one that applies.
 
-## Fold properties on open
+## Fold properties
 
 Obsidian has no API to fold the properties panel, so the module clicks the panel's
 header, as a person would. It listens to both `file-open` and `active-leaf-change`,
@@ -86,7 +90,39 @@ note itself only when the answer is nothing. Anvil-Layouts asks once the panel i
 drawn too, so both decide from the same settled view. Anvil-Layouts 2.0 dropped its
 own folding setting, leaving the job to this module alone.
 
-## Note default view
+## Import fonts
+
+Font files are kept in `Fonts` under the Anvil folder, with their family, weight and
+style in the plugin's data, read from each file's own name table when imported and
+checked by the user before saving. Each face is registered as a `FontFace` in every
+window, the main one and each pop-out as it opens, so any CSS can name the family.
+Renaming a family is announced through `onFontsChanged`, so Anvil-Layouts can follow
+the rename in its templates and styles.
+
+A font package is a zip of the files and a `fonts.json` describing them. Importing one,
+or fonts handed over through `installFonts`, never replaces a face: the same bytes are
+skipped, and different bytes under a name in use are reported and left out. A face
+whose embedding permission forbids passing it on starts unticked on export.
+
+## Inline glyphs
+
+A glyph is a rule: the exact text to match, what it shows (a character, an icon, an
+SVG, or the text restyled), and its style. `findMatches` finds the longest matches
+first, without overlaps, and is shared by both views:
+
+- **Live Preview:** a CodeMirror view plugin replaces each match with a widget, except
+  where the cursor touches it and inside code, maths, links, tags, URLs, comments and
+  frontmatter (judged from the syntax tree; Obsidian's bare `[text]` is not a link).
+  Source mode is left as typed.
+- **Reading view:** a Markdown post-processor walks text nodes, skipping code, links,
+  maths and properties.
+
+The note keeps the typed text, unless a character rule replaces as you type, through
+an input handler, as typing the character would. SVGs are drawn as a CSS mask when
+coloured, so they take the colour, and as an image otherwise. Icon libraries unpack
+into `Vectors` under the Anvil folder.
+
+## Note view
 
 It listens as folding does (`file-open` and `active-leaf-change`, once per note per
 tab), and switches the view with `MarkdownView.setState`, keeping the rest of the
@@ -95,7 +131,7 @@ part of the view's state, not something drawn. `"editing"` keeps the view's own
 Source or Live Preview choice; `"source"` and `"live"` set it.
 
 `decideView` is a plain function over `ViewFacts` (path, properties, tags, age), and
-reuses the folder, tag and property matching of Fold properties on open. Its order:
+reuses the folder, tag and property matching of Fold properties. Its order:
 a lock, the note's own `default-view`, new notes left alone, Editing rules, then
 Reading rules. Editing wins over Reading so a narrower Editing folder can sit inside
 a Reading one without ranking folders by depth.
@@ -107,7 +143,7 @@ greeted by the lock's notice. Unlocking is per tab and lasts until that tab show
 another note. Locking is a guard against slips, not a permission: Obsidian has no
 read-only mode, and other plugins, sync and other apps can still change the file.
 
-## Spell-check dictionary
+## Spelling list
 
 Obsidian's dictionary lives in Electron's session (`Custom Dictionary.txt` in the
 app's folder), reached through `require("electron").remote` and the session's
@@ -151,7 +187,7 @@ overwrites a note already there. A setting's control can react to its change
 Commands a module offers can also be buttons in its settings (`ModuleCommand.button`),
 so Export now and Import now in settings are the same code as the commands.
 
-## Obsidian trash
+## Trash manager
 
 With "Deleted files" set to Obsidian's trash, `fileManager.trashFile` and Obsidian's
 own delete move items to `.trash`, flat: a file or folder lands at the top under its

@@ -1,5 +1,5 @@
 /**
- * Drawing styled symbols: one element for a match, used by Reading view and Live
+ * Drawing inline glyphs: one element for a match, used by Reading view and Live
  * Preview alike, so the two always look the same.
  */
 

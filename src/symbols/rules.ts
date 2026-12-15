@@ -1,5 +1,5 @@
 /**
- * Styled symbols: rules, and finding where they apply. Nothing here touches the DOM
+ * Inline glyphs: rules, and finding where they apply. Nothing here touches the DOM
  * or the editor, so all of it can be tested directly.
  */
 
