@@ -1,7 +1,7 @@
 {
 	"id": "anvil-tools",
 	"name": "Anvil-Tools",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"minAppVersion": "1.14.0",
 	"description": "Small quality-of-life utilities, each switched on when you want it: fold properties on open, keep your spell-check dictionary in the vault, and more.",
 	"author": "Aventhar",
