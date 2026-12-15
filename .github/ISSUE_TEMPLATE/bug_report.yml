@@ -1,0 +1,87 @@
+name: Bug report
+description: Something in Anvil-Tools doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. The more of the form you fill in, the quicker it can be fixed.
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool?
+      options:
+        - Fold properties
+        - Hidden properties
+        - Import fonts
+        - Inline glyphs
+        - Note view
+        - Spelling list
+        - Tab tidy
+        - Trash manager
+        - Vault backup
+        - Settings, or more than one tool
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps, from a note or setting someone else could start from.
+      placeholder: |
+        1. Turn on Note view and add `locked: true` to a note
+        2. Open the note
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Anvil-Tools version
+      description: Settings → Community plugins, under Anvil-Tools.
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: obsidian-version
+    attributes:
+      label: Obsidian version
+      description: Settings → General.
+      placeholder: "1.16.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - iPhone or iPad
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: other-anvil
+    attributes:
+      label: Other Anvil plugins installed
+      description: Anvil-Layouts, for example, with its version. Leave empty if none.
+  - type: textarea
+    id: console
+    attributes:
+      label: Errors in the console
+      description: On desktop, View → Toggle Developer Tools → Console. Paste any red lines mentioning Anvil-Tools.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, a sample note, or settings that might matter. Please leave out anything private.

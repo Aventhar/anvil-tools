@@ -53,6 +53,7 @@ and where two of them could do the same job, one leaves it to the other.
   - [Vault backup](#vault-backup)
 - [Settings](#settings)
 - [What it touches](#what-it-touches)
+- [Reporting a problem](#reporting-a-problem)
 - [Development](#development)
 
 ---
@@ -62,8 +63,8 @@ and where two of them could do the same job, one leaves it to the other.
 Requires Obsidian 1.14.0 or newer.
 
 > **Mobile support is untested.** Anvil-Tools can be installed on phones and
-> tablets, but so far it has been tested on desktop only. Please report anything
-> that goes wrong there.
+> tablets, but so far it has been tested on desktop only. Please
+> [report](#reporting-a-problem) anything that goes wrong there.
 
 ### BRAT (recommended for testing)
 
@@ -448,6 +449,21 @@ Vault backup reads every file in the vault, and writes only into its backup fold
 the zip, then the older backups of this vault it removes to the system trash. Its
 folder and the time of the last backup are kept in Obsidian's local storage on that
 device.
+
+## Reporting a problem
+
+Found a bug, or have an idea? [Open an issue](https://github.com/Aventhar/anvil-tools/issues/new/choose)
+on GitHub (a free GitHub account is needed). The form asks for what's useful:
+
+- which tool it is;
+- what happened, and the steps that make it happen;
+- your Anvil-Tools version (Settings → Community plugins) and Obsidian version
+  (Settings → General);
+- your device: macOS, Windows, Linux, iPhone or iPad, or Android.
+
+Please check the [open issues](https://github.com/Aventhar/anvil-tools/issues) first, in
+case it's already there, and leave anything private out of screenshots and sample
+notes.
 
 ## Development
 
