@@ -301,7 +301,7 @@ export class GlyphPickerModal extends Modal {
 
 	/**
 	 * The skin tone every emoji that takes one is shown in, and picked in: a swatch,
-	 * which opens a menu of swatches. Named for screen readers and tooltips only.
+	 * named in its tooltip, which opens a menu of swatches and their names.
 	 */
 	private skinToneButton(): void {
 		const button = this.toolbarEl.createEl("button", { cls: "at-glyph-tone" });
@@ -316,9 +316,10 @@ export class GlyphPickerModal extends Modal {
 			const menu = new Menu();
 			SKIN_TONES.forEach((tone, index) => {
 				menu.addItem((item) => {
-					const swatch = createFragment();
-					swatch.createSpan({ cls: "at-glyph-swatch", attr: { "aria-label": tone.name } }).setCssProps({ "--at-swatch": tone.swatch });
-					item.setTitle(swatch)
+					const title = createFragment();
+					title.createSpan({ cls: "at-glyph-swatch", attr: { "aria-hidden": "true" } }).setCssProps({ "--at-swatch": tone.swatch });
+					title.createSpan({ cls: "at-glyph-swatch-name", text: tone.name });
+					item.setTitle(title)
 						.setChecked(index === this.memory.skinTone)
 						.onClick(() => {
 							this.remember({ skinTone: index });
