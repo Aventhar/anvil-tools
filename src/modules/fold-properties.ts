@@ -26,6 +26,14 @@ export interface FoldSettings {
 	tags: string[];
 	/** Never fold notes with one of these tags, or a tag nested under one. */
 	skipTags: string[];
+	/** Fold only notes that match one of these. Empty: any. */
+	properties: PropertyRule[];
+	/** Never fold notes that match one of these. */
+	skipProperties: PropertyRule[];
+	/** Let a note's own property overrule every other rule. */
+	overrideOn: boolean;
+	/** That property's name. Empty: no note has one. */
+	overrideProperty: string;
 	/** Fold only when a note has at least this many properties. */
 	minProperties: number;
 	/** Leave a note made in the last minute open, ready to fill in. */
@@ -40,6 +48,10 @@ export const DEFAULT_FOLD_SETTINGS: Readonly<FoldSettings> = {
 	skipFolders: [],
 	tags: [],
 	skipTags: [],
+	properties: [],
+	skipProperties: [],
+	overrideOn: true,
+	overrideProperty: "fold-properties",
 	minProperties: 1,
 	leaveNewOpen: true,
 	view: "both",
@@ -48,11 +60,26 @@ export const DEFAULT_FOLD_SETTINGS: Readonly<FoldSettings> = {
 
 /** A fresh copy of the defaults, its lists not shared with anything. */
 export function defaultFoldSettings(): FoldSettings {
-	return { ...DEFAULT_FOLD_SETTINGS, folders: [], skipFolders: [], tags: [], skipTags: [] };
+	return {
+		...DEFAULT_FOLD_SETTINGS,
+		folders: [],
+		skipFolders: [],
+		tags: [],
+		skipTags: [],
+		properties: [],
+		skipProperties: [],
+	};
 }
 
-/** The property a note sets to `true` or `false` to overrule every other rule. */
-export const OVERRIDE_PROPERTY = "fold-properties";
+/**
+ * A property a note must have, or must not: by name alone, or with a value. Names and
+ * values are compared ignoring case.
+ */
+export interface PropertyRule {
+	name: string;
+	/** Absent: any value, empty included, so long as the note has the property. */
+	value?: string;
+}
 
 /** How young a note counts as new. */
 export const NEW_NOTE_MS = 60_000;
@@ -60,12 +87,10 @@ export const NEW_NOTE_MS = 60_000;
 /** What `decide` needs to know about a note. */
 export interface NoteFacts {
 	path: string;
-	/** Properties, not counting the override itself. */
-	propertyCount: number;
+	/** The note's properties, as Obsidian read them. */
+	properties: Record<string, unknown>;
 	/** Lower case, without "#". */
 	tags: string[];
-	/** The note's own `fold-properties`, if it has a usable one. */
-	override: boolean | undefined;
 	/** Milliseconds since the note was made. */
 	ageMs: number;
 	hasLayout: boolean;
@@ -85,13 +110,60 @@ export function parseTags(text: string): string[] {
 	);
 }
 
+/**
+ * "status: draft, cover" → [{ name: "status", value: "draft" }, { name: "cover" }]: commas
+ * or lines between rules, the first colon between a name and its value.
+ */
+export function parsePropertyRules(text: string): PropertyRule[] {
+	const out: PropertyRule[] = [];
+	for (const part of text.split(/[,\n]/)) {
+		const colon = part.indexOf(":");
+		const name = (colon < 0 ? part : part.slice(0, colon)).trim();
+		const value = colon < 0 ? undefined : part.slice(colon + 1).trim();
+		if (!name) continue;
+		const rule: PropertyRule = value ? { name, value } : { name };
+		if (!out.some((r) => sameText(r.name, rule.name) && r.value === rule.value)) out.push(rule);
+	}
+	return out;
+}
+
+/** Rules as typed back into the setting. */
+export function formatPropertyRules(rules: PropertyRule[]): string {
+	return rules.map((rule) => (rule.value === undefined ? rule.name : `${rule.name}: ${rule.value}`)).join(", ");
+}
+
+const sameText = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** A property's value as text to compare, or each item's for a list. */
+function valueTexts(value: unknown): string[] {
+	if (Array.isArray(value)) return value.flatMap(valueTexts);
+	if (typeof value === "string") return [value];
+	if (typeof value === "number" || typeof value === "boolean") return [String(value)];
+	return [];
+}
+
+/** The note's value for a property name, matched ignoring case; absent when it has none. */
+function propertyOf(properties: Record<string, unknown>, name: string): { value: unknown } | undefined {
+	for (const key of Object.keys(properties)) if (sameText(key, name)) return { value: properties[key] };
+	return undefined;
+}
+
+const matchesRule = (properties: Record<string, unknown>, rule: PropertyRule): boolean => {
+	const found = propertyOf(properties, rule.name);
+	if (!found) return false;
+	return rule.value === undefined || valueTexts(found.value).some((text) => sameText(text, rule.value ?? ""));
+};
+
+const matchesAny = (properties: Record<string, unknown>, rules: PropertyRule[]): boolean =>
+	rules.some((rule) => matchesRule(properties, rule));
+
 function unique(items: string[]): string[] {
 	const out: string[] = [];
 	for (const item of items) if (item && !out.includes(item)) out.push(item);
 	return out;
 }
 
-/** A note's own `fold-properties`: true/yes folds, false/no keeps open, anything else is ignored. */
+/** A note's own say: true/yes folds, false/no keeps open, anything else is ignored. */
 export function readOverride(value: unknown): boolean | undefined {
 	if (typeof value === "boolean") return value;
 	if (typeof value !== "string") return undefined;
@@ -111,26 +183,35 @@ const hasTag = (noteTags: string[], wanted: string[]): boolean =>
 /**
  * What happens to a note's properties as it opens, rule by rule:
  *
- * 1. The note's own `fold-properties` decides, if it has one.
+ * 1. The note's own property (`fold-properties`, unless renamed) decides, if it has one.
  * 2. Notes with a layout stay open, if "Leave notes with a layout open" is on.
- * 3. Skipped folders, skipped tags and new notes are left alone.
- * 4. Then the note must be in the folders, have the tags and have the properties asked for,
+ * 3. Skipped folders, tags and properties, and new notes, are left alone.
+ * 4. Then the note must be in the folders, have the tags, match the properties and
+ *    have as many properties as asked for,
  * 5. and be open in the view asked for.
  *
  * "fold" folds it. "open" keeps it open, and asks other Anvil plugins to as well.
  * undefined leaves it alone here, and leaves other plugins to their own settings.
  */
 export function decide(note: NoteFacts, settings: FoldSettings): PropertiesOnOpen | undefined {
-	if (note.override !== undefined) return note.override ? "fold" : "open";
+	const overrideName = settings.overrideOn ? settings.overrideProperty.trim() : "";
+	if (overrideName) {
+		const own = readOverride(propertyOf(note.properties, overrideName)?.value);
+		if (own !== undefined) return own ? "fold" : "open";
+	}
 	if (note.hasLayout && settings.leaveLayoutsOpen) return "open";
 
 	if (inFolders(note.path, settings.skipFolders)) return undefined;
 	if (hasTag(note.tags, settings.skipTags)) return undefined;
+	if (matchesAny(note.properties, settings.skipProperties)) return undefined;
 	if (settings.leaveNewOpen && note.ageMs < NEW_NOTE_MS) return undefined;
 
 	if (settings.folders.length > 0 && !inFolders(note.path, settings.folders)) return undefined;
 	if (settings.tags.length > 0 && !hasTag(note.tags, settings.tags)) return undefined;
-	if (note.propertyCount === 0 || note.propertyCount < settings.minProperties) return undefined;
+	if (settings.properties.length > 0 && !matchesAny(note.properties, settings.properties)) return undefined;
+	// The note's own say isn't one of the properties it is folded for.
+	const count = Object.keys(note.properties).filter((key) => !overrideName || !sameText(key, overrideName)).length;
+	if (count === 0 || count < settings.minProperties) return undefined;
 
 	if (settings.view !== "both" && settings.view !== note.view) return undefined;
 	return "fold";
@@ -148,13 +229,11 @@ export async function noteFacts(app: App, file: TFile, view: MarkdownView): Prom
 	// Read through the cache, not the view: just after a note opens, the view may not hold it yet.
 	const text = await app.vault.cachedRead(file);
 	const cache = app.metadataCache.getFileCache(file);
-	const frontmatter = (cache?.frontmatter ?? {}) as Record<string, unknown>;
-	const keys = Object.keys(frontmatter).filter((key) => key !== "position" && key !== OVERRIDE_PROPERTY);
+	const { position: _position, ...properties } = (cache?.frontmatter ?? {}) as Record<string, unknown>;
 	return {
 		path: file.path,
-		propertyCount: keys.length,
+		properties,
 		tags: unique((cache ? (getAllTags(cache) ?? []) : []).map((tag) => tag.replace(/^#/, "").toLowerCase())),
-		override: readOverride(frontmatter[OVERRIDE_PROPERTY]),
 		ageMs: Date.now() - file.stat.ctime,
 		hasLayout: holdsLayout(text),
 		view: view.getMode() === "preview" ? "reading" : "editing",

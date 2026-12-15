@@ -69,7 +69,8 @@ A note's properties panel starts folded, so the note itself is what you see firs
 
 **A note can decide for itself.** Add the property `fold-properties: false` to a note
 to have it always open unfolded (if it was folded, it's unfolded), or
-`fold-properties: true` to have it always fold, whatever the settings say.
+`fold-properties: true` to have it always fold, whatever the settings say. `yes` and
+`no` work too. The property's name can be changed, or this switched off, in settings.
 
 Settings, in three groups:
 
@@ -85,7 +86,15 @@ Settings, in three groups:
 
 *Which notes to fold*
 
-- **Only with at least this many properties.** Notes with fewer are left unfolded.
+- **Let a note decide with a property.** On by default: the note's own property,
+  above, overrules every other setting. Off, it is an ordinary property.
+- **Property that decides.** Its name, `fold-properties` unless you change it.
+- **Only with these properties.** Property names, separated by commas. Give a value
+  to match it too, as `type: character`. Names and values are matched ignoring case,
+  and a property holding a list matches if any item does. Leave empty for any note.
+- **Never with these properties.** Notes matching one of these, by name or
+  `name: value`, open unfolded. `status: draft` keeps drafts open.
+- **Only with at least this many properties.** Not counting the property that decides. Notes with fewer are left unfolded.
   Notes with no properties are never touched.
 - **Leave new notes open.** On by default. A note made in the last minute opens with
   its properties showing, ready to fill in.
@@ -99,8 +108,9 @@ Settings, in three groups:
   in. Switching views afterwards changes nothing.
 
 The rules apply in this order: the note's own `fold-properties`; then *Leave notes
-with a layout open*; then anything that says never (skipped folders and tags, new notes); then
-everything that says only (folders, tags, number of properties, view).
+with a layout open*; then anything that says never (skipped folders, tags and
+properties, new notes); then everything that says only (folders, tags, properties,
+number of properties, view).
 
 ---
 

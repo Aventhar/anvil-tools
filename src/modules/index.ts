@@ -15,8 +15,9 @@ import {
 	FoldPropertiesModule,
 	FoldSettings,
 	FoldView,
-	OVERRIDE_PROPERTY,
+	formatPropertyRules,
 	parseFolders,
+	parsePropertyRules,
 	parseTags,
 } from "./fold-properties";
 
@@ -56,6 +57,16 @@ function listControl(field: "folders" | "skipFolders" | "tags" | "skipTags", par
 	};
 }
 
+/** A text setting holding property rules, typed as "name" or "name: value". */
+function ruleControl(field: "properties" | "skipProperties"): ModuleControl {
+	return {
+		get: (data) => formatPropertyRules(data.foldProperties[field]),
+		set: (data, value) => {
+			data.foldProperties[field] = parsePropertyRules(typeof value === "string" ? value : "");
+		},
+	};
+}
+
 /** A dropdown setting, which keeps the saved value only if it is one of the choices. */
 function choiceControl<F extends "view">(field: F, choices: Record<FoldSettings[F], string>): ModuleControl {
 	return {
@@ -80,9 +91,7 @@ export const MODULES: ToolModule[] = [
 		name: "Fold properties on open",
 		description:
 			"A note opens with its properties folded, so the note is what you see first. " +
-			"Click Properties to unfold them; they stay open until you open the note again. " +
-			`A note with ${OVERRIDE_PROPERTY}: false always opens unfolded, and one with ` +
-			`${OVERRIDE_PROPERTY}: true always folds, whatever the settings below say.`,
+			"Click Properties to unfold them; they stay open until you open the note again.",
 		create: (app, data) => new FoldPropertiesModule(app, () => data().foldProperties),
 		settings: [
 			{
@@ -113,6 +122,30 @@ export const MODULES: ToolModule[] = [
 			{
 				heading: "Which notes to fold",
 				items: [
+					{
+						name: "Let a note decide with a property",
+						desc:
+							"A note whose property below is true always folds, and one whose property is " +
+							"false always opens unfolded, whatever the other settings say.",
+						control: { type: "toggle", key: "fold-properties.overrideOn" },
+					},
+					{
+						name: "Property that decides",
+						desc: "Its name. The value can also be yes or no.",
+						control: { type: "text", key: "fold-properties.overrideProperty", placeholder: "fold-properties" },
+					},
+					{
+						name: "Only with these properties",
+						desc:
+							"Property names, separated by commas. Add a value to match it too: type: character. " +
+							"A list matches if any of its items does. Empty folds any note.",
+						control: { type: "text", key: "fold-properties.properties", placeholder: "type: character, cover" },
+					},
+					{
+						name: "Never with these properties",
+						desc: "Notes with one of these, by name or name: value, always open unfolded.",
+						control: { type: "text", key: "fold-properties.skipProperties", placeholder: "status: draft" },
+					},
 					{
 						name: "Only with at least this many properties",
 						desc: "A note with only a property or two can show them; one with many is folded.",
@@ -146,6 +179,22 @@ export const MODULES: ToolModule[] = [
 			"fold-properties.skipFolders": listControl("skipFolders", parseFolders),
 			"fold-properties.tags": listControl("tags", parseTags),
 			"fold-properties.skipTags": listControl("skipTags", parseTags),
+			"fold-properties.properties": ruleControl("properties"),
+			"fold-properties.skipProperties": ruleControl("skipProperties"),
+			"fold-properties.overrideOn": {
+				get: (data) => data.foldProperties.overrideOn,
+				set: (data, value) => {
+					data.foldProperties.overrideOn = value === true;
+				},
+			},
+			"fold-properties.overrideProperty": {
+				get: (data) => data.foldProperties.overrideProperty,
+				set: (data, value) => {
+					// Empty falls back to the default name; switching it off is the toggle's job.
+					const name = typeof value === "string" ? value.trim() : "";
+					data.foldProperties.overrideProperty = name || "fold-properties";
+				},
+			},
 			"fold-properties.minProperties": {
 				get: (data) => data.foldProperties.minProperties,
 				set: (data, value) => {

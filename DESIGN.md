@@ -69,9 +69,10 @@ mode yet. A long note in Reading view can take longer to draw, so it looks again
 for about a second. The note's text comes from `vault.cachedRead`, not the view, for
 the same reason.
 
-`decide` is a plain function over `NoteFacts` (path, property count, tags, the
-note's own `fold-properties`, age, whether it holds a layout block, view), so every
-rule is tested without Obsidian. It answers `"fold"`, `"open"` or nothing:
+`decide` is a plain function over `NoteFacts` (path, properties, tags, age, whether
+it holds a layout block, view), so every rule is tested without Obsidian. The note's
+own say is read from its properties by the name in settings, so renaming it needs no
+change elsewhere. It answers `"fold"`, `"open"` or nothing:
 
 - `"fold"` folds a panel that is open.
 - `"open"` unfolds a panel that is folded. Only a note's own `fold-properties: false`

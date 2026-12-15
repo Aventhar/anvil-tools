@@ -5,6 +5,8 @@ import {
 	NoteFacts,
 	decide,
 	defaultFoldSettings,
+	formatPropertyRules,
+	parsePropertyRules,
 	holdsLayout,
 	parseFolders,
 	parseTags,
@@ -15,26 +17,28 @@ import { DATA_VERSION, defaultData, loadSettings } from "../src/settings";
 
 const note = (facts: Partial<NoteFacts> = {}): NoteFacts => ({
 	path: "Note.md",
-	propertyCount: 2,
+	properties: { a: 1, b: 2 },
 	tags: [],
-	override: undefined,
 	ageMs: 10 * NEW_NOTE_MS,
 	hasLayout: false,
 	view: "editing",
 	...facts,
 });
+/** n plain properties: a0, a1, … */
+const props = (n: number): Record<string, unknown> =>
+	Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, i]));
 const settings = (changes: Partial<FoldSettings> = {}): FoldSettings => ({ ...defaultFoldSettings(), ...changes });
 
 describe("which notes open folded", () => {
 	it("folds any note with properties by default", () => {
 		expect(decide(note(), settings())).toBe("fold");
-		expect(decide(note({ propertyCount: 0 }), settings())).toBeUndefined();
+		expect(decide(note({ properties: props(0) }), settings())).toBeUndefined();
 	});
 
 	it("waits for enough properties", () => {
 		const many = settings({ minProperties: 4 });
-		expect(decide(note({ propertyCount: 3 }), many)).toBeUndefined();
-		expect(decide(note({ propertyCount: 4 }), many)).toBe("fold");
+		expect(decide(note({ properties: props(3) }), many)).toBeUndefined();
+		expect(decide(note({ properties: props(4) }), many)).toBe("fold");
 	});
 
 	it("keeps to the folders given, subfolders included", () => {
@@ -94,13 +98,74 @@ describe("which notes open folded", () => {
 
 	it("lets a note's own fold-properties overrule everything", () => {
 		const strict = settings({ folders: ["X"], minProperties: 9, view: "reading", leaveLayoutsOpen: true });
-		expect(decide(note({ override: true, hasLayout: true }), strict)).toBe("fold");
-		expect(decide(note({ override: false }), settings())).toBe("open");
-		expect(decide(note({ override: false, ageMs: 0 }), settings())).toBe("open");
+		expect(decide(note({ properties: { a: 1, "fold-properties": true }, hasLayout: true }), strict)).toBe("fold");
+		expect(decide(note({ properties: { a: 1, "fold-properties": false } }), settings())).toBe("open");
+		expect(decide(note({ properties: { a: 1, "fold-properties": "no" }, ageMs: 0 }), settings())).toBe("open");
+	});
+});
+
+describe("a note's own say", () => {
+	it("can be switched off, and then is an ordinary property", () => {
+		const own = note({ properties: { "fold-properties": false } });
+		expect(decide(own, settings())).toBe("open");
+		expect(decide(own, settings({ overrideOn: false }))).toBe("fold");
+	});
+
+	it("goes by the name chosen, in any case", () => {
+		const s = settings({ overrideProperty: "Collapse" });
+		expect(decide(note({ properties: { a: 1, collapse: "false" } }), s)).toBe("open");
+		expect(decide(note({ properties: { a: 1, "fold-properties": false } }), s)).toBe("fold");
+	});
+
+	it("isn't counted among the properties", () => {
+		const s = settings({ minProperties: 2 });
+		expect(decide(note({ properties: { a: 1, "fold-properties": "maybe" } }), s)).toBeUndefined();
+		expect(decide(note({ properties: { a: 1, "fold-properties": "maybe" } }), settings({ minProperties: 2, overrideOn: false }))).toBe("fold");
+	});
+});
+
+describe("property filters", () => {
+	const character = { type: "Character", tags: ["npc"], cover: null, status: ["Draft", "old"] };
+
+	it("keep to notes with a property, whatever its value", () => {
+		expect(decide(note({ properties: character }), settings({ properties: [{ name: "cover" }] }))).toBe("fold");
+		expect(decide(note({ properties: character }), settings({ properties: [{ name: "Type" }] }))).toBe("fold");
+		expect(decide(note({ properties: character }), settings({ properties: [{ name: "rating" }] }))).toBeUndefined();
+	});
+
+	it("match a value ignoring case, and any item of a list", () => {
+		const s = (value: string) => settings({ properties: [{ name: "type", value }] });
+		expect(decide(note({ properties: character }), s("character"))).toBe("fold");
+		expect(decide(note({ properties: character }), s("place"))).toBeUndefined();
+		expect(decide(note({ properties: character }), settings({ properties: [{ name: "status", value: "draft" }] }))).toBe("fold");
+		expect(decide(note({ properties: { n: 3, done: true } }), settings({ properties: [{ name: "n", value: "3" }] }))).toBe("fold");
+		expect(decide(note({ properties: { n: 3, done: true } }), settings({ properties: [{ name: "done", value: "true" }] }))).toBe("fold");
+	});
+
+	it("need only one rule of several to match", () => {
+		const s = settings({ properties: [{ name: "rating" }, { name: "type", value: "character" }] });
+		expect(decide(note({ properties: character }), s)).toBe("fold");
+	});
+
+	it("skip before keeping to", () => {
+		const s = settings({ properties: [{ name: "type" }], skipProperties: [{ name: "status", value: "draft" }] });
+		expect(decide(note({ properties: character }), s)).toBeUndefined();
+		expect(decide(note({ properties: { ...character, status: "done" } }), s)).toBe("fold");
 	});
 });
 
 describe("reading what was typed", () => {
+	it("reads property rules by name, or name and value", () => {
+		expect(parsePropertyRules(" type: Character , cover,\nstatus:draft, cover, :x, url: https://a.b ")).toEqual([
+			{ name: "type", value: "Character" },
+			{ name: "cover" },
+			{ name: "status", value: "draft" },
+			{ name: "url", value: "https://a.b" },
+		]);
+		expect(parsePropertyRules("type:")).toEqual([{ name: "type" }]);
+		expect(formatPropertyRules(parsePropertyRules("type: character, cover"))).toBe("type: character, cover");
+	});
+
 	it("reads folders typed with commas, lines and stray slashes", () => {
 		expect(parseFolders(" Projects/, /Journal/2026 ,\nProjects,, ")).toEqual(["Projects", "Journal/2026"]);
 	});
@@ -167,6 +232,9 @@ describe("module settings", () => {
 		fold.controls["fold-properties.leaveNewOpen"].set(data, false);
 		fold.controls["fold-properties.view"].set(data, "reading");
 		fold.controls["fold-properties.leaveLayoutsOpen"].set(data, true);
+		fold.controls["fold-properties.skipProperties"].set(data, "status: draft");
+		fold.controls["fold-properties.overrideOn"].set(data, false);
+		fold.controls["fold-properties.overrideProperty"].set(data, " collapse ");
 		expect(data.foldProperties).toEqual({
 			...defaultFoldSettings(),
 			folders: ["Projects", "Notes"],
@@ -175,7 +243,12 @@ describe("module settings", () => {
 			leaveNewOpen: false,
 			view: "reading",
 			leaveLayoutsOpen: true,
+			skipProperties: [{ name: "status", value: "draft" }],
+			overrideOn: false,
+			overrideProperty: "collapse",
 		});
+		fold.controls["fold-properties.overrideProperty"].set(data, "  ");
+		expect(data.foldProperties.overrideProperty).toBe("fold-properties");
 		expect(fold.controls["fold-properties.folders"].get(data)).toBe("Projects, Notes");
 	});
 
