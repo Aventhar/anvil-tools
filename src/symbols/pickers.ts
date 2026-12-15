@@ -1,76 +1,462 @@
 /**
- * Choosing an icon from Obsidian's own set, or an SVG picture from the vault.
+ * The glyph picker: a grid to choose what a glyph shows, like a word processor's
+ * Insert Symbol. Three tabs: the characters of a font, Obsidian's icons, and the SVG
+ * files under a folder, by default the Vectors folder, one set per subfolder.
  */
 
-import { App, FuzzyMatch, FuzzySuggestModal, TFile, getIconIds, setIcon } from "obsidian";
+import {
+	App,
+	ButtonComponent,
+	DropdownComponent,
+	FuzzySuggestModal,
+	Modal,
+	SearchComponent,
+	SliderComponent,
+	TFolder,
+	debounce,
+	getIconIds,
+	setIcon,
+} from "obsidian";
+import { FontPickerModal, fontLabel } from "../kit";
+import { FontGlyph, GLYPH_RANGES, GlyphRange, codeLabel, glyphRange, searchGlyphs } from "../fonts/glyph-list";
+import { GlyphListResult } from "./font-source";
+import { fontFamilyCss } from "./rules";
 
 /** "lucide-sword" → "sword": the name without the set's prefix. */
 export function iconName(id: string): string {
 	return id.replace(/^lucide-/, "");
 }
 
-export class IconPickerModal extends FuzzySuggestModal<string> {
+export type PickerTab = "character" | "icon" | "svg";
+
+const TABS: Record<PickerTab, string> = {
+	character: "Font character",
+	icon: "Icon",
+	svg: "SVG picture",
+};
+
+/** What was picked: the glyph's source and what it shows, with the font for a character. */
+export interface GlyphPick {
+	source: PickerTab;
+	show: string;
+	font: string;
+}
+
+export interface GlyphPickerHost {
+	app: App;
+	/** The Import fonts tool's families, for the font picker. */
+	anvilFamilies(): string[];
+	/** Where SVG files are kept: the Vectors folder under the Anvil folder. */
+	vectorsFolder(): string;
+	/** Every character a font has, or why it can't be listed. */
+	glyphsOf(font: string, doc: Document): Promise<GlyphListResult>;
+}
+
+// ----------------------------------------------------------- SVG files, testable --
+
+/** The folder's path with a slash after it, or "" for the whole vault. */
+const prefixOf = (folder: string): string => (folder && folder !== "/" ? `${folder}/` : "");
+
+/** The SVG files under a folder, by path, sorted. "" or "/" is the whole vault. */
+export function svgFilesUnder(paths: string[], folder: string): string[] {
+	const prefix = prefixOf(folder);
+	return paths.filter((p) => p.startsWith(prefix) && p.toLowerCase().endsWith(".svg")).sort((a, b) => a.localeCompare(b));
+}
+
+/** The sets under a folder: each subfolder of it holding SVG files, such as an imported icon library. */
+export function svgSets(files: string[], folder: string): string[] {
+	const prefix = prefixOf(folder);
+	const sets = new Set<string>();
+	for (const path of files) {
+		const rest = path.slice(prefix.length);
+		const slash = rest.indexOf("/");
+		if (slash > 0) sets.add(rest.slice(0, slash));
+	}
+	return [...sets].sort((a, b) => a.localeCompare(b));
+}
+
+/** Whether a file is in a set: "" is every set, and "/" the folder's own files, in no set. */
+export function inSet(path: string, folder: string, set: string): boolean {
+	const rest = path.slice(prefixOf(folder).length);
+	if (set === "") return true;
+	if (set === "/") return !rest.includes("/");
+	return rest.startsWith(`${set}/`);
+}
+
+/** Search by name: every word typed must appear. */
+export function matchesWords(text: string, query: string): boolean {
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+	const haystack = text.toLowerCase();
+	return words.every((w) => haystack.includes(w));
+}
+
+// ---------------------------------------------------------------------- the modal --
+
+/** One square in the grid. */
+interface Cell {
+	key: string;
+	/** Shown under the grid while the cell is pointed at or focused. */
+	detail: string;
+	/** A character's name in its font, or "". */
+	name: string;
+	draw(el: HTMLElement): void;
+	pick(): GlyphPick;
+}
+
+/** Remembered between pickers, on this device. */
+interface PickerMemory {
+	size: number;
+	folder: string | null;
+	set: string;
+	range: GlyphRange | "";
+}
+
+const MEMORY_KEY = "anvil-tools:glyph-picker";
+const CHUNK = 240;
+const MIN_CELL = 32;
+const MAX_CELL = 96;
+
+export class GlyphPickerModal extends Modal {
+	private tab: PickerTab;
+	private font: string;
+	private memory: PickerMemory;
+	private query = "";
+	private cells: Cell[] = [];
+	private drawn = 0;
+	/** Raised with each load, so a slow font read can't overwrite a newer tab. */
+	private loading = 0;
+
+	private tabsEl!: HTMLElement;
+	private toolbarEl!: HTMLElement;
+	private statusEl!: HTMLElement;
+	private gridEl!: HTMLElement;
+	private detailEl!: HTMLElement;
+
 	constructor(
-		app: App,
-		private onPick: (id: string) => void
+		private host: GlyphPickerHost,
+		/** What the glyph shows now: opens on its tab, with it highlighted. */
+		private current: GlyphPick,
+		/** With the name the font gives a character, or "". */
+		private onPick: (pick: GlyphPick, name: string) => void
 	) {
-		super(app);
-		this.setPlaceholder("Find an icon");
-		this.modalEl.addClass("at-icon-picker");
+		super(host.app);
+		this.tab = current.source;
+		this.font = current.font;
+		this.memory = this.loadMemory();
 	}
 
-	getItems(): string[] {
-		return getIconIds();
+	onOpen(): void {
+		this.titleEl.setText("Choose a glyph");
+		this.modalEl.addClass("at-glyph-picker");
+		const { contentEl } = this;
+		this.tabsEl = contentEl.createDiv({ cls: "at-glyph-tabs" });
+		this.toolbarEl = contentEl.createDiv({ cls: "at-glyph-toolbar" });
+		this.statusEl = contentEl.createDiv({ cls: "at-glyph-status" });
+		this.gridEl = contentEl.createDiv({ cls: "at-glyph-grid" });
+		this.gridEl.setCssProps({ "--at-glyph-cell": `${this.memory.size}px` });
+		this.detailEl = contentEl.createDiv({ cls: "at-glyph-detail" });
+
+		this.gridEl.addEventListener("scroll", () => {
+			const grid = this.gridEl;
+			if (grid.scrollTop + grid.clientHeight > grid.scrollHeight - 200) this.drawMore();
+		});
+		const describe = (event: Event): void => {
+			const target = event.target as Node | null;
+			// Checked by kind, not class: the picker may be in a popout window.
+			if (target?.nodeType !== Node.ELEMENT_NODE) return;
+			const cell = (target as Element).closest<HTMLElement>(".at-glyph-cell");
+			const index = cell ? Number(cell.dataset.index) : NaN;
+			if (Number.isFinite(index)) this.detailEl.setText(this.cells[index]?.detail ?? "");
+		};
+		this.gridEl.addEventListener("mouseover", describe);
+		this.gridEl.addEventListener("focusin", describe);
+
+		this.drawTabs();
+		this.showTab();
 	}
 
-	getItemText(id: string): string {
-		return iconName(id);
+	onClose(): void {
+		this.loading++;
+		this.contentEl.empty();
 	}
 
-	renderSuggestion(match: FuzzyMatch<string>, el: HTMLElement): void {
-		el.addClass("at-icon-choice");
-		setIcon(el.createSpan({ cls: "at-icon-choice-icon" }), match.item);
-		el.createSpan({ text: iconName(match.item) });
+	private loadMemory(): PickerMemory {
+		const saved = this.app.loadLocalStorage(MEMORY_KEY) as Partial<PickerMemory> | null;
+		const size = Number(saved?.size);
+		const range = saved?.range;
+		return {
+			size: Number.isFinite(size) && size > 0 ? Math.min(Math.max(size, MIN_CELL), MAX_CELL) : 48,
+			folder: typeof saved?.folder === "string" ? saved.folder : null,
+			set: typeof saved?.set === "string" ? saved.set : "",
+			range: typeof range === "string" && range in GLYPH_RANGES ? range : "",
+		};
 	}
 
-	onChooseItem(id: string): void {
-		this.onPick(id);
+	private remember(change: Partial<PickerMemory>): void {
+		Object.assign(this.memory, change);
+		this.app.saveLocalStorage(MEMORY_KEY, this.memory);
+	}
+
+	private drawTabs(): void {
+		this.tabsEl.empty();
+		for (const [tab, label] of Object.entries(TABS) as Array<[PickerTab, string]>) {
+			const button = this.tabsEl.createEl("button", { cls: "at-glyph-tab", text: label });
+			button.toggleClass("is-active", tab === this.tab);
+			button.setAttribute("aria-pressed", String(tab === this.tab));
+			button.addEventListener("click", () => {
+				if (tab === this.tab) return;
+				this.tab = tab;
+				this.query = "";
+				this.drawTabs();
+				this.showTab();
+			});
+		}
+	}
+
+	/** Builds the tab's toolbar, then its cells. */
+	private showTab(): void {
+		this.toolbarEl.empty();
+		this.detailEl.setText("");
+		if (this.tab === "character") this.characterToolbar();
+		if (this.tab === "icon") this.searchBox("Find an icon by name");
+		if (this.tab === "svg") this.svgToolbar();
+		this.sizeSlider();
+		void this.fill();
+	}
+
+	private searchBox(placeholder: string): void {
+		const search = new SearchComponent(this.toolbarEl.createDiv({ cls: "at-glyph-search" }));
+		search.setPlaceholder(placeholder).setValue(this.query);
+		search.onChange(
+			debounce(
+				(value: string) => {
+					this.query = value;
+					void this.fill();
+				},
+				150,
+				true
+			)
+		);
+		this.modalEl.win.setTimeout(() => search.inputEl.focus(), 0);
+	}
+
+	private sizeSlider(): void {
+		const wrap = this.toolbarEl.createDiv({ cls: "at-glyph-size", attr: { "aria-label": "Size" } });
+		setIcon(wrap.createSpan({ cls: "at-glyph-size-icon" }), "zoom-in");
+		new SliderComponent(wrap)
+			.setLimits(MIN_CELL, MAX_CELL, 8)
+			.setValue(this.memory.size)
+			.onChange((size) => {
+				this.gridEl.setCssProps({ "--at-glyph-cell": `${size}px` });
+				this.remember({ size });
+			});
+	}
+
+	private characterToolbar(): void {
+		const row = this.toolbarEl.createDiv({ cls: "at-glyph-source" });
+		row.createSpan({ cls: "at-glyph-source-label", text: "Font" });
+		row.createSpan({ cls: "at-glyph-source-value", text: this.font ? fontLabel(this.font) : "The note's own font" });
+		new ButtonComponent(row).setButtonText("Change…").onClick(() =>
+			new FontPickerModal(this.app, () => this.host.anvilFamilies(), (value) => {
+				this.font = value;
+				this.query = "";
+				this.showTab();
+			}).open()
+		);
+
+		const range = new DropdownComponent(this.toolbarEl.createDiv({ cls: "at-glyph-filter" }));
+		range.addOption("", "All characters");
+		for (const [key, label] of Object.entries(GLYPH_RANGES)) range.addOption(key, label);
+		range.setValue(this.memory.range).onChange((value) => {
+			this.remember({ range: value as GlyphRange | "" });
+			void this.fill();
+		});
+		this.searchBox("Find by name or code, such as E902");
+	}
+
+	private svgFolder(): string {
+		const saved = this.memory.folder;
+		if (saved !== null && (saved === "/" || this.app.vault.getFolderByPath(saved))) return saved;
+		return this.host.vectorsFolder();
+	}
+
+	private svgToolbar(): void {
+		const folder = this.svgFolder();
+		const row = this.toolbarEl.createDiv({ cls: "at-glyph-source" });
+		row.createSpan({ cls: "at-glyph-source-label", text: "Folder" });
+		row.createSpan({ cls: "at-glyph-source-value", text: folder === "/" ? "The whole vault" : folder });
+		new ButtonComponent(row).setButtonText("Change…").onClick(() =>
+			new FolderPickerModal(this.app, (chosen) => {
+				this.remember({ folder: chosen, set: "" });
+				this.query = "";
+				this.showTab();
+			}).open()
+		);
+
+		const files = svgFilesUnder(this.allPaths(), folder);
+		const sets = svgSets(files, folder);
+		if (sets.length > 0) {
+			const dropdown = new DropdownComponent(this.toolbarEl.createDiv({ cls: "at-glyph-filter" }));
+			dropdown.addOption("", "All sets");
+			for (const set of sets) dropdown.addOption(set, set);
+			if (files.some((p) => inSet(p, folder, "/"))) dropdown.addOption("/", "Not in a set");
+			dropdown.setValue(this.svgSet(files, folder)).onChange((value) => {
+				this.remember({ set: value });
+				void this.fill();
+			});
+		}
+		this.searchBox("Find a picture by name");
+	}
+
+	private allPaths(): string[] {
+		return this.app.vault.getFiles().map((f) => f.path);
+	}
+
+	/** The set the picker shows: the remembered one, if the folder still has it. */
+	private svgSet(files: string[], folder: string): string {
+		const set = this.memory.set;
+		return set === "" || set === "/" || svgSets(files, folder).includes(set) ? set : "";
+	}
+
+	/** The tab's cells for the search as it stands, drawn from the top. */
+	private async fill(): Promise<void> {
+		const load = ++this.loading;
+
+		if (this.tab === "character") {
+			this.show([], `Reading ${this.font ? fontLabel(this.font) : "the note's font"}…`);
+			const result = await this.host.glyphsOf(this.font, this.modalEl.doc);
+			if (load !== this.loading) return;
+			if ("problem" in result) {
+				this.show([], `${result.problem} You can still type a character's code in the glyph's form.`);
+				return;
+			}
+			const range = this.memory.range;
+			const inRange = range ? result.glyphs.filter((g) => glyphRange(g.code) === range) : result.glyphs;
+			const found = searchGlyphs(inRange, this.query);
+			this.show(
+				found.map((g) => this.characterCell(g)),
+				counted(found.length, result.glyphs.length, "character", `in ${result.family}`)
+			);
+			return;
+		}
+
+		if (this.tab === "icon") {
+			const ids = getIconIds().sort((a, b) => iconName(a).localeCompare(iconName(b)));
+			const found = ids.filter((id) => matchesWords(id, this.query));
+			this.show(
+				found.map((id) => this.iconCell(id)),
+				counted(found.length, ids.length, "icon", "in Obsidian's set")
+			);
+			return;
+		}
+
+		const folder = this.svgFolder();
+		const files = svgFilesUnder(this.allPaths(), folder);
+		const set = this.svgSet(files, folder);
+		const shown = files.filter((p) => inSet(p, folder, set) && matchesWords(p.slice(prefixOf(folder).length), this.query));
+		this.show(
+			shown.map((path) => this.svgCell(path, folder)),
+			files.length === 0
+				? `No SVG files in ${folder === "/" ? "the vault" : folder} yet. Import an icon library, or choose another folder.`
+				: counted(shown.length, files.length, "picture", "")
+		);
+	}
+
+	private characterCell(glyph: FontGlyph): Cell {
+		const char = String.fromCodePoint(glyph.code);
+		const family = fontFamilyCss(this.font);
+		return {
+			key: char,
+			detail: glyph.name ? `${codeLabel(glyph.code)} · ${glyph.name}` : codeLabel(glyph.code),
+			name: glyph.name,
+			draw: (el) => {
+				el.addClass("at-glyph-char");
+				if (family) el.setCssProps({ "--at-glyph-font": family });
+				el.setText(char);
+			},
+			pick: () => ({ source: "character", show: char, font: this.font }),
+		};
+	}
+
+	private iconCell(id: string): Cell {
+		return {
+			key: id,
+			detail: iconName(id),
+			name: "",
+			draw: (el) => setIcon(el, id),
+			pick: () => ({ source: "icon", show: id, font: this.font }),
+		};
+	}
+
+	private svgCell(path: string, folder: string): Cell {
+		return {
+			key: path,
+			detail: path.slice(prefixOf(folder).length),
+			name: "",
+			draw: (el) => {
+				const file = this.app.vault.getFileByPath(path);
+				if (!file) return;
+				el.createEl("img", { attr: { src: this.app.vault.getResourcePath(file), alt: "", loading: "lazy" } });
+			},
+			pick: () => ({ source: "svg", show: path, font: this.font }),
+		};
+	}
+
+	/** Starts the grid again with these cells, drawing enough to reach the current glyph. */
+	private show(cells: Cell[], status: string): void {
+		this.cells = cells;
+		this.drawn = 0;
+		this.gridEl.empty();
+		this.gridEl.scrollTop = 0;
+		this.statusEl.setText(status);
+		const selected = this.current.source === this.tab ? cells.findIndex((c) => c.key === this.current.show) : -1;
+		this.drawMore(Math.max(CHUNK, selected + 1));
+		if (selected >= 0) this.gridEl.querySelector(".is-selected")?.scrollIntoView({ block: "center" });
+	}
+
+	private drawMore(count = CHUNK): void {
+		const end = Math.min(this.cells.length, this.drawn + count);
+		for (let i = this.drawn; i < end; i++) {
+			const cell = this.cells[i];
+			const el = this.gridEl.createEl("button", { cls: "at-glyph-cell", attr: { "aria-label": cell.detail } });
+			el.dataset.index = String(i);
+			if (this.current.source === this.tab && cell.key === this.current.show) el.addClass("is-selected");
+			cell.draw(el);
+			el.addEventListener("click", () => {
+				this.onPick(cell.pick(), cell.name);
+				this.close();
+			});
+		}
+		this.drawn = end;
 	}
 }
 
-export class SvgPickerModal extends FuzzySuggestModal<TFile> {
+/** "117 characters in Pathfinder-Icons", or "5 of 117 characters…" while searching. */
+export function counted(shown: number, total: number, noun: string, where: string): string {
+	const plural = (n: number): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+	const text = shown === total ? plural(total) : `${shown} of ${plural(total)}`;
+	return where ? `${text} ${where}` : text;
+}
+
+/** Choosing the folder whose SVG files the picker shows. */
+class FolderPickerModal extends FuzzySuggestModal<TFolder> {
 	constructor(
 		app: App,
-		/** Listed first: the Vectors folder under the Anvil folder. */
-		private preferredFolder: string,
-		private onPick: (path: string) => void
+		private onChoose: (folder: string) => void
 	) {
 		super(app);
-		this.setPlaceholder(`Find an SVG file. Keep them in ${preferredFolder} to find them first.`);
-		this.emptyStateText = `No SVG files in the vault yet. Put some in ${preferredFolder}.`;
+		this.setPlaceholder("Choose a folder of SVG files");
 	}
 
-	getItems(): TFile[] {
-		const inPreferred = (f: TFile): boolean => f.path.startsWith(`${this.preferredFolder}/`);
-		return this.app.vault
-			.getFiles()
-			.filter((f) => f.extension.toLowerCase() === "svg")
-			.sort((a, b) => Number(inPreferred(b)) - Number(inPreferred(a)) || a.path.localeCompare(b.path));
+	getItems(): TFolder[] {
+		return this.app.vault.getAllFolders(true).sort((a, b) => a.path.localeCompare(b.path));
 	}
 
-	/** Inside Vectors, the path from there, which starts with the library's name. */
-	getItemText(file: TFile): string {
-		const prefix = `${this.preferredFolder}/`;
-		return file.path.startsWith(prefix) ? file.path.slice(prefix.length) : file.path;
+	getItemText(folder: TFolder): string {
+		return folder.isRoot() ? "The whole vault" : folder.path;
 	}
 
-	renderSuggestion(match: FuzzyMatch<TFile>, el: HTMLElement): void {
-		el.addClass("at-icon-choice");
-		el.createEl("img", { cls: "at-svg-choice-image", attr: { src: this.app.vault.getResourcePath(match.item), alt: "" } });
-		el.createSpan({ text: this.getItemText(match.item) });
-	}
-
-	onChooseItem(file: TFile): void {
-		this.onPick(file.path);
+	onChooseItem(folder: TFolder): void {
+		this.onChoose(folder.isRoot() ? "/" : folder.path);
 	}
 }

@@ -24,3 +24,9 @@ export class MarkdownPreviewRenderer {
 }
 export const getIconIds = (): string[] => [];
 export const editorLivePreviewField = {};
+export class ButtonComponent {}
+export class DropdownComponent {}
+export class SearchComponent {}
+export class SliderComponent {}
+export const debounce = <T extends unknown[]>(fn: (...args: T) => void): ((...args: T) => void) => fn;
+export const requestUrl = (): Promise<never> => Promise.reject(new Error("No network in tests"));

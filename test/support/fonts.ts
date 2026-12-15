@@ -1,7 +1,7 @@
 import { brotliCompressSync, deflateSync } from "zlib";
 
 // Tiny fonts, built in memory: only the tables the font reader reads (name, OS/2 and
-// fvar), wrapped as TrueType, WOFF or WOFF2. Enough to test the reader without
+// fvar, and any a test adds), wrapped as TrueType, WOFF or WOFF2. Enough to test the reader without
 // shipping anyone's font files in the repository.
 
 export interface FontSpec {
@@ -16,9 +16,11 @@ export interface FontSpec {
 	axis?: [number, number];
 	/** Leave out the OS/2 table, as a stripped web font might. */
 	noOS2?: boolean;
+	/** Any other tables, built by the test: cmap, post, GSUB. */
+	extra?: Table[];
 }
 
-type Table = { tag: string; data: Uint8Array };
+export type Table = { tag: string; data: Uint8Array };
 
 function utf16(text: string): Uint8Array {
 	const out = new Uint8Array(text.length * 2);
@@ -86,6 +88,7 @@ function tables(spec: FontSpec): Table[] {
 	const list: Table[] = [{ tag: "name", data: nameTable(spec) }];
 	if (!spec.noOS2) list.push({ tag: "OS/2", data: os2Table(spec) });
 	if (spec.axis) list.push({ tag: "fvar", data: fvarTable(spec.axis) });
+	list.push(...(spec.extra ?? []));
 	// Sfnt tables are sorted by tag.
 	return list.sort((a, b) => (a.tag < b.tag ? -1 : 1));
 }
@@ -139,7 +142,7 @@ export function woff(spec: FontSpec): ArrayBuffer {
 	return out.buffer;
 }
 
-const KNOWN: Record<string, number> = { name: 5, "OS/2": 6, fvar: 47 };
+const KNOWN: Record<string, number> = { cmap: 0, name: 5, "OS/2": 6, post: 7, GSUB: 28, fvar: 47 };
 
 function base128(value: number): number[] {
 	const bytes = [value & 0x7f];
@@ -182,5 +185,25 @@ export function woff2(spec: FontSpec, options: { customTag?: boolean } = {}): Ar
 	view.setUint32(20, compressed.length);
 	out.set(directory, 48);
 	out.set(compressed, 48 + directory.length);
+	return out.buffer;
+}
+
+/** A collection (.ttc) holding the font once: its directory moved past the collection's header. */
+export function ttc(spec: FontSpec): ArrayBuffer {
+	const font = new Uint8Array(ttf(spec));
+	const header = 16;
+	const out = new Uint8Array(header + font.length);
+	const view = new DataView(out.buffer);
+	writeTag(out, 0, "ttcf");
+	view.setUint32(4, 0x00010000);
+	view.setUint32(8, 1);
+	view.setUint32(12, header);
+	out.set(font, header);
+	// The tables' offsets count from the file's start, so each moves along with it.
+	const count = view.getUint16(header + 4);
+	for (let i = 0; i < count; i++) {
+		const at = header + 12 + i * 16 + 8;
+		view.setUint32(at, view.getUint32(at) + header);
+	}
 	return out.buffer;
 }

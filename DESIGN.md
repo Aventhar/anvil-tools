@@ -147,6 +147,19 @@ an input handler, as typing the character would. SVGs are drawn as a CSS mask wh
 coloured, so they take the colour, and as an image otherwise. Icon libraries unpack
 into `Vectors` under the Anvil folder.
 
+The glyph picker (`src/symbols/pickers.ts`) is one modal with three tabs. A cell is
+a key, a detail line and a draw function; the grid draws 240 at a time as it
+scrolls, so sets of thousands open at once. A font's characters come from its own
+tables (`src/fonts/glyph-list.ts`): the best Unicode `cmap` subtable (format 12,
+else 4, else the symbol one), names from `post` format 2, and better names from
+`GSUB` ligature lookups (`liga`, `dlig`, `rlig`, `clig`, `hlig`, extensions
+unwrapped), so a ligature icon is named by the text that makes it. The file is
+found by `src/symbols/font-source.ts`: the Import fonts tool's file, then
+`@font-face` rules in the window's style sheets (`data:` URLs decoded, web ones
+through `requestUrl`), then `queryLocalFonts` on desktop. One of Obsidian's font
+settings is resolved to the families it lists. Lists are cached by family until the
+Import fonts tool's fonts change. A collection (.ttc) is read from its first font.
+
 ## Note view
 
 It listens as folding does (`file-open` and `active-leaf-change`, once per note per
@@ -283,4 +296,6 @@ Old backups are removed by name pattern only (`isBackupOf`), to the system trash
 
 Each would be a module, off by default. Ideas, not yet chosen: copying a note as
 clean or rich text, exporting hotkeys and snippet lists, keeping CSS snippets in the
-vault, and locking notes by folder or tag in Note view.
+vault, and locking notes by folder or tag in Note view. For Inline glyphs: an
+**Insert glyph…** command that opens the picker while writing, and a "text in a
+font" source for ligature symbols that have no code of their own.

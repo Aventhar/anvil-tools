@@ -13,6 +13,7 @@ import { ANVIL_SUBFOLDERS } from "./context";
 import { ToolContext, anvilSubfolder } from "./context";
 import { familiesOf } from "./fonts";
 import { ResourceUrl } from "../symbols/display";
+import { GlyphListResult, glyphsOfFont } from "../symbols/font-source";
 import { symbolsExtension } from "../symbols/live-preview";
 import { symbolsPostProcessor } from "../symbols/reading";
 import { RuleModalHost } from "../symbols/rule-modal";
@@ -43,6 +44,10 @@ export class StyledSymbolsModule extends Component implements RuleModalHost {
 
 	anvilFamilies(): string[] {
 		return familiesOf(this.ctx.data().fonts.entries).map((f) => f.family);
+	}
+
+	glyphsOf(font: string, doc: Document): Promise<GlyphListResult> {
+		return glyphsOfFont(this.app, font, this.ctx.data().fonts.entries, doc);
 	}
 
 	vectorsFolder(): string {

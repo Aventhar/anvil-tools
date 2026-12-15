@@ -5,18 +5,14 @@
 import { App, Modal, Notice, Setting } from "obsidian";
 import { FontPickerModal, fontLabel } from "../kit";
 import { ResourceUrl, renderSymbol } from "./display";
-import { IconPickerModal, SvgPickerModal, iconName } from "./pickers";
+import { GlyphPick, GlyphPickerHost, GlyphPickerModal, PickerTab, iconName } from "./pickers";
 import { MAX_SIZE, MIN_SIZE, SymbolRule, SymbolSource, characterCode, isComplete, parseCharacter } from "./rules";
 
-export interface RuleModalHost {
+export interface RuleModalHost extends GlyphPickerHost {
 	app: App;
 	rules(): SymbolRule[];
 	saveRule(rule: SymbolRule): Promise<void>;
 	resourceUrl: ResourceUrl;
-	/** The Import fonts tool's families, for the font picker. */
-	anvilFamilies(): string[];
-	/** Where SVG files are kept: the Vectors folder under the Anvil folder. */
-	vectorsFolder(): string;
 }
 
 const SOURCE_CHOICES: Record<SymbolSource, string> = {
@@ -29,6 +25,8 @@ const SOURCE_CHOICES: Record<SymbolSource, string> = {
 export class SymbolRuleModal extends Modal {
 	private draft: SymbolRule;
 	private previewEl: HTMLElement | null = null;
+	/** The name of the character last picked, if the font gave it one. */
+	private pickedName = "";
 
 	constructor(
 		private host: RuleModalHost,
@@ -84,51 +82,7 @@ export class SymbolRuleModal extends Modal {
 				})
 		);
 
-		if (rule.source === "character") {
-			new Setting(contentEl)
-				.setName("Character")
-				.setDesc(
-					rule.show
-						? `${characterCode(rule.show)}. Type or paste the character, or its code, such as U+E001.`
-						: "Type or paste the character, or its code, such as U+E001. A symbol font's own documentation lists them."
-				)
-				.addText((text) =>
-					text
-						.setPlaceholder("U+E001")
-						.setValue(rule.show)
-						.onChange((value) => {
-							rule.show = parseCharacter(value);
-							this.updatePreview();
-						})
-				);
-		}
-		if (rule.source === "icon") {
-			new Setting(contentEl)
-				.setName("Icon")
-				.setDesc(rule.show ? iconName(rule.show) : "One of the icons Obsidian comes with.")
-				.addButton((btn) =>
-					btn.setButtonText(rule.show ? "Change…" : "Choose…").onClick(() =>
-						new IconPickerModal(this.app, (id) => {
-							rule.show = id;
-							this.draw();
-						}).open()
-					)
-				);
-		}
-		if (rule.source === "svg") {
-			new Setting(contentEl)
-				.setName("SVG picture")
-				.setDesc(rule.show || `An .svg file in the vault. Keep them in ${this.host.vectorsFolder()}.`)
-				.addButton((btn) =>
-					btn.setButtonText(rule.show ? "Change…" : "Choose…").onClick(() =>
-						new SvgPickerModal(this.app, this.host.vectorsFolder(), (path) => {
-							rule.show = path;
-							this.draw();
-						}).open()
-					)
-				);
-		}
-
+		// The font first: a character is chosen from it.
 		if (rule.source === "character" || rule.source === "text") {
 			const font = new Setting(contentEl)
 				.setName("Font")
@@ -152,6 +106,43 @@ export class SymbolRuleModal extends Modal {
 						})
 				);
 			}
+		}
+
+		if (rule.source === "character") {
+			const character = new Setting(contentEl)
+				.setName("Character")
+				.setDesc(
+					rule.show
+						? `${characterCode(rule.show)}${this.pickedName ? ` · ${this.pickedName}` : ""}. Pick it from the font, or type or paste it or its code, such as U+E001.`
+						: "Pick it from the font, or type or paste it or its code, such as U+E001."
+				)
+				.addText((text) =>
+					text
+						.setPlaceholder("U+E001")
+						.setValue(rule.show)
+						.onChange((value) => {
+							rule.show = parseCharacter(value);
+							this.pickedName = "";
+							this.updatePreview();
+						})
+				);
+			character.addButton((btn) => btn.setButtonText("Pick…").setCta().onClick(() => this.openPicker("character")));
+		}
+		if (rule.source === "icon") {
+			new Setting(contentEl)
+				.setName("Icon")
+				.setDesc(rule.show ? iconName(rule.show) : "One of the icons Obsidian comes with.")
+				.addButton((btn) =>
+					btn.setButtonText(rule.show ? "Change…" : "Choose…").onClick(() => this.openPicker("icon"))
+				);
+		}
+		if (rule.source === "svg") {
+			new Setting(contentEl)
+				.setName("SVG picture")
+				.setDesc(rule.show || `An .svg file in the vault. Keep them in ${this.host.vectorsFolder()}.`)
+				.addButton((btn) =>
+					btn.setButtonText(rule.show ? "Change…" : "Choose…").onClick(() => this.openPicker("svg"))
+				);
 		}
 
 		this.colourSetting(
@@ -212,6 +203,20 @@ export class SymbolRuleModal extends Modal {
 					.setCta()
 					.onClick(() => void this.save())
 			);
+	}
+
+	/** The glyph picker, on a tab; what's picked can change the glyph's source too. */
+	private openPicker(tab: PickerTab): void {
+		const rule = this.draft;
+		const current: GlyphPick = { source: tab, show: rule.source === tab ? rule.show : "", font: rule.font };
+		new GlyphPickerModal(this.host, current, (pick, name) => {
+			if (pick.source !== rule.source) rule.replace = false;
+			rule.source = pick.source;
+			rule.show = pick.show;
+			if (pick.source === "character") rule.font = pick.font;
+			this.pickedName = name;
+			this.draw();
+		}).open();
 	}
 
 	private colourSetting(name: string, unset: string, field: "color" | "background"): void {

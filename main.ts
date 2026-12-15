@@ -9,6 +9,7 @@ import {
 	Setting,
 	SettingDefinitionItem,
 } from "obsidian";
+import { forgetGlyphLists } from "./src/symbols/font-source";
 import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publishApi } from "./src/kit";
 import { GENERAL_CONTROLS, MODULES, ModuleControl, ToolModule, followsAnvilFolder } from "./src/modules";
 import { ToolContext, anvilFolder } from "./src/modules/context";
@@ -34,6 +35,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		data: () => this.data,
 		save: () => this.save(),
 		fontsChanged: (renamed) => {
+			forgetGlyphLists();
 			this.fontEvents.trigger("changed", renamed);
 			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 		},

@@ -218,20 +218,126 @@ body {
 	margin-right: var(--anvil-space-5);
 }
 
-/* Pickers: icons and pictures beside their names. */
-.at-icon-choice {
+/* The glyph picker: tabs, a toolbar, then a grid of squares to pick from. */
+.at-glyph-picker {
+	width: min(760px, 92vw);
+}
+
+.at-glyph-tabs {
+	display: flex;
+	gap: var(--anvil-space-3);
+	margin-bottom: var(--anvil-space-5);
+}
+
+.at-glyph-tab.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.at-glyph-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--anvil-space-4) var(--anvil-space-5);
+}
+
+.at-glyph-source {
 	display: flex;
 	align-items: center;
 	gap: var(--anvil-space-4);
+	flex-basis: 100%;
+	min-width: 0;
 }
 
-.at-icon-choice-icon {
+.at-glyph-source-label {
+	color: var(--text-muted);
+}
+
+.at-glyph-source-value {
+	font-weight: var(--font-semibold);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.at-glyph-search {
+	flex: 1 1 200px;
+}
+
+.at-glyph-size {
+	display: flex;
+	align-items: center;
+	gap: var(--anvil-space-3);
+	color: var(--text-muted);
+}
+
+.at-glyph-size-icon {
 	display: inline-flex;
 }
 
-.at-svg-choice-image {
-	width: 20px;
-	height: 20px;
+.at-glyph-status,
+.at-glyph-detail {
+	min-height: 1.5em;
+	margin: var(--anvil-space-4) 0;
+	color: var(--text-muted);
+	font-size: var(--anvil-text-small);
+}
+
+.at-glyph-detail {
+	margin-bottom: 0;
+	font-family: var(--font-monospace);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.at-glyph-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(var(--at-glyph-cell, 48px), 1fr));
+	gap: var(--anvil-space-2);
+	height: min(52vh, 480px);
+	overflow-y: auto;
+	align-content: start;
+	padding: var(--anvil-space-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--anvil-radius-m);
+}
+
+.at-glyph-cell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: var(--at-glyph-cell, 48px);
+	padding: var(--anvil-space-2);
+	box-shadow: none;
+	background-color: transparent;
+	border-radius: var(--anvil-radius-s);
+	font-size: calc(var(--at-glyph-cell, 48px) * 0.55);
+	line-height: 1;
+}
+
+.at-glyph-cell:hover,
+.at-glyph-cell:focus-visible {
+	background-color: var(--background-modifier-hover);
+}
+
+.at-glyph-cell.is-selected {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+
+.at-glyph-char {
+	font-family: var(--at-glyph-font, inherit);
+}
+
+.at-glyph-cell svg {
+	width: 60%;
+	height: 60%;
+}
+
+.at-glyph-cell img {
+	width: 70%;
+	height: 70%;
 	object-fit: contain;
 }
 

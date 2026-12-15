@@ -205,6 +205,25 @@ with:
   snippets'), your computer's fonts (**Show my computer's fonts**, desktop only), and
   any name you type.
 
+**The glyph picker** lets you browse instead of looking up codes. Choose the font
+first, then **Pick…** beside the character. The picker opens a grid with three tabs:
+
+- **Font character:** every character in the font. Icon fonts' own symbols (Unicode's
+  private use area) come first, then other symbols, then letters and the rest, with
+  a filter for each. Search by name or by code (`E902`, `U+E902`). Names come from
+  the font: an icon font drawn by typing `[one-action]` shows that as the symbol's
+  name. You can change the font from the picker. It reads fonts imported with the
+  Import fonts tool, fonts your theme or snippets load, and your computer's fonts
+  (desktop only). Fonts it can't find a file for can't be browsed, but you can still
+  type a code.
+- **Icon:** Obsidian's icons, including any that other plugins add.
+- **SVG picture:** the SVG files in a folder: `Vectors` under the Anvil folder, or any
+  folder you choose. Each subfolder, such as an imported icon library, is a set you
+  can browse on its own, or search across all of them.
+
+Click a square to use it. A slider sets the squares' size, and the picker remembers
+its size, folder and filters on this device.
+
 Glyphs show in Reading view and Live Preview alike. Where the cursor touches one, it
 shows as typed, so it can be edited. Code, maths, links, tags, web addresses and
 Source mode are left as typed.

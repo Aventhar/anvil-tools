@@ -189,7 +189,7 @@ function clampWeight(weight: number): number {
 	return Math.min(900, Math.max(100, rounded || 400));
 }
 
-type Tables = Record<string, DataView>;
+export type Tables = Record<string, DataView>;
 
 const TAG = (view: DataView, at: number): string =>
 	String.fromCharCode(
@@ -199,11 +199,20 @@ const TAG = (view: DataView, at: number): string =>
 		view.getUint8(at + 3)
 	);
 
-/** The tables we read — name, OS/2, fvar — from a TrueType, OpenType, WOFF or WOFF2 file. */
-async function readTables(bytes: ArrayBuffer): Promise<Tables | null> {
+/**
+ * Tables by tag from a TrueType, OpenType, WOFF or WOFF2 file: by default the ones
+ * that describe a face (name, OS/2, fvar). A collection (.ttc) is read only when
+ * asked, and then only its first font: importing one isn't supported, but listing
+ * its characters is fine, since a collection's faces share them.
+ */
+export async function readTables(
+	bytes: ArrayBuffer,
+	tags: string[] = ["name", "OS/2", "fvar"],
+	collections = false
+): Promise<Tables | null> {
 	const view = new DataView(bytes);
 	const signature = TAG(view, 0);
-	const wanted = new Set(["name", "OS/2", "fvar"]);
+	const wanted = new Set(tags);
 	const tables: Tables = {};
 
 	if (signature === "wOF2") return readWoff2Tables(bytes, wanted);
@@ -225,11 +234,15 @@ async function readTables(bytes: ArrayBuffer): Promise<Tables | null> {
 		return tables;
 	}
 
+	// A collection: its first font's directory, whose offsets count from the file's start.
+	const start = signature === "ttcf" && collections && view.getUint32(8) > 0 ? view.getUint32(12) : 0;
+	const kind = start ? TAG(view, start) : signature;
+
 	// TrueType (00 01 00 00 or "true") and OpenType with CFF outlines ("OTTO").
-	if (view.getUint32(0) === 0x00010000 || signature === "OTTO" || signature === "true") {
-		const count = view.getUint16(4);
+	if (view.getUint32(start) === 0x00010000 || kind === "OTTO" || kind === "true") {
+		const count = view.getUint16(start + 4);
 		for (let i = 0; i < count; i++) {
-			const at = 12 + i * 16;
+			const at = start + 12 + i * 16;
 			const tag = TAG(view, at);
 			if (!wanted.has(tag)) continue;
 			const offset = view.getUint32(at + 8);
