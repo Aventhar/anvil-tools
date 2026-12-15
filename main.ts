@@ -5,6 +5,7 @@ import {
 	Notice,
 	Plugin,
 	PluginSettingTab,
+	Setting,
 	SettingDefinitionItem,
 } from "obsidian";
 import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publishApi } from "./src/kit";
@@ -167,49 +168,55 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
-		return MODULES.flatMap((module) => {
+		return MODULES.map((module) => {
 			const visible = (): boolean => this.plugin.isOn(module.id);
 			const [first, ...rest] = module.settings;
-			const groups: SettingDefinitionItem[] = [
-				{
-					type: "group" as const,
-					id: module.id,
-					heading: module.name,
-					items: [
+			const headed = first?.heading ? module.settings : rest;
+			return {
+				type: "group" as const,
+				id: module.id,
+				heading: module.name,
+				// One card per tool, its sections inside it, so tools are told apart at a glance.
+				cls: "at-module",
+				items: [
+					{
+						name: "Turn on",
+						id: `${module.id}-on`,
+						desc: module.description,
+						control: { type: "toggle" as const, key: switchKey(module.id) },
+					},
+					// A first section with no heading of its own sits under the switch.
+					...(first && !first.heading ? first.items.map((item) => ({ ...item, visible })) : []),
+					// Commands that are also buttons, run on the module while it is on.
+					...(module.commands ?? [])
+						.filter((command) => command.button)
+						.map((command) => ({
+							name: command.button?.name ?? command.name,
+							id: `${module.id}-${command.id}`,
+							desc: command.button?.desc,
+							visible,
+							action: () => {
+								const running = this.plugin.runningModule(module.id);
+								if (running) command.run(running);
+							},
+						})),
+					// Each further section: a heading row inside the card, then its settings.
+					...headed.flatMap((section) => [
 						{
-							name: "Turn on",
-							id: `${module.id}-on`,
-							desc: module.description,
-							control: { type: "toggle" as const, key: switchKey(module.id) },
+							name: section.heading ?? "",
+							id: `${module.id}-${section.heading ?? ""}`,
+							visible,
+							searchable: false,
+							render: (setting: Setting) => {
+								setting.setHeading();
+								setting.settingEl.addClass("at-module-section");
+							},
 						},
-						// A first section with no heading of its own sits under the switch.
-						...(first && !first.heading ? first.items.map((item) => ({ ...item, visible })) : []),
-						// Commands that are also buttons, run on the module while it is on.
-						...(module.commands ?? [])
-							.filter((command) => command.button)
-							.map((command) => ({
-								name: command.button?.name ?? command.name,
-								id: `${module.id}-${command.id}`,
-								desc: command.button?.desc,
-								visible,
-								action: () => {
-									const running = this.plugin.runningModule(module.id);
-									if (running) command.run(running);
-								},
-							})),
-					],
-				},
-			];
-			for (const section of first?.heading ? module.settings : rest) {
-				groups.push({
-					type: "group" as const,
-					id: `${module.id}-${section.heading ?? ""}`,
-					heading: section.heading,
-					visible,
-					items: section.items,
-				});
-			}
-			return groups;
+						...section.items.map((item) => ({ ...item, visible })),
+					]),
+				],
+			};
 		});
 	}
+
 }

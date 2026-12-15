@@ -264,6 +264,12 @@ describe("module settings", () => {
 		expect(data.foldProperties.minProperties).toBe(1);
 	});
 
+	it("are listed in alphabetical order", () => {
+		const names = MODULES.map((m) => m.name);
+		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+		expect(names[0]).toBe("Fold properties on open");
+	});
+
 	it("have a control for every setting shown", () => {
 		for (const module of MODULES) {
 			for (const setting of module.settings.flatMap((section) => section.items)) {

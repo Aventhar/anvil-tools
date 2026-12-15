@@ -73,3 +73,18 @@ body {
 	color: var(--anvil-muted);
 	font-size: var(--anvil-text-small);
 }
+
+/* Settings: one card per module */
+
+.setting-group.at-module .setting-items {
+	border: 1px solid var(--anvil-border);
+}
+
+.setting-group.at-module + .setting-group.at-module {
+	margin-top: var(--anvil-space-7);
+}
+
+.setting-group.at-module .at-module-section .setting-item-name {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-small);
+}

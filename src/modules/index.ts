@@ -69,6 +69,10 @@ export interface ModuleCommand {
 	button?: { name: string; desc: string };
 }
 
+function sortedByName(modules: ToolModule[]): ToolModule[] {
+	return [...modules].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** A command that runs on the dictionary module, when that's what is running. */
 const onDictionary = (
 	id: string,
@@ -156,7 +160,8 @@ const VIEW_CHOICES: Record<FoldView, string> = {
 	editing: "Editing view only",
 };
 
-export const MODULES: ToolModule[] = [
+/** Every module, in alphabetical order by name: the order settings list them in. */
+export const MODULES: ToolModule[] = sortedByName([
 	{
 		id: TOOLS_MODULES.foldProperties,
 		name: "Fold properties on open",
@@ -420,4 +425,4 @@ export const MODULES: ToolModule[] = [
 			}),
 		],
 	},
-];
+]);
