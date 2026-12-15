@@ -1,6 +1,6 @@
 /**
  * The glyph picker: a grid to choose what a glyph shows, like a word processor's
- * Insert Symbol. Three tabs: the characters of a font, Obsidian's icons, and the SVG
+ * Insert Symbol. Four tabs: the characters of a font, emoji, Obsidian's icons, and the SVG
  * files under a folder, by default the Vectors folder, one set per subfolder.
  */
 
@@ -9,6 +9,7 @@ import {
 	ButtonComponent,
 	DropdownComponent,
 	FuzzySuggestModal,
+	Menu,
 	Modal,
 	SearchComponent,
 	SliderComponent,
@@ -19,6 +20,7 @@ import {
 } from "obsidian";
 import { FontPickerModal, fontLabel } from "../kit";
 import { FontGlyph, GLYPH_RANGES, GlyphRange, codeLabel, glyphRange, searchGlyphs } from "../fonts/glyph-list";
+import { Emoji, SKIN_TONES, emojiGroups, emojiList, searchEmoji, skinToneOf, withSkinTone } from "./emoji";
 import { GlyphListResult } from "./font-source";
 import { fontFamilyCss } from "./rules";
 
@@ -27,10 +29,11 @@ export function iconName(id: string): string {
 	return id.replace(/^lucide-/, "");
 }
 
-export type PickerTab = "character" | "icon" | "svg";
+export type PickerTab = "character" | "emoji" | "icon" | "svg";
 
 const TABS: Record<PickerTab, string> = {
 	character: "Font character",
+	emoji: "Emoji",
 	icon: "Icon",
 	svg: "SVG picture",
 };
@@ -109,6 +112,10 @@ interface PickerMemory {
 	folder: string | null;
 	set: string;
 	range: GlyphRange | "";
+	/** The emoji group shown, or "" for all. */
+	emojiGroup: string;
+	/** The skin tone emoji are shown in: 0 for the default, 1 (light) to 5 (dark). */
+	skinTone: number;
 }
 
 const MEMORY_KEY = "anvil-tools:glyph-picker";
@@ -143,6 +150,9 @@ export class GlyphPickerModal extends Modal {
 		this.tab = current.source;
 		this.font = current.font;
 		this.memory = this.loadMemory();
+		// A toned emoji opens the picker in its own tone, so it's found highlighted.
+		const tone = current.source === "emoji" ? skinToneOf(current.show) : 0;
+		if (tone) this.memory.skinTone = tone;
 	}
 
 	onOpen(): void {
@@ -189,6 +199,8 @@ export class GlyphPickerModal extends Modal {
 			folder: typeof saved?.folder === "string" ? saved.folder : null,
 			set: typeof saved?.set === "string" ? saved.set : "",
 			range: typeof range === "string" && range in GLYPH_RANGES ? range : "",
+			emojiGroup: typeof saved?.emojiGroup === "string" && emojiGroups().includes(saved.emojiGroup) ? saved.emojiGroup : "",
+			skinTone: Number.isInteger(saved?.skinTone) && Number(saved?.skinTone) >= 0 && Number(saved?.skinTone) <= 5 ? Number(saved?.skinTone) : 0,
 		};
 	}
 
@@ -218,6 +230,7 @@ export class GlyphPickerModal extends Modal {
 		this.toolbarEl.empty();
 		this.detailEl.setText("");
 		if (this.tab === "character") this.characterToolbar();
+		if (this.tab === "emoji") this.emojiToolbar();
 		if (this.tab === "icon") this.searchBox("Find an icon by name");
 		if (this.tab === "svg") this.svgToolbar();
 		this.sizeSlider();
@@ -272,6 +285,50 @@ export class GlyphPickerModal extends Modal {
 			void this.fill();
 		});
 		this.searchBox("Find by name or code, such as E902");
+	}
+
+	private emojiToolbar(): void {
+		const group = new DropdownComponent(this.toolbarEl.createDiv({ cls: "at-glyph-filter" }));
+		group.addOption("", "All emoji");
+		for (const name of emojiGroups()) group.addOption(name, name);
+		group.setValue(this.memory.emojiGroup).onChange((value) => {
+			this.remember({ emojiGroup: value });
+			void this.fill();
+		});
+		this.skinToneButton();
+		this.searchBox("Find an emoji by name, such as fire or thumbs up");
+	}
+
+	/**
+	 * The skin tone every emoji that takes one is shown in, and picked in: a swatch,
+	 * which opens a menu of swatches. Named for screen readers and tooltips only.
+	 */
+	private skinToneButton(): void {
+		const button = this.toolbarEl.createEl("button", { cls: "at-glyph-tone" });
+		const draw = (): void => {
+			const tone = SKIN_TONES[this.memory.skinTone];
+			button.empty();
+			button.createSpan({ cls: "at-glyph-swatch" }).setCssProps({ "--at-swatch": tone.swatch });
+			button.setAttribute("aria-label", `Skin tone: ${tone.name.toLowerCase()}`);
+		};
+		draw();
+		button.addEventListener("click", (event) => {
+			const menu = new Menu();
+			SKIN_TONES.forEach((tone, index) => {
+				menu.addItem((item) => {
+					const swatch = createFragment();
+					swatch.createSpan({ cls: "at-glyph-swatch", attr: { "aria-label": tone.name } }).setCssProps({ "--at-swatch": tone.swatch });
+					item.setTitle(swatch)
+						.setChecked(index === this.memory.skinTone)
+						.onClick(() => {
+							this.remember({ skinTone: index });
+							draw();
+							void this.fill();
+						});
+				});
+			});
+			menu.showAtMouseEvent(event);
+		});
 	}
 
 	private svgFolder(): string {
@@ -340,6 +397,17 @@ export class GlyphPickerModal extends Modal {
 			return;
 		}
 
+		if (this.tab === "emoji") {
+			const all = emojiList();
+			const group = this.memory.emojiGroup;
+			const found = searchEmoji(group ? all.filter((e) => e.group === group) : all, this.query);
+			this.show(
+				found.map((e) => this.emojiCell(e)),
+				counted(found.length, all.length, "emoji", "", "emoji")
+			);
+			return;
+		}
+
 		if (this.tab === "icon") {
 			const ids = getIconIds().sort((a, b) => iconName(a).localeCompare(iconName(b)));
 			const found = ids.filter((id) => matchesWords(id, this.query));
@@ -375,6 +443,22 @@ export class GlyphPickerModal extends Modal {
 				el.setText(char);
 			},
 			pick: () => ({ source: "character", show: char, font: this.font }),
+		};
+	}
+
+	private emojiCell(emoji: Emoji): Cell {
+		const tone = emoji.tones ? this.memory.skinTone : 0;
+		const char = withSkinTone(emoji, tone);
+		const name = tone ? `${emoji.name}: ${SKIN_TONES[tone].name.toLowerCase()}` : emoji.name;
+		return {
+			key: char,
+			detail: name,
+			name,
+			draw: (el) => {
+				el.addClass("at-glyph-emoji");
+				el.setText(char);
+			},
+			pick: () => ({ source: "emoji", show: char, font: this.font }),
 		};
 	}
 
@@ -432,8 +516,8 @@ export class GlyphPickerModal extends Modal {
 }
 
 /** "117 characters in Pathfinder-Icons", or "5 of 117 characters…" while searching. */
-export function counted(shown: number, total: number, noun: string, where: string): string {
-	const plural = (n: number): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+export function counted(shown: number, total: number, noun: string, where: string, nouns = `${noun}s`): string {
+	const plural = (n: number): string => `${n} ${n === 1 ? noun : nouns}`;
 	const text = shown === total ? plural(total) : `${shown} of ${plural(total)}`;
 	return where ? `${text} ${where}` : text;
 }

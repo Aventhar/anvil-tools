@@ -6,7 +6,18 @@ import { App, Modal, Notice, Setting } from "obsidian";
 import { FontPickerModal, fontLabel } from "../kit";
 import { ResourceUrl, renderSymbol } from "./display";
 import { GlyphPick, GlyphPickerHost, GlyphPickerModal, PickerTab, iconName } from "./pickers";
-import { MAX_SIZE, MIN_SIZE, SymbolRule, SymbolSource, characterCode, isComplete, parseCharacter } from "./rules";
+import { emojiName } from "./emoji";
+import {
+	MAX_SIZE,
+	MIN_SIZE,
+	SymbolRule,
+	SymbolSource,
+	characterCode,
+	fontFamilyCss,
+	isComplete,
+	parseCharacter,
+	showsCharacter,
+} from "./rules";
 
 export interface RuleModalHost extends GlyphPickerHost {
 	app: App;
@@ -17,6 +28,7 @@ export interface RuleModalHost extends GlyphPickerHost {
 
 const SOURCE_CHOICES: Record<SymbolSource, string> = {
 	character: "A character",
+	emoji: "An emoji",
 	icon: "An icon",
 	svg: "An SVG picture",
 	text: "The text itself, restyled",
@@ -116,17 +128,42 @@ export class SymbolRuleModal extends Modal {
 						? `${characterCode(rule.show)}${this.pickedName ? ` · ${this.pickedName}` : ""}. Pick it from the font, or type or paste it or its code, such as U+E001.`
 						: "Pick it from the font, or type or paste it or its code, such as U+E001."
 				)
-				.addText((text) =>
-					text
+				.addText((text) => {
+					// Drawn in the glyph's font, so a symbol shows as itself, not as a box.
+					text.inputEl.addClass("at-glyph-input");
+					const family = fontFamilyCss(rule.font);
+					if (family) text.inputEl.setCssProps({ "--at-glyph-font": family });
+					return text
 						.setPlaceholder("U+E001")
 						.setValue(rule.show)
 						.onChange((value) => {
 							rule.show = parseCharacter(value);
 							this.pickedName = "";
 							this.updatePreview();
-						})
-				);
+						});
+				});
 			character.addButton((btn) => btn.setButtonText("Pick…").setCta().onClick(() => this.openPicker("character")));
+		}
+		if (rule.source === "emoji") {
+			const name = rule.show ? emojiName(rule.show) : "";
+			const emoji = new Setting(contentEl)
+				.setName("Emoji")
+				.setDesc(
+					rule.show
+						? `${name ? `${name} · ` : ""}${characterCode(rule.show)}. Pick it, or paste it in.`
+						: "Pick it, or paste it in. Shown in your device's own emoji."
+				)
+				.addText((text) => {
+					text.inputEl.addClass("at-glyph-input", "at-glyph-emoji");
+					return text
+						.setPlaceholder("🔥")
+						.setValue(rule.show)
+						.onChange((value) => {
+							rule.show = parseCharacter(value);
+							this.updatePreview();
+						});
+				});
+			emoji.addButton((btn) => btn.setButtonText("Pick…").setCta().onClick(() => this.openPicker("emoji")));
 		}
 		if (rule.source === "icon") {
 			new Setting(contentEl)
@@ -145,11 +182,14 @@ export class SymbolRuleModal extends Modal {
 				);
 		}
 
-		this.colourSetting(
-			"Colour",
-			rule.source === "svg" ? "Paints the picture in one colour. Unset, it keeps its own." : "Unset, it's the text's colour.",
-			"color"
-		);
+		// An emoji keeps its own colours.
+		if (rule.source !== "emoji") {
+			this.colourSetting(
+				"Colour",
+				rule.source === "svg" ? "Paints the picture in one colour. Unset, it keeps its own." : "Unset, it's the text's colour.",
+				"color"
+			);
+		}
 		this.colourSetting("Background", "Unset, there's none.", "background");
 
 		if (rule.source === "character" || rule.source === "text") {
@@ -180,11 +220,12 @@ export class SymbolRuleModal extends Modal {
 					})
 			);
 
-		if (rule.source === "character") {
+		if (showsCharacter(rule.source)) {
+			const what = rule.source === "emoji" ? "emoji" : "character";
 			new Setting(contentEl)
 				.setName("Replace as you type")
 				.setDesc(
-					"Typing the match writes the character into the note in its place. Off, the note " +
+					`Typing the match writes the ${what} into the note in its place. Off, the note ` +
 						"keeps the text you typed and only shows the glyph, so it still reads well " +
 						"without Anvil-Tools, in search, and in other apps."
 				)
@@ -252,7 +293,7 @@ export class SymbolRuleModal extends Modal {
 		el.createSpan({ cls: "at-symbol-preview-arrow", text: "→" });
 		const line = el.createSpan({ cls: "at-symbol-preview-line" });
 		line.appendText("Before ");
-		if (isComplete({ ...rule, match })) line.append(renderSymbol(el.doc, rule, match, this.host.resourceUrl));
+		if (isComplete({ ...rule, match })) line.append(renderSymbol(rule, match, this.host.resourceUrl));
 		else line.createSpan({ cls: "at-symbol-preview-empty", text: "(nothing chosen yet)" });
 		line.appendText(" after");
 	}
@@ -264,7 +305,13 @@ export class SymbolRuleModal extends Modal {
 			return;
 		}
 		if (!isComplete(rule)) {
-			new Notice(rule.source === "character" ? "Type or paste the character to show." : "Choose what to show.");
+			new Notice(
+				rule.source === "character"
+					? "Type or paste the character to show."
+					: rule.source === "emoji"
+						? "Pick or paste the emoji to show."
+						: "Choose what to show."
+			);
 			return;
 		}
 		const clash = this.host.rules().find((r) => r.id !== rule.id && r.match === rule.match);

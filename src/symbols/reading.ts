@@ -26,11 +26,11 @@ export function symbolsPostProcessor(rules: () => SymbolRule[], resourceUrl: Res
 		for (const text of found) {
 			const matches = findMatches(text.data, current);
 			if (matches.length === 0) continue;
-			const frag = doc.createDocumentFragment();
+			const frag = createFragment();
 			let at = 0;
 			for (const match of matches) {
 				if (match.from > at) frag.append(text.data.slice(at, match.from));
-				frag.append(renderSymbol(doc, match.rule, text.data.slice(match.from, match.to), resourceUrl));
+				frag.append(renderSymbol(match.rule, text.data.slice(match.from, match.to), resourceUrl));
 				at = match.to;
 			}
 			if (at < text.data.length) frag.append(text.data.slice(at));

@@ -41,7 +41,7 @@ class SymbolWidget extends WidgetType {
 	}
 
 	toDOM(view: EditorView): HTMLElement {
-		return renderSymbol(view.dom.ownerDocument, this.rule, this.text, this.resourceUrl);
+		return renderSymbol(this.rule, this.text, this.resourceUrl);
 	}
 }
 

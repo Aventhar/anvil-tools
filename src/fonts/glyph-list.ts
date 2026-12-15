@@ -28,7 +28,9 @@ export const GLYPH_RANGES: Record<GlyphRange, string> = {
 /** Private use is where icon fonts put their pictures, so it's listed first. */
 export function glyphRange(code: number): GlyphRange {
 	if ((code >= 0xe000 && code <= 0xf8ff) || code >= 0xf0000) return "private";
-	if ((code >= 0x2000 && code <= 0x2bff) || (code >= 0x1f000 && code <= 0x1fbff)) return "symbols";
+	// From superscripts and currency on: General Punctuation (dashes, quotes) before
+	// it goes with the letters it's typed among.
+	if ((code >= 0x2070 && code <= 0x2bff) || (code >= 0x1f000 && code <= 0x1fbff)) return "symbols";
 	return "letters";
 }
 

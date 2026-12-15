@@ -6,11 +6,13 @@ import {
 	displayKey,
 	findMatches,
 	fontFamilyCss,
+	isOneCharacter,
 	newRule,
 	parseCharacter,
 	replacementFor,
 	symbolCssProps,
 } from "../src/symbols/rules";
+import { SKIN_TONES, emojiGroups, emojiList, emojiName, searchEmoji, skinToneOf, withSkinTone } from "../src/symbols/emoji";
 import { libraryFiles, libraryName } from "../src/symbols/icon-library";
 import { defaultData, loadSettings } from "../src/settings";
 
@@ -141,5 +143,103 @@ describe("icon libraries", () => {
 	it("unwrap a zip that is just pictures in one folder", () => {
 		const files = libraryFiles([file("pack/a.svg"), file("pack/b.svg")]);
 		expect(files.map((f) => f.path)).toEqual(["a.svg", "b.svg"]);
+	});
+});
+
+describe("emoji", () => {
+	it("takes one emoji however it's built", () => {
+		for (const emoji of ["😀", "❤️", "👍🏽", "👨‍👩‍👧", "🏳️‍🌈", "🇨🇦", "#️⃣", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "🧑🏽‍🚀"]) {
+			expect(isOneCharacter(emoji), emoji).toBe(true);
+			expect(parseCharacter(emoji)).toBe(emoji);
+		}
+	});
+
+	it("still refuses two characters side by side", () => {
+		for (const text of ["ab", "😀😀", "🇨🇦🇨", "a‍", "★★"]) expect(isOneCharacter(text), text).toBe(false);
+		expect(parseCharacter("👍👍")).toBe("");
+	});
+
+	it("names every code of an emoji made of several", () => {
+		expect(characterCode("👍🏽")).toBe("U+1F44D U+1F3FD");
+		expect(characterCode("★")).toBe("U+2605");
+	});
+
+	it("keeps an emoji glyph, and lets it replace as you type", () => {
+		const rule = cleanRule({ match: ":fire:", source: "emoji", show: "🔥", replace: true }, "e");
+		expect(rule.source).toBe("emoji");
+		expect(rule.replace).toBe(true);
+		expect(displayKey(rule)).toBe("🔥");
+	});
+
+	it("styles an emoji's background and size only", () => {
+		const rule = cleanRule({ match: ":fire:", source: "emoji", show: "🔥", font: "Inter", color: "#f00", background: "#000", bold: true, italic: true, size: 150 }, "e");
+		expect(symbolCssProps(rule)).toEqual({ "--at-symbol-background": "#000", "--at-symbol-size": "1.5em" });
+	});
+});
+
+describe("emoji list", () => {
+	it("lists Unicode's emoji by group, without skin tones or components", () => {
+		const list = emojiList();
+		expect(list.length).toBeGreaterThan(1800);
+		expect(emojiGroups()).not.toContain("Component");
+		expect(list.some((e) => /skin tone/.test(e.name))).toBe(false);
+		expect(list[0]).toEqual({ char: "😀", name: "grinning face", group: "Smileys & Emotion" });
+	});
+
+	it("names an emoji, with or without its variation selector", () => {
+		expect(emojiName("🔥")).toBe("fire");
+		expect(emojiName("❤️")).toBe("red heart");
+		expect(emojiName("❤")).toBe("red heart");
+		expect(emojiName("x")).toBe("");
+	});
+
+	it("finds by the starts of the name's words, or by the emoji pasted", () => {
+		const names = (q: string) => searchEmoji(emojiList(), q).map((e) => e.name);
+		expect(names("fire")).toContain("fire");
+		expect(names("thumbs up")).toEqual(["thumbs up"]);
+		expect(names("thu up")).toEqual(["thumbs up"]);
+		expect(names("🔥")).toEqual(["fire"]);
+		expect(names("ire")).not.toContain("fire");
+	});
+});
+
+describe("skin tones", () => {
+	const find = (name: string) => {
+		const found = emojiList().find((e) => e.name === name);
+		if (!found) throw new Error(`No emoji named ${name}`);
+		return found;
+	};
+
+	it("marks the emoji that take a tone, and only those", () => {
+		expect(emojiList().filter((e) => e.tones).length).toBe(299);
+		expect(find("waving hand").tones).toBe("+");
+		expect(find("fire").tones).toBeUndefined();
+	});
+
+	it("puts the tone where Unicode does", () => {
+		expect(withSkinTone(find("waving hand"), 3)).toBe("👋🏽");
+		expect(withSkinTone(find("man frowning"), 3)).toBe("🙍🏽‍♂️");
+		// Unicode's own forms, for the few that don't follow the usual rule.
+		expect(withSkinTone(find("people holding hands"), 3)).toBe("🧑🏽‍🤝‍🧑🏽");
+	});
+
+	it("leaves emoji without tones, and the default, as they are", () => {
+		expect(withSkinTone(find("fire"), 3)).toBe("🔥");
+		expect(withSkinTone(find("waving hand"), 0)).toBe("👋");
+	});
+
+	it("makes every toned emoji one character, named with its tone", () => {
+		for (const emoji of emojiList().filter((e) => e.tones)) {
+			for (let tone = 1; tone <= 5; tone++) {
+				const char = withSkinTone(emoji, tone);
+				expect(isOneCharacter(char), `${emoji.name} ${tone}`).toBe(true);
+				expect(skinToneOf(char)).toBe(tone);
+				expect(emojiName(char)).toBe(`${emoji.name}: ${SKIN_TONES[tone].name.toLowerCase()}`);
+			}
+		}
+	});
+
+	it("finds an emoji pasted in any tone", () => {
+		expect(searchEmoji(emojiList(), "👋🏿").map((e) => e.name)).toEqual(["waving hand"]);
 	});
 });

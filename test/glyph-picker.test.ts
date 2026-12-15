@@ -260,6 +260,21 @@ describe("glyphListFrom", () => {
 	});
 });
 
+describe("glyphRange", () => {
+	it("puts icon fonts' own symbols in private use", () => {
+		expect(glyphRange(0xe902)).toBe("private");
+		expect(glyphRange(0xf0001)).toBe("private");
+	});
+
+	it("counts arrows, shapes, currency and emoji as symbols", () => {
+		for (const code of [0x2192, 0x25a0, 0x20ac, 0x2605, 0x1f600]) expect(glyphRange(code)).toBe("symbols");
+	});
+
+	it("keeps dashes and quotation marks with the letters", () => {
+		for (const code of [0x2010, 0x2013, 0x2014, 0x2018, 0x201c, 0x2026, 0x41]) expect(glyphRange(code)).toBe("letters");
+	});
+});
+
 describe("naming and finding", () => {
 	it("drops names that only restate the code", () => {
 		expect(usefulName("uniE902")).toBe("");

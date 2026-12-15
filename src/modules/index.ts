@@ -44,6 +44,7 @@ import { VaultBackupModule } from "./vault-backup";
 import { BackupSchedule, MAX_KEPT, VaultBackupSettings, keepCountFrom, parseSkipFolders } from "../backup/rules";
 import { HiddenPropertiesModule, HiddenPropertiesSettings, parsePropertyNames } from "./hidden-properties";
 import { renderSymbol } from "../symbols/display";
+import { emojiName } from "../symbols/emoji";
 import { iconName } from "../symbols/pickers";
 import { SymbolRuleModal } from "../symbols/rule-modal";
 import { SymbolRule, characterCode, newRule } from "../symbols/rules";
@@ -347,6 +348,7 @@ async function importIconLibrary(module: StyledSymbolsModule): Promise<void> {
 function describeRule(rule: SymbolRule): string {
 	const parts: string[] = [];
 	if (rule.source === "character") parts.push(`Character ${characterCode(rule.show)}`);
+	if (rule.source === "emoji") parts.push(`Emoji: ${emojiName(rule.show) || characterCode(rule.show)}`);
 	if (rule.source === "icon") parts.push(`Icon: ${iconName(rule.show)}`);
 	if (rule.source === "svg") parts.push(`Picture: ${rule.show}`);
 	if (rule.source === "text") parts.push("The text, restyled");
@@ -377,7 +379,7 @@ function symbolRows(component: Component): SettingDefinition[] {
 		render: (setting: Setting) => {
 			setting.nameEl.addClass("at-symbol-rule-match");
 			setting.controlEl.createSpan({ cls: "at-symbol-rule-preview" }).append(
-				renderSymbol(setting.controlEl.doc, rule, rule.replace ? rule.show : rule.match, module.resourceUrl)
+				renderSymbol(rule, rule.replace ? rule.show : rule.match, module.resourceUrl)
 			);
 			setting.addButton((btn) =>
 				btn.setButtonText("Edit…").onClick(() => new SymbolRuleModal(module, rule, false).open())
@@ -1008,7 +1010,7 @@ export const MODULES: ToolModule[] = sortedByName([
 		name: "Inline glyphs",
 		description:
 			"Shows short text you type, such as [2] or :react:, as a glyph: a character in a font " +
-			"you choose, an icon, an SVG picture, or the text itself restyled. Notes keep the text " +
+			"you choose, an emoji, an icon, an SVG picture, or the text itself restyled. Notes keep the text " +
 			"as typed unless a glyph is set to replace it as you type.",
 		create: (ctx) => new StyledSymbolsModule(ctx),
 		settings: [],

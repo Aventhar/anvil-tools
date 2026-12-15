@@ -8,7 +8,7 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 **Import fonts.** Bring your own font files into your vault so they travel with it to every device. Check each font's name and style before it's saved, then use it in themes, CSS snippets and Anvil-Layouts. Pack fonts into a zip to take to another vault.
 
-**Inline glyphs.** Type a short code like [2] or :sword: and see a glyph instead. It can be a character from a symbol font, one of Obsidian's built-in icons, your own picture, or the text itself in a bold colour. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
+**Inline glyphs.** Type a short code like [2] or :sword: and see a glyph instead. It can be a character from a symbol font, an emoji, one of Obsidian's built-in icons, your own picture, or the text itself in a bold colour. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
 
 **Note view.** Open each note the way you use it: reference notes and recipes in Reading view, drafts ready to edit. Choose by folder or tag, or let a note pick for itself. Lock a finished note so it can't be edited by accident.
 
@@ -218,8 +218,9 @@ with:
 
 - **Text to match,** exactly as typed, capitals included.
 - **What it shows:** a character (any font's, typed, pasted or given by its code,
-  such as `U+E001`), an icon from the set Obsidian comes with, an SVG picture from
-  the vault, or the text itself, restyled.
+  such as `U+E001`), an emoji, an icon from the set Obsidian comes with, an SVG
+  picture from the vault, or the text itself, restyled. An emoji is drawn in your
+  device's own emoji, in its own colours; only its size and background can change.
 - **Its style:** font, colour, background, bold, italic and size. The font picker
   offers Obsidian's own font settings (so a glyph can follow your text font), the
   Import fonts tool's fonts, every font loaded in Obsidian (its own, your theme's and
@@ -227,7 +228,7 @@ with:
   any name you type.
 
 **The glyph picker** lets you browse instead of looking up codes. Choose the font
-first, then **Pick…** beside the character. The picker opens a grid with three tabs:
+first, then **Pick…** beside the character. The picker opens a grid with four tabs:
 
 - **Font character:** every character in the font. Icon fonts' own symbols (Unicode's
   private use area) come first, then other symbols, then letters and the rest, with
@@ -237,6 +238,10 @@ first, then **Pick…** beside the character. The picker opens a grid with three
   Import fonts tool, fonts your theme or snippets load, and your computer's fonts
   (desktop only). Fonts it can't find a file for can't be browsed, but you can still
   type a code.
+- **Emoji:** Unicode's emoji (version 15.1, which current phones and computers all
+  show), by group, searchable by name: `fire`, `thumbs up`. The swatch beside the
+  groups sets the skin tone: every emoji that can take one is shown, and picked, in
+  it, and the picker remembers it.
 - **Icon:** Obsidian's icons, including any that other plugins add.
 - **SVG picture:** the SVG files in a folder: `Vectors` under the Anvil folder, or any
   folder you choose. Each subfolder, such as an imported icon library, is a set you
@@ -254,8 +259,8 @@ Source mode are left as typed.
 *Live Preview: where the cursor is, `=2=` shows as typed, ready to edit.*
 
 The note keeps the text you typed, so it still reads well without Anvil-Tools, in
-search, and in other apps. A character rule can instead **replace as you type**:
-the match is written into the note as the character itself.
+search, and in other apps. A character or emoji glyph can instead **replace as you
+type**: the match is written into the note as the character or emoji itself.
 
 **Import an icon library** takes a zip of SVG files, such as an icon set downloaded
 from its site, and unpacks it into a folder of its own in `Vectors` under the Anvil
@@ -555,4 +560,5 @@ modules planned next are in [DESIGN.md](DESIGN.md).
 ## License
 
 MIT — see [LICENSE](LICENSE). The released `main.js` includes a WOFF2 decoder under
-its own MIT and Apache 2.0 licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+its own MIT and Apache 2.0 licences, and Unicode's emoji list under the Unicode
+License V3; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

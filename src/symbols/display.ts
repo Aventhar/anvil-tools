@@ -13,9 +13,9 @@ export type ResourceUrl = (path: string) => string | null;
  * The element for one match. The text it stands for is kept as its label, so screen
  * readers and tooltips still say what was typed.
  */
-export function renderSymbol(doc: Document, rule: SymbolRule, text: string, resourceUrl: ResourceUrl): HTMLElement {
-	const el = doc.createElement("span");
-	el.addClass("at-symbol");
+export function renderSymbol(rule: SymbolRule, text: string, resourceUrl: ResourceUrl): HTMLElement {
+	// Made in the main window, and moved into a popout's document when placed there.
+	const el = createSpan({ cls: "at-symbol" });
 	el.setAttribute("aria-label", text);
 	el.dataset.text = text;
 	el.setCssProps(symbolCssProps(rule));
@@ -26,6 +26,10 @@ export function renderSymbol(doc: Document, rule: SymbolRule, text: string, reso
 			el.setText(text);
 			break;
 		case "character":
+			el.setText(rule.show);
+			break;
+		case "emoji":
+			el.addClass("at-symbol-emoji");
 			el.setText(rule.show);
 			break;
 		case "icon":

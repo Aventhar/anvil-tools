@@ -8,9 +8,7 @@
  */
 
 import { App, Component, FileSystemAdapter, Notice, Platform } from "obsidian";
-import type * as FS from "fs";
-import type * as PathModule from "path";
-import type * as Zlib from "zlib";
+import { NodeFs, NodePath, NodeZlib } from "../backup/node";
 import { ZipStreamWriter } from "../backup/zip-stream";
 import {
 	VaultBackupSettings,
@@ -74,7 +72,7 @@ export class VaultBackupModule extends Component {
 
 	/** Whether backups can be made here: on desktop, with the vault in a folder on disk. */
 	get available(): boolean {
-		return this.vaultPath() !== null && desktop<typeof FS>("fs") !== null;
+		return this.vaultPath() !== null && desktop<NodeFs>("fs") !== null;
 	}
 
 	onload(): void {
@@ -99,7 +97,7 @@ export class VaultBackupModule extends Component {
 	/** The folder the vault's folder is in: where backups go unless another is chosen. */
 	defaultFolder(): string | null {
 		const vault = this.vaultPath();
-		const path = desktop<typeof PathModule>("path");
+		const path = desktop<NodePath>("path");
 		return vault && path ? path.dirname(vault) : null;
 	}
 
@@ -167,9 +165,9 @@ export class VaultBackupModule extends Component {
 	 * changed since the last, and says nothing unless it fails.
 	 */
 	async backUp(scheduled = false): Promise<void> {
-		const fs = desktop<typeof FS>("fs");
-		const pathModule = desktop<typeof PathModule>("path");
-		const zlib = desktop<typeof Zlib>("zlib");
+		const fs = desktop<NodeFs>("fs");
+		const pathModule = desktop<NodePath>("path");
+		const zlib = desktop<NodeZlib>("zlib");
 		const vault = this.vaultPath();
 		const folder = this.folder();
 		if (!fs || !pathModule || !vault || !folder) {
@@ -238,8 +236,8 @@ export class VaultBackupModule extends Component {
 
 	/** Every file to back up, and the newest change in the vault (files and folders). */
 	private async listFiles(
-		fs: typeof FS,
-		pathModule: typeof PathModule,
+		fs: NodeFs,
+		pathModule: NodePath,
 		vault: string,
 		alwaysSkip: string[]
 	): Promise<{ files: FileToZip[]; newest: number }> {
@@ -265,7 +263,7 @@ export class VaultBackupModule extends Component {
 	}
 
 	/** Old backups past the number kept go to the system trash. How many went. */
-	private async removeOld(fs: typeof FS, pathModule: typeof PathModule, folder: string, vaultName: string): Promise<number> {
+	private async removeOld(fs: NodeFs, pathModule: NodePath, folder: string, vaultName: string): Promise<number> {
 		const names = await fs.promises.readdir(folder);
 		const shell = desktop<ElectronModule>("electron")?.shell;
 		let removed = 0;
