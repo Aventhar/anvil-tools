@@ -3,7 +3,7 @@
  */
 
 import type { Extension } from "@codemirror/state";
-import { App, normalizePath } from "obsidian";
+import { App, Component, normalizePath } from "obsidian";
 import type { AnvilToolsData } from "../settings";
 import { AnvilSubfolder, anvilSubfolderOf, cleanAnvilFolder } from "../kit/folders";
 
@@ -19,6 +19,8 @@ export interface ToolContext {
 	setEditorExtension(id: string, extension: Extension | null): void;
 	/** Redraws the settings tab, if it's open, after a module changed what it lists. */
 	settingsChanged(): void;
+	/** Calls back, while `owner` is loaded, when any module is switched or any setting changes. */
+	onSettingsChanged(owner: Component, callback: () => void): void;
 }
 
 export { ANVIL_SUBFOLDERS, DEFAULT_ANVIL_FOLDER } from "../kit/folders";

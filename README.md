@@ -4,6 +4,8 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 **Fold properties.** Notes open with their properties tucked away, so your writing is the first thing you see. Choose which notes by folder, tag or property, leave brand-new notes open for filling in, or let a note decide for itself.
 
+**Hidden properties.** Tuck away the properties you never need to look at, such as `cssclasses` or the ones other tools read, without removing them from your notes. A note with nothing left to show has no properties panel at all.
+
 **Import fonts.** Bring your own font files into your vault so they travel with it to every device. Check each font's name and style before it's saved, then use it in themes, CSS snippets and Anvil-Layouts. Pack fonts into a zip to take to another vault.
 
 **Inline glyphs.** Type a short code like [2] or :sword: and see a glyph instead. It can be a character from a symbol font, one of Obsidian's built-in icons, your own picture, or the text itself in a bold colour. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
@@ -11,6 +13,8 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 **Note view.** Open each note the way you use it: reference notes and recipes in Reading view, drafts ready to edit. Choose by folder or tag, or let a note pick for itself. Lock a finished note so it can't be edited by accident.
 
 **Spelling list.** The words you teach Obsidian's spell checker are saved in a note, so they follow you to your other computers. Desktop only.
+
+**Tab tidy.** One tab per note. Open a note that's already open and you're taken to its tab instead of getting a second one. A command closes the duplicates you already have.
 
 **Trash manager.** See what's in your vault's hidden trash folder. Put things back where they came from, or empty it, by hand or automatically after a set number of days.
 
@@ -22,8 +26,8 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 0.3.** Six modules so far: Fold properties, Import fonts, Inline glyphs,
-> Note view, Spelling list, and Trash manager. More are planned; see
+> **Status: 1.0.** Eight modules so far: Fold properties, Hidden properties, Import
+> fonts, Inline glyphs, Note view, Spelling list, Tab tidy, and Trash manager. More are planned; see
 > [DESIGN.md](DESIGN.md).
 
 Anvil-Tools is part of the Anvil suite, with
@@ -35,10 +39,12 @@ and where two of them could do the same job, one leaves it to the other.
 - [Installing](#installing)
 - [Modules](#modules)
   - [Fold properties](#fold-properties)
+  - [Hidden properties](#hidden-properties)
   - [Import fonts](#import-fonts)
   - [Inline glyphs](#inline-glyphs)
   - [Note view](#note-view)
   - [Spelling list](#spelling-list)
+  - [Tab tidy](#tab-tidy)
   - [Trash manager](#trash-manager)
 - [Settings](#settings)
 - [What it touches](#what-it-touches)
@@ -133,6 +139,26 @@ The rules apply in this order: the note's own `fold-properties`; then *Leave not
 with a layout open*; then anything that says never (skipped folders, tags and
 properties, new notes); then everything that says only (folders, tags, properties,
 number of properties, view).
+
+### Hidden properties
+
+Hides the properties you choose from a note's properties panel, in Reading view and
+Live Preview. They stay in the note and work as before: only their rows are out of
+sight. Source mode shows the note as typed, properties included.
+
+Settings:
+
+- **Properties to hide.** Names, separated by commas. Capitals don't matter.
+- **Hide the properties other tools read.** On by default. While Fold properties and
+  Note view are on, the properties they read from a note (`fold-properties`,
+  `default-view` and `locked`, unless renamed) are hidden too.
+- **Still show them in the Properties sidebar.** On by default, so a hidden property
+  can still be edited in the sidebar's view of the note's properties.
+- **Hide the panel when all its properties are hidden.** On by default. A note whose
+  every property is hidden shows no properties panel at all.
+
+**Show hidden properties** (a button in settings, and the command *Show or hide hidden
+properties*) shows them, faded, until you run it again: handy for editing one.
 
 ### Import fonts
 
@@ -266,6 +292,29 @@ Desktop only: on phones and tablets, plugins can't reach the dictionary, so the
 module does nothing there. The note still syncs, and the next desktop to open the
 vault takes in any words added to it.
 
+### Tab tidy
+
+One tab per note. Open a note that's already open in another tab, from a link, search,
+the file list or **Open in new tab**, and you're taken to that tab instead:
+
+- A tab that was new or empty closes.
+- A tab that was showing another note goes back to it.
+- A link to a heading or block scrolls the existing tab there.
+
+It covers notes, canvases, PDFs and any other file, in pop-out windows too. Two tabs
+showing the same file in different kinds of view, such as a plugin's own view of a
+note, aren't counted as the same. The sidebars are left alone.
+
+Settings:
+
+- **Allow the same note in a split.** On by default: a note can be open once in each
+  tab group, so **Split right** can show it beside itself. Off, a note is open in one
+  tab in all.
+
+**Close duplicate tabs** (a button in settings, and a command) closes every tab
+showing a note another tab shows, keeping the one you're in. Tabs already open when
+Obsidian starts are left as they are until you run it.
+
 ### Trash manager
 
 When Settings → Files and links → **Deleted files** is *Move to Obsidian trash*,
@@ -325,6 +374,9 @@ Fold properties changes only what's on screen: it clicks the properties
 header as you would, and Obsidian remembers that fold as it would yours. It reads
 your notes' properties, tags and text, and changes none of them.
 
+Hidden properties changes only what's on screen: it marks the rows to hide with a
+class, and its stylesheet hides them. It reads no notes, and changes none.
+
 Import fonts writes font files into its `Fonts` folder and packages into `Exports`. Fonts
 are registered with Obsidian's windows while the module is on, and
 removed when it's off.
@@ -343,6 +395,8 @@ kept go to the trash. It adds words to and removes words from Obsidian's spell-c
 the note says. On macOS, Obsidian may also pass words added there to the system's
 own spelling list. It keeps the list of words last agreed on in Obsidian's local
 storage on that device.
+
+Tab tidy moves between tabs and closes duplicate ones; it reads and changes no files.
 
 Trash manager reads the vault's `.trash` folder, moves items out of it when you
 restore them, and deletes items in it for good only when you empty it, delete one,

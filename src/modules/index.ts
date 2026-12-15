@@ -39,6 +39,8 @@ import { describeFace } from "../fonts/font-files";
 import { fontLabel } from "../kit";
 import { StyledSymbolsModule } from "./styled-symbols";
 import { NoteDefaultViewModule, NoteViewSettings } from "./note-default-view";
+import { TabTidyModule } from "./tab-tidy";
+import { HiddenPropertiesModule, HiddenPropertiesSettings, parsePropertyNames } from "./hidden-properties";
 import { renderSymbol } from "../symbols/display";
 import { iconName } from "../symbols/pickers";
 import { SymbolRuleModal } from "../symbols/rule-modal";
@@ -396,6 +398,16 @@ function symbolRows(component: Component): SettingDefinition[] {
 	}));
 }
 
+/** A hidden properties on/off setting. */
+function hiddenToggle(field: keyof Omit<HiddenPropertiesSettings, "names">): ModuleControl {
+	return {
+		get: (data) => data.hiddenProperties[field],
+		set: (data, value) => {
+			data.hiddenProperties[field] = value === true;
+		},
+	};
+}
+
 /** A command that runs on the note view module, when that's what is running. */
 const onNoteView = (id: string, name: string, run: (module: NoteDefaultViewModule) => unknown): ModuleCommand => ({
 	id,
@@ -571,6 +583,68 @@ export const MODULES: ToolModule[] = sortedByName([
 			},
 			"fold-properties.view": choiceControl("view", VIEW_CHOICES),
 		},
+	},
+	{
+		id: "hidden-properties",
+		name: "Hidden properties",
+		description:
+			"Hides properties you choose from the properties panel. They stay in the note and work as " +
+			"before; only their rows are out of sight. Source mode still shows them, as typed.",
+		create: (ctx) => new HiddenPropertiesModule(ctx),
+		settings: [
+			{
+				items: [
+					{
+						name: "Properties to hide",
+						desc: "Property names, separated by commas. Capitals don't matter.",
+						control: { type: "text", key: "hidden-properties.names", placeholder: "cssclasses, aliases" },
+					},
+					{
+						name: "Hide the properties other tools read",
+						desc:
+							"While Fold properties and Note view are on, the properties they read from a note " +
+							"(fold-properties, default-view, locked, unless renamed) are hidden too.",
+						control: { type: "toggle", key: "hidden-properties.hideToolProperties" },
+					},
+					{
+						name: "Still show them in the Properties sidebar",
+						desc: "The sidebar view of the note's properties shows every one, so hidden ones can still be edited there.",
+						control: { type: "toggle", key: "hidden-properties.showInSidebar" },
+					},
+					{
+						name: "Hide the panel when all its properties are hidden",
+						desc: "A note whose every property is hidden shows no properties panel at all.",
+						control: { type: "toggle", key: "hidden-properties.hideEmptyPanel" },
+					},
+				],
+			},
+		],
+		controls: {
+			"hidden-properties.names": {
+				get: (data) => data.hiddenProperties.names.join(", "),
+				set: (data, value) => {
+					data.hiddenProperties.names = parsePropertyNames(typeof value === "string" ? value : "");
+				},
+			},
+			"hidden-properties.hideToolProperties": hiddenToggle("hideToolProperties"),
+			"hidden-properties.showInSidebar": hiddenToggle("showInSidebar"),
+			"hidden-properties.hideEmptyPanel": hiddenToggle("hideEmptyPanel"),
+		},
+		commands: [
+			{
+				id: "toggle",
+				name: "Show or hide hidden properties",
+				button: {
+					name: "Show hidden properties",
+					desc: "Shows them, faded, until you press it or run the command again. Handy for editing one.",
+				},
+				run: (component) => {
+					if (!(component instanceof HiddenPropertiesModule)) return;
+					component.toggleShowing();
+					new Notice(component.isShowing ? "Hidden properties are showing." : "Hidden properties are hidden again.");
+				},
+			},
+		],
 	},
 	{
 		id: "spellcheck-dictionary",
@@ -751,6 +825,48 @@ export const MODULES: ToolModule[] = sortedByName([
 			onNoteView("lock", "Lock this note", (m) => m.lockActive()),
 			onNoteView("unlock", "Unlock this note until it's closed", (m) => m.unlockActive()),
 			onNoteView("remove-lock", "Remove this note's lock", (m) => m.removeLockActive()),
+		],
+	},
+	{
+		id: "tab-tidy",
+		name: "Tab tidy",
+		description:
+			"One tab per note. Opening a note that's already open in another tab takes you to that tab " +
+			"instead: the new tab closes, or goes back to the note it showed before.",
+		create: (ctx) => new TabTidyModule(ctx.app, () => ctx.data().tabTidy),
+		settings: [
+			{
+				items: [
+					{
+						name: "Allow the same note in a split",
+						desc:
+							"On, a note can be open once in each tab group, so it can sit beside itself in a split. " +
+							"Off, it's open in one tab in all.",
+						control: { type: "toggle", key: "tab-tidy.allowSplits" },
+					},
+				],
+			},
+		],
+		controls: {
+			"tab-tidy.allowSplits": {
+				get: (data) => data.tabTidy.allowSplits,
+				set: (data, value) => {
+					data.tabTidy.allowSplits = value === true;
+				},
+			},
+		},
+		commands: [
+			{
+				id: "close-duplicates",
+				name: "Close duplicate tabs",
+				button: {
+					name: "Close duplicate tabs",
+					desc: "Closes every tab showing a note another tab already shows, keeping the one you're in.",
+				},
+				run: (component) => {
+					if (component instanceof TabTidyModule) component.closeDuplicates();
+				},
+			},
 		],
 	},
 	{

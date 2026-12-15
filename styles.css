@@ -234,3 +234,15 @@ body {
 	height: 20px;
 	object-fit: contain;
 }
+
+/* --------------------------------------------------- hidden properties -- */
+
+/* Rows marked by the Hidden properties tool: out of sight, unless shown for now. */
+body:not(.at-showing-hidden-properties) .metadata-property.at-hidden-property,
+body:not(.at-showing-hidden-properties) .metadata-container.at-all-properties-hidden {
+	display: none;
+}
+
+.at-showing-hidden-properties .metadata-property.at-hidden-property {
+	opacity: 0.55;
+}

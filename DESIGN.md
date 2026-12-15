@@ -98,6 +98,23 @@ note itself only when the answer is nothing. Anvil-Layouts asks once the panel i
 drawn too, so both decide from the same settled view. Anvil-Layouts 2.0 dropped its
 own folding setting, leaving the job to this module alone.
 
+## Hidden properties
+
+Obsidian draws each property as a `.metadata-property` row, its name in
+`data-property-key`. The module marks rows to hide with `at-hidden-property`, and a
+panel whose every row is marked with `at-all-properties-hidden`; styles.css hides
+both. No style is written from code. A `MutationObserver` per window (the main one
+and each pop-out) marks rows as they're drawn, added or renamed, and the panel a row
+leaves is looked at again. Elements are recognised by node type, since a pop-out's
+elements belong to its own window's classes.
+
+The names to hide are the setting's list plus, while asked, the properties the other
+tools read, taken from their settings while they're on (`toolPropertyNames`), so
+renaming one there hides the new name. Any settings change re-marks every window
+(`ToolContext.onSettingsChanged`). Rows in the Properties sidebar are left unmarked
+when *Still show them in the Properties sidebar* is on. Showing them for now is a
+body class, not saved.
+
 ## Import fonts
 
 Font files are kept in `Fonts` under the Anvil folder, with their family, weight and
@@ -197,6 +214,23 @@ overwrites a note already there. A setting's control can react to its change
 Commands a module offers can also be buttons in its settings (`ModuleCommand.button`),
 so Export now and Import now in settings are the same code as the commands.
 
+## Tab tidy
+
+On `file-open` and `active-leaf-change`, the active tab's file is compared with every
+other tab in the main area and pop-outs (not the sidebars). Two tabs are duplicates
+when they show the same file in the same view type, and, with splits allowed, sit in
+the same tab group (`leaf.parent`). A tab not yet loaded still names its file in its
+view state, so it counts.
+
+The module remembers the file each tab last showed. A tab that just came to show a
+duplicate is closed if it showed nothing before (a new tab), or reopens its previous
+file if it showed one (a link followed in place); a tab switched to, showing the file
+it already did, is left alone. The existing tab is then made active, and given the
+new tab's ephemeral state, so a link to a heading still scrolls there. This runs a
+tick after the event, and the module ignores the events its own moves cause.
+
+`sameTab`, `onDuplicate` and `duplicatesToClose` are plain functions with tests.
+
 ## Trash manager
 
 With "Deleted files" set to Obsidian's trash, `fileManager.trashFile` and Obsidian's
@@ -225,6 +259,6 @@ read, the module behaves as if the setting were Obsidian's trash.
 
 ## Planned
 
-Each would be a module, off by default. Ideas, not yet chosen: hiding chosen
-properties, exporting hotkeys and snippet lists, closing duplicate tabs, copying a
-note as clean or rich text.
+Each would be a module, off by default. Ideas, not yet chosen: copying a note as
+clean or rich text, exporting hotkeys and snippet lists, keeping CSS snippets in the
+vault, and locking notes by folder or tag in Note view.

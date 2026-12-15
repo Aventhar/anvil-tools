@@ -44,6 +44,9 @@ export default class AnvilToolsPlugin extends Plugin {
 			this.editorExtensions.splice(0, this.editorExtensions.length, ...this.extensionsById.values());
 			this.app.workspace.updateOptions();
 		},
+		onSettingsChanged: (owner, callback) => {
+			owner.registerEvent(this.moduleEvents.on("changed", () => callback()));
+		},
 		settingsChanged: () => {
 			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 		},

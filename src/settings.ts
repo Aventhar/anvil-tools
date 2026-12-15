@@ -9,6 +9,8 @@ import { FontsData, defaultFontsData } from "./modules/fonts";
 import { SymbolRule, SymbolsSettings, cleanRule, defaultSymbolsSettings } from "./symbols/rules";
 import { DEFAULT_ANVIL_FOLDER } from "./modules/context";
 import { NoteViewSettings, defaultNoteViewSettings } from "./modules/note-default-view";
+import { HiddenPropertiesSettings, defaultHiddenPropertiesSettings } from "./modules/hidden-properties";
+import { TabTidySettings, defaultTabTidySettings } from "./modules/tab-tidy";
 
 /**
  * Raise it, and add a step to migrateData, whenever a saved setting changes meaning
@@ -30,6 +32,8 @@ export interface AnvilToolsData {
 	fonts: FontsData;
 	symbols: SymbolsSettings;
 	noteView: NoteViewSettings;
+	hiddenProperties: HiddenPropertiesSettings;
+	tabTidy: TabTidySettings;
 	dataVersion: number;
 }
 
@@ -46,6 +50,8 @@ export function defaultData(): AnvilToolsData {
 		fonts: defaultFontsData(),
 		symbols: defaultSymbolsSettings(),
 		noteView: defaultNoteViewSettings(),
+		hiddenProperties: defaultHiddenPropertiesSettings(),
+		tabTidy: defaultTabTidySettings(),
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -76,6 +82,9 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	for (const list of ["readingFolders", "readingTags", "editingFolders", "editingTags"] as const) {
 		if (!Array.isArray(data.noteView[list])) data.noteView[list] = [];
 	}
+	data.hiddenProperties = { ...fresh.hiddenProperties, ...saved?.hiddenProperties };
+	if (!Array.isArray(data.hiddenProperties.names)) data.hiddenProperties.names = [];
+	data.tabTidy = { ...fresh.tabTidy, ...saved?.tabTidy };
 	if (typeof data.folder !== "string" || !data.folder.trim()) data.folder = DEFAULT_ANVIL_FOLDER;
 	const from = saved?.dataVersion ?? DATA_VERSION;
 	// A file from a newer version keeps its number, so going back and forward again
