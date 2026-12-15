@@ -6,8 +6,8 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 0.1.** Two modules so far: Fold properties on open, and Spell-check
-> dictionary. More are planned; see [DESIGN.md](DESIGN.md).
+> **Status: 0.1.** Three modules so far: Fold properties on open, Spell-check
+> dictionary, and Obsidian trash. More are planned; see [DESIGN.md](DESIGN.md).
 
 Anvil-Tools is part of the Anvil suite, with
 [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts). The plugins look alike,
@@ -19,6 +19,7 @@ and where two of them could do the same job, one leaves it to the other.
 - [Modules](#modules)
   - [Fold properties on open](#fold-properties-on-open)
   - [Spell-check dictionary](#spell-check-dictionary)
+  - [Obsidian trash](#obsidian-trash)
 - [Settings](#settings)
 - [What it touches](#what-it-touches)
 - [Development](#development)
@@ -161,6 +162,37 @@ Desktop only: on phones and tablets, plugins can't reach the dictionary, so the
 module does nothing there. The note still syncs, and the next desktop to open the
 vault takes in any words added to it.
 
+### Obsidian trash
+
+When Settings → Files and links → **Deleted files** is *Move to Obsidian trash*,
+deleted files go to a hidden `.trash` folder in the vault, which Obsidian doesn't
+show. This module does.
+
+**Open trash** (a button in settings, and a command) lists everything there: name,
+where it came from, when it was deleted, and its size. For each item:
+
+- **Restore** puts it back in the folder it came from, making the folder again if
+  it's gone.
+- **Restore to…** puts it in a folder you pick.
+- **Delete for good**, after asking.
+
+**Empty trash**, at the bottom of the list (or **Empty now** in settings, or the
+command), deletes everything there for good, after asking. A restore never
+overwrites a file: if the name is taken, it becomes `Note 2.md`.
+
+Obsidian doesn't record where a trashed file came from, or when it was deleted, so
+the module notes each deletion while it's on. For items that were in the trash
+before, it shows "where it came from isn't known", restores them to the vault's root
+unless you pick a folder, and counts their age from when it first saw them.
+
+Settings:
+
+- **Empty automatically after.** Days an item stays in the trash before it's deleted
+  for good. 0, the default, never empties it.
+
+With deleted files going to the system trash instead, the module says so, and only
+shows what was put in `.trash` before.
+
 ---
 
 ## Settings
@@ -184,6 +216,11 @@ kept go to the trash. It adds words to and removes words from Obsidian's spell-c
 the note says. On macOS, Obsidian may also pass words added there to the system's
 own spelling list. It keeps the list of words last agreed on in Obsidian's local
 storage on that device.
+
+Obsidian trash reads the vault's `.trash` folder, moves items out of it when you
+restore them, and deletes items in it for good only when you empty it, delete one,
+or set it to empty automatically. Where each item came from, and when, is kept in
+Obsidian's local storage on that device.
 
 ## Development
 

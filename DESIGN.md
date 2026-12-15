@@ -131,6 +131,32 @@ overwrites a note already there. A setting's control can react to its change
 Commands a module offers can also be buttons in its settings (`ModuleCommand.button`),
 so Export now and Import now in settings are the same code as the commands.
 
+## Obsidian trash
+
+With "Deleted files" set to Obsidian's trash, `fileManager.trashFile` and Obsidian's
+own delete move items to `.trash`, flat: a file or folder lands at the top under its
+own name, a second one of the same name gets a number ("Note 2.md"), and a folder
+keeps its insides. Nothing records where an item came from or when it went, and the
+item keeps its own dates. `.trash` isn't in the vault's index, so it's read and
+changed through `vault.adapter`.
+
+So the module listens to the vault's `delete` event (announced for a folder's
+contents first, then the folder) while the setting is Obsidian's trash, waits for the
+burst to settle, lists `.trash`, and matches each new entry to a deleted path by its
+name, or the name before Obsidian numbered it; the shallowest path wins, so a folder
+beats a file inside it of the same name. Records (where from, when) are kept per
+device in local storage, keyed by the entry's path in `.trash`, and forgotten when
+the entry goes. An entry with no record gets one when first seen, its age counted
+from then: auto-empty can only ever be later than it should, never earlier.
+
+Restoring renames the entry out of `.trash` to its folder (made again if gone) or a
+chosen one, never onto a taken name. Deleting is `adapter.remove` or `rmdir`, as
+`.trash` is already the trash. All of it runs one operation at a time.
+
+The "Deleted files" setting is read with `vault.getConfig("trashOption")`, which
+isn't in Obsidian's published API; it is called guardedly, and where it can't be
+read, the module behaves as if the setting were Obsidian's trash.
+
 ## Planned
 
 Each would be a module, off by default.

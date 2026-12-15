@@ -12,3 +12,8 @@ export class PluginSettingTab {}
 export const normalizePath = (path: string): string => path;
 export const getAllTags = (): string[] | null => null;
 export const Platform = { isDesktopApp: false };
+export class Modal {}
+export class FuzzySuggestModal {}
+export class Setting {}
+export class TFolder {}
+export const setIcon = (): void => {};

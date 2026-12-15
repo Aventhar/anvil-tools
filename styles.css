@@ -52,3 +52,24 @@ body {
 	--anvil-transition: 120ms ease-in-out;
 }
 /* anvil-kit:tokens:end */
+
+/* Obsidian trash */
+
+.at-trash-modal .at-trash-list {
+	max-height: 50vh;
+	overflow-y: auto;
+	margin-bottom: var(--anvil-space-6);
+}
+
+.at-trash-modal .at-trash-icon {
+	display: inline-flex;
+	vertical-align: text-bottom;
+	margin-right: var(--anvil-space-3);
+	color: var(--anvil-muted);
+}
+
+.at-trash-modal .at-trash-aside,
+.at-trash-modal .at-trash-empty {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-small);
+}

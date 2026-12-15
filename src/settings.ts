@@ -4,6 +4,7 @@
 
 import { FoldSettings, defaultFoldSettings } from "./modules/fold-properties";
 import { DictionarySettings, defaultDictionarySettings } from "./modules/spellcheck-dictionary";
+import { TrashSettings, defaultTrashSettings } from "./modules/obsidian-trash";
 
 /**
  * Raise it, and add a step to migrateData, whenever a saved setting changes meaning
@@ -16,6 +17,7 @@ export interface AnvilToolsData {
 	modules: Record<string, boolean>;
 	foldProperties: FoldSettings;
 	dictionary: DictionarySettings;
+	trash: TrashSettings;
 	dataVersion: number;
 }
 
@@ -27,6 +29,7 @@ export function defaultData(): AnvilToolsData {
 		modules: {},
 		foldProperties: defaultFoldSettings(),
 		dictionary: defaultDictionarySettings(),
+		trash: defaultTrashSettings(),
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -44,6 +47,7 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	data.modules = { ...fresh.modules, ...saved?.modules };
 	data.foldProperties = { ...fresh.foldProperties, ...saved?.foldProperties };
 	data.dictionary = { ...fresh.dictionary, ...saved?.dictionary };
+	data.trash = { ...fresh.trash, ...saved?.trash };
 	const from = saved?.dataVersion ?? DATA_VERSION;
 	// A file from a newer version keeps its number, so going back and forward again
 	// does not run steps twice.

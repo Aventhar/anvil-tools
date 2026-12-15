@@ -8,7 +8,7 @@
  * about it.
  */
 
-import { App, Component, SettingDefinition } from "obsidian";
+import { App, Component, Notice, SettingDefinition } from "obsidian";
 import { TOOLS_MODULES } from "../kit";
 import { AnvilToolsData } from "../settings";
 import {
@@ -20,6 +20,7 @@ import {
 	parsePropertyRules,
 	parseTags,
 } from "./fold-properties";
+import { ConfirmModal, ObsidianTrashModule, TrashModal, dayCountFrom } from "./obsidian-trash";
 import {
 	DEFAULT_DICTIONARY_NOTE,
 	MAX_BACKUPS,
@@ -101,6 +102,35 @@ function ruleControl(field: "properties" | "skipProperties"): ModuleControl {
 			data.foldProperties[field] = parsePropertyRules(typeof value === "string" ? value : "");
 		},
 	};
+}
+
+/** A command that runs on the trash module, when that's what is running. */
+const onTrash = (
+	id: string,
+	name: string,
+	run: (module: ObsidianTrashModule) => unknown,
+	button?: ModuleCommand["button"]
+): ModuleCommand => ({
+	id,
+	name,
+	button,
+	run: (component) => {
+		if (component instanceof ObsidianTrashModule) void run(component);
+	},
+});
+
+/** Asks, then empties the trash and says how much went. */
+function emptyTrash(module: ObsidianTrashModule): void {
+	new ConfirmModal(
+		module.app,
+		"Empty the trash?",
+		"Everything in Obsidian's trash is deleted for good. It can't be restored afterwards.",
+		"Empty trash",
+		async () => {
+			const count = await module.empty();
+			new Notice(`Anvil-Tools: ${count} ${count === 1 ? "item" : "items"} deleted from the trash.`);
+		}
+	).open();
 }
 
 /** After the dictionary note's place changes: the module moves it there. */
@@ -348,6 +378,46 @@ export const MODULES: ToolModule[] = [
 				desc: "Adds the note's words to the dictionary. Removes nothing.",
 			}),
 			onDictionary("open", "Open the spell-check dictionary note", (m) => m.openNote()),
+		],
+	},
+	{
+		id: "obsidian-trash",
+		name: "Obsidian trash",
+		description:
+			"Shows what's in the vault's .trash folder, where deleted files go when Settings → Files " +
+			"and links → Deleted files is Move to Obsidian trash, and restores or deletes it, item by " +
+			"item or all at once. Files deleted while this is on can be restored to the folder they came from.",
+		create: (app, data) => new ObsidianTrashModule(app, () => data().trash),
+		settings: [
+			{
+				items: [
+					{
+						name: "Empty automatically after",
+						desc:
+							"Days an item stays in the trash before it is deleted for good. 0 never empties it. " +
+							"For items trashed before this module was on, days count from when it first saw them.",
+						control: { type: "number", key: "obsidian-trash.emptyAfterDays", min: 0, max: 3650 },
+					},
+				],
+			},
+		],
+		controls: {
+			"obsidian-trash.emptyAfterDays": {
+				get: (data) => data.trash.emptyAfterDays,
+				set: (data, value) => {
+					data.trash.emptyAfterDays = dayCountFrom(value);
+				},
+			},
+		},
+		commands: [
+			onTrash("open", "Open Obsidian's trash", (m) => new TrashModal(m).open(), {
+				name: "Open trash",
+				desc: "See what's in the trash, and restore or delete it.",
+			}),
+			onTrash("empty", "Empty Obsidian's trash", emptyTrash, {
+				name: "Empty now",
+				desc: "Deletes everything in the trash for good, after asking.",
+			}),
 		],
 	},
 ];
