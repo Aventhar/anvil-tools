@@ -20,6 +20,13 @@ import {
 	parsePropertyRules,
 	parseTags,
 } from "./fold-properties";
+import {
+	DEFAULT_DICTIONARY_NOTE,
+	MAX_BACKUPS,
+	SpellcheckDictionaryModule,
+	backupCountFrom,
+	notePathFrom,
+} from "./spellcheck-dictionary";
 
 /** One setting a module adds under its switch, read from and written to the data. */
 export interface ModuleControl {
@@ -45,7 +52,33 @@ export interface ToolModule {
 	/** Settings shown while the module is on. Keys are module-prefixed. */
 	settings: SettingSection[];
 	controls: Record<string, ModuleControl>;
+	/** Commands, offered in the palette while the module is on. Ids are module-prefixed. */
+	commands?: ModuleCommand[];
 }
+
+export interface ModuleCommand {
+	id: string;
+	name: string;
+	/** Given the module's running component. */
+	run(component: Component): void;
+	/** Also shown as a button in the module's settings, under this name and description. */
+	button?: { name: string; desc: string };
+}
+
+/** A command that runs on the dictionary module, when that's what is running. */
+const onDictionary = (
+	id: string,
+	name: string,
+	run: (module: SpellcheckDictionaryModule) => unknown,
+	button?: ModuleCommand["button"]
+): ModuleCommand => ({
+	id,
+	name,
+	button,
+	run: (component) => {
+		if (component instanceof SpellcheckDictionaryModule) void run(component);
+	},
+});
 
 /** A text setting holding a list, read and written through a parser. */
 function listControl(field: "folders" | "skipFolders" | "tags" | "skipTags", parse: (text: string) => string[]): ModuleControl {
@@ -216,5 +249,73 @@ export const MODULES: ToolModule[] = [
 			},
 			"fold-properties.view": choiceControl("view", VIEW_CHOICES),
 		},
+	},
+	{
+		id: "spellcheck-dictionary",
+		name: "Spell-check dictionary",
+		description:
+			"Keeps the words you add to Obsidian's spell-check dictionary in a note in this " +
+			"vault, so they go wherever the vault goes, Sync included, and can be edited there. " +
+			"Desktop only: phones and tablets don't let plugins reach the dictionary.",
+		create: (app, data) => new SpellcheckDictionaryModule(app, () => data().dictionary),
+		settings: [
+			{
+				items: [
+					{
+						name: "Dictionary note",
+						desc: "Where the words are kept, from the vault's root. Made when first needed.",
+						control: { type: "text", key: "spellcheck-dictionary.notePath", placeholder: DEFAULT_DICTIONARY_NOTE },
+					},
+					{
+						name: "Keep in step automatically",
+						desc:
+							"A word added in Obsidian is written to the note within half a minute, and a word " +
+							"added to or deleted from the note, here or on another device, is added to or " +
+							"removed from the dictionary. Off, use the commands instead.",
+						control: { type: "toggle", key: "spellcheck-dictionary.auto" },
+					},
+					{
+						name: "Backups to keep",
+						desc:
+							"Before the note changes, its old list is kept as a note named after it with -bak01 " +
+							"added, the one before as -bak02, and so on; the oldest past this number goes to the trash. " +
+							"0 keeps none.",
+						control: { type: "number", key: "spellcheck-dictionary.backups", min: 0, max: MAX_BACKUPS },
+					},
+				],
+			},
+		],
+		controls: {
+			"spellcheck-dictionary.notePath": {
+				get: (data) => data.dictionary.notePath,
+				set: (data, value) => {
+					data.dictionary.notePath = notePathFrom(typeof value === "string" ? value : "");
+				},
+			},
+			"spellcheck-dictionary.backups": {
+				get: (data) => data.dictionary.backups,
+				set: (data, value) => {
+					data.dictionary.backups = backupCountFrom(value);
+				},
+			},
+			"spellcheck-dictionary.auto": {
+				get: (data) => data.dictionary.auto,
+				set: (data, value) => {
+					data.dictionary.auto = value === true;
+				},
+			},
+		},
+		commands: [
+			onDictionary("sync", "Bring the spell-check dictionary and its note into step", (m) => m.sync(true)),
+			onDictionary("save", "Save the spell-check dictionary to its note", (m) => m.saveToNote(), {
+				name: "Export now",
+				desc: "Writes the dictionary's words to the note, replacing its list. Works with the automatic setting on or off.",
+			}),
+			onDictionary("add", "Add the words in the dictionary note to the spell-check dictionary", (m) => m.addFromNote(), {
+				name: "Import now",
+				desc: "Adds the note's words to the dictionary. Removes nothing.",
+			}),
+			onDictionary("open", "Open the spell-check dictionary note", (m) => m.openNote()),
+		],
 	},
 ];

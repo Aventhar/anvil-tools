@@ -6,8 +6,8 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 0.1.** One module so far, Fold properties on open. More are planned; see
-> [DESIGN.md](DESIGN.md).
+> **Status: 0.1.** Two modules so far: Fold properties on open, and Spell-check
+> dictionary. More are planned; see [DESIGN.md](DESIGN.md).
 
 Anvil-Tools is part of the Anvil suite, with
 [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts). The plugins look alike,
@@ -18,6 +18,7 @@ and where two of them could do the same job, one leaves it to the other.
 - [Installing](#installing)
 - [Modules](#modules)
   - [Fold properties on open](#fold-properties-on-open)
+  - [Spell-check dictionary](#spell-check-dictionary)
 - [Settings](#settings)
 - [What it touches](#what-it-touches)
 - [Development](#development)
@@ -112,6 +113,50 @@ with a layout open*; then anything that says never (skipped folders, tags and
 properties, new notes); then everything that says only (folders, tags, properties,
 number of properties, view).
 
+### Spell-check dictionary
+
+Obsidian's spell-check dictionary, the words you add with **Add to dictionary**,
+belongs to the app on one device, not to your vault. This module keeps those words
+in a note in the vault, so they go wherever the vault goes: to your other computers
+by Sync, or into a backup.
+
+- The note is `Anvil-Tools/Spell-check dictionary.md` unless you choose another. It
+  lists one word per line, as a list, and is made the first time it's needed.
+- A word you add in Obsidian is written to the note within half a minute (or as soon
+  as you come back to the window). A word added to the note, by you or by Sync from
+  another device, is added to the dictionary.
+- Removing works the same way: delete a word from the note and it leaves the
+  dictionary on every device. The module remembers which words the note and the
+  dictionary last agreed on, so a word removed on one side isn't brought back by the
+  other.
+- If the note loses more than 20 words at once, say if it was emptied by accident,
+  those words are kept and written back, with a notice. Delete words a few at a time.
+
+Settings:
+
+- **Dictionary note.** Where the words are kept, from the vault's root.
+- **Keep in step automatically.** On by default. Off, nothing happens until you
+  press a button below or run a command.
+- **Backups to keep.** 5 by default, up to 99. Before the note changes, its old text
+  is kept beside it as `Spell-check dictionary-bak01.md`, the version before that as
+  `-bak02`, and so on. The oldest one past this number goes to the trash, the way
+  Obsidian's *Deleted files* setting says. 0 keeps none.
+- **Export now.** Writes the dictionary's words to the note, replacing its list.
+- **Import now.** Adds the note's words to the dictionary. Removes nothing.
+
+Commands, while the module is on:
+
+- **Bring the spell-check dictionary and its note into step.** What the automatic
+  setting does, on demand, with a notice saying what changed.
+- **Save the spell-check dictionary to its note.** The same as **Export now**.
+- **Add the words in the dictionary note to the spell-check dictionary.** The same
+  as **Import now**.
+- **Open the spell-check dictionary note.**
+
+Desktop only: on phones and tablets, plugins can't reach the dictionary, so the
+module does nothing there. The note still syncs, and the next desktop to open the
+vault takes in any words added to it.
+
 ---
 
 ## Settings
@@ -122,13 +167,19 @@ nothing needs reloading.
 
 ## What it touches
 
-Anvil-Tools makes no network requests, has no telemetry and no remote code, and
-writes nothing to your notes. Its only file is its own settings, in
-`.obsidian/plugins/anvil-tools/data.json`.
+Anvil-Tools makes no network requests, and has no telemetry and no remote code. Its
+own settings are in `.obsidian/plugins/anvil-tools/data.json`.
 
 Fold properties on open changes only what's on screen: it clicks the properties
 header as you would, and Obsidian remembers that fold as it would yours. It reads
 your notes' properties, tags and text, and changes none of them.
+
+Spell-check dictionary writes its dictionary note and that note's backups
+(`-bak01` and on, beside it), and nothing else in the vault. Backups past the number
+kept go to the trash. It adds words to and removes words from Obsidian's spell-check dictionary, as
+the note says. On macOS, Obsidian may also pass words added there to the system's
+own spelling list. It keeps the list of words last agreed on in Obsidian's local
+storage on that device.
 
 ## Development
 

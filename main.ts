@@ -34,6 +34,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		}
 
 		this.addSettingTab(this.settingTab);
+		this.addModuleCommands();
 		this.syncModules();
 
 		// Last, so another Anvil plugin told of it finds everything ready.
@@ -64,6 +65,29 @@ export default class AnvilToolsPlugin extends Plugin {
 		await this.save();
 		this.syncModules();
 		this.moduleEvents.trigger("changed");
+	}
+
+	/** A module's running component, while it is on. */
+	runningModule(id: string): Component | undefined {
+		return this.running.get(id);
+	}
+
+	/** Each module's commands, offered only while it is on. */
+	private addModuleCommands(): void {
+		for (const module of MODULES) {
+			for (const command of module.commands ?? []) {
+				this.addCommand({
+					id: `${module.id}-${command.id}`,
+					name: command.name,
+					checkCallback: (checking) => {
+						const running = this.running.get(module.id);
+						if (!running) return false;
+						if (!checking) command.run(running);
+						return true;
+					},
+				});
+			}
+		}
 	}
 
 	/** Starts the modules switched on and stops the ones switched off. */
@@ -156,6 +180,19 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 						},
 						// A first section with no heading of its own sits under the switch.
 						...(first && !first.heading ? first.items.map((item) => ({ ...item, visible })) : []),
+						// Commands that are also buttons, run on the module while it is on.
+						...(module.commands ?? [])
+							.filter((command) => command.button)
+							.map((command) => ({
+								name: command.button?.name ?? command.name,
+								id: `${module.id}-${command.id}`,
+								desc: command.button?.desc,
+								visible,
+								action: () => {
+									const running = this.plugin.runningModule(module.id);
+									if (running) command.run(running);
+								},
+							})),
 					],
 				},
 			];

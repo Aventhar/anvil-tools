@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import {
+	DEFAULT_DICTIONARY_NOTE,
+	MAX_REMOVED_BY_NOTE,
+	backupCountFrom,
+	backupNumber,
+	backupPath,
+	formatNote,
+	mergeWords,
+	notePathFrom,
+	parseNoteWords,
+} from "../src/modules/spellcheck-dictionary";
+import { MODULES } from "../src/modules";
+import { defaultData, loadSettings } from "../src/settings";
+
+describe("keeping the dictionary and the note in step", () => {
+	it("adds every word both ways the first time, and removes nothing", () => {
+		const merge = mergeWords(["alpha", "beta"], ["beta", "gamma"], null);
+		expect(merge.words).toEqual(["alpha", "beta", "gamma"]);
+		expect(merge.addToApp).toEqual(["gamma"]);
+		expect(merge.removeFromApp).toEqual([]);
+		expect(merge.noteChanged).toBe(true);
+	});
+
+	it("changes nothing when both agree", () => {
+		const merge = mergeWords(["b", "a"], ["a", "b"], ["a", "b"]);
+		expect(merge).toEqual({ words: ["a", "b"], addToApp: [], removeFromApp: [], noteChanged: false, kept: [] });
+	});
+
+	it("writes a word added in Obsidian to the note", () => {
+		const merge = mergeWords(["a", "b", "new"], ["a", "b"], ["a", "b"]);
+		expect(merge.words).toEqual(["a", "b", "new"]);
+		expect(merge.noteChanged).toBe(true);
+		expect(merge.addToApp).toEqual([]);
+	});
+
+	it("adds a word added to the note to the dictionary", () => {
+		const merge = mergeWords(["a", "b"], ["a", "b", "new"], ["a", "b"]);
+		expect(merge.addToApp).toEqual(["new"]);
+		expect(merge.noteChanged).toBe(false);
+	});
+
+	it("removes a word deleted from the note from the dictionary", () => {
+		const merge = mergeWords(["a", "b"], ["a"], ["a", "b"]);
+		expect(merge.words).toEqual(["a"]);
+		expect(merge.removeFromApp).toEqual(["b"]);
+		expect(merge.noteChanged).toBe(false);
+	});
+
+	it("removes a word removed in Obsidian from the note, instead of bringing it back", () => {
+		const merge = mergeWords(["a"], ["a", "b"], ["a", "b"]);
+		expect(merge.words).toEqual(["a"]);
+		expect(merge.addToApp).toEqual([]);
+		expect(merge.noteChanged).toBe(true);
+	});
+
+	it("handles changes on both sides at once", () => {
+		const merge = mergeWords(["a", "c", "fromApp"], ["a", "b", "fromNote"], ["a", "b", "c"]);
+		expect(merge.words).toEqual(["a", "fromApp", "fromNote"]);
+		expect(merge.addToApp).toEqual(["fromNote"]);
+		expect(merge.removeFromApp).toEqual(["c"]);
+	});
+
+	it("keeps words when the note loses too many at once", () => {
+		const many = Array.from({ length: MAX_REMOVED_BY_NOTE + 1 }, (_, i) => `w${i}`);
+		const merge = mergeWords(many, [], many);
+		expect(merge.removeFromApp).toEqual([]);
+		expect(merge.kept).toHaveLength(many.length);
+		expect(merge.words).toHaveLength(many.length);
+		expect(merge.noteChanged).toBe(true);
+	});
+
+	it("still removes up to the limit at once", () => {
+		const many = Array.from({ length: MAX_REMOVED_BY_NOTE }, (_, i) => `w${i}`);
+		const merge = mergeWords(many, [], many);
+		expect(merge.removeFromApp).toHaveLength(MAX_REMOVED_BY_NOTE);
+		expect(merge.kept).toEqual([]);
+	});
+
+	it("keeps words that differ only in case apart", () => {
+		const merge = mergeWords(["Anvil"], ["anvil"], null);
+		expect(merge.words).toEqual(["Anvil", "anvil"]);
+	});
+});
+
+describe("the note", () => {
+	it("reads list items, one word each, and ignores everything else", () => {
+		const text = "Some words:\n\n- alpha\n* `beta`\n+ gamma  \n- two words\n-\n- alpha\nplain line\n  - nested";
+		expect(parseNoteWords(text)).toEqual(["alpha", "beta", "gamma", "nested"]);
+	});
+
+	it("is written sorted, ignoring case, and reads back the same", () => {
+		const text = formatNote(["zeta", "Alpha", "beta"]);
+		expect(text).toContain("- Alpha\n- beta\n- zeta\n");
+		expect(parseNoteWords(text)).toEqual(["Alpha", "beta", "zeta"]);
+		expect(parseNoteWords(formatNote([]))).toEqual([]);
+	});
+
+	it("lives at a path typed loosely", () => {
+		expect(notePathFrom(" Words/My dictionary ")).toBe("Words/My dictionary.md");
+		expect(notePathFrom("/Words.md")).toBe("Words.md");
+		expect(notePathFrom("")).toBe(DEFAULT_DICTIONARY_NOTE);
+	});
+});
+
+describe("backups", () => {
+	const note = "Words/Spell-check dictionary.md";
+
+	it("are named after the note, with a two-digit number", () => {
+		expect(backupPath(note, 1)).toBe("Words/Spell-check dictionary-bak01.md");
+		expect(backupPath(note, 12)).toBe("Words/Spell-check dictionary-bak12.md");
+	});
+
+	it("are recognised by that name only", () => {
+		expect(backupNumber(note, "Words/Spell-check dictionary-bak07.md")).toBe(7);
+		expect(backupNumber(note, "Words/Spell-check dictionary-bak7.md")).toBeNull();
+		expect(backupNumber(note, "Words/Spell-check dictionary-bak07 copy.md")).toBeNull();
+		expect(backupNumber(note, "Words/Spell-check dictionary.md")).toBeNull();
+		expect(backupNumber(note, "Words/Other-bak01.md")).toBeNull();
+		expect(backupNumber(note, "Elsewhere/Spell-check dictionary-bak01.md")).toBeNull();
+	});
+
+	it("are kept in a number from 0 to 99", () => {
+		expect(backupCountFrom("3")).toBe(3);
+		expect(backupCountFrom(-1)).toBe(0);
+		expect(backupCountFrom(250)).toBe(99);
+		expect(backupCountFrom("lots")).toBe(5);
+	});
+});
+
+describe("dictionary settings", () => {
+	const dictionary = MODULES.find((m) => m.id === "spellcheck-dictionary")!;
+
+	it("start with the default note, kept in step automatically", () => {
+		expect(defaultData().dictionary).toEqual({ notePath: DEFAULT_DICTIONARY_NOTE, auto: true, backups: 5 });
+		expect(loadSettings({ dictionary: { auto: false } } as never).dictionary).toEqual({
+			notePath: DEFAULT_DICTIONARY_NOTE,
+			auto: false,
+			backups: 5,
+		});
+	});
+
+	it("write what was typed", () => {
+		const data = defaultData();
+		dictionary.controls["spellcheck-dictionary.notePath"].set(data, "Words/dict");
+		dictionary.controls["spellcheck-dictionary.auto"].set(data, false);
+		dictionary.controls["spellcheck-dictionary.backups"].set(data, "12");
+		expect(data.dictionary).toEqual({ notePath: "Words/dict.md", auto: false, backups: 12 });
+	});
+
+	it("offer their commands under module-prefixed ids", () => {
+		expect(dictionary.commands?.map((c) => c.id)).toEqual(["sync", "save", "add", "open"]);
+	});
+});

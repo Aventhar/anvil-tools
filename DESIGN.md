@@ -87,15 +87,46 @@ drawn too, so both decide from the same settled view. This is a bridge: Anvil-La
 own folding setting is to be removed once Anvil-Tools is published, leaving the job
 to this module alone.
 
+## Spell-check dictionary
+
+Obsidian's dictionary lives in Electron's session (`Custom Dictionary.txt` in the
+app's folder), reached through `require("electron").remote` and the session's
+`listWordsInSpellCheckerDictionary`, `addWordToSpellCheckerDictionary` and
+`removeWordFromSpellCheckerDictionary`. Tested on macOS (Obsidian 1.15.1, Electron
+43): a word added through Obsidian's own menu is listed there, so the module can read
+and write the whole dictionary. Not reachable on mobile, where the module does
+nothing.
+
+Nothing announces a word added through the menu, so the dictionary is checked every
+30 seconds and whenever the window regains focus; the note is read a second after it
+changes.
+
+Keeping the two in step is a three-way merge (`mergeWords`) of the dictionary, the
+note, and the words they last agreed on, kept per device and per note path in
+Obsidian's local storage (the dictionary is per device, so its agreement is too). A
+word they agreed on stays only while both have it; any other word is new on one side
+and is added to the other. Without a record (first run, or a new note path) words
+are only added. A two-way union would be simpler, but then a word could never be
+removed: the side that still had it would bring it back.
+
+Removal can spread, so one guard: a note that loses more than 20 words at once is
+taken to have lost them by accident, an emptied note or an old copy from a sync
+conflict, and those words are kept and written back. Merges run one at a time.
+
+Before each change to the note, its old text is kept as `<note>-bak01.md`, the older
+backups moving down a number (oldest first, so each moves into a free name) and the
+one past the number kept going through `fileManager.trashFile`. Only files named
+exactly `<note>-bakNN.md`, beside the note, count as backups. The note itself is
+written with `vault.process`, and a note edited since it was read is left as it is;
+that edit brings another merge.
+
+Commands a module offers can also be buttons in its settings (`ModuleCommand.button`),
+so Export now and Import now in settings are the same code as the commands.
+
 ## Planned
 
 Each would be a module, off by default.
 
-- **Spell-check dictionary export and import.** Obsidian's dictionary belongs to the
-  app, not the vault. Electron can list and add its words
-  (`listWordsInSpellCheckerDictionary`, `addWordToSpellCheckerDictionary`), so the
-  list could be kept as a vault note that Sync carries between devices. Desktop only;
-  on macOS the words may go to the system's learned words, which needs testing first.
 - **Text to styled symbols.** CSS rules that show a short typed string as styled text
   or a symbol (font, colour, background), such as action icons in game notes. Showing
   without changing the note (an editor decoration plus a reading-view
