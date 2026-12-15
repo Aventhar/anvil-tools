@@ -83,9 +83,29 @@ change elsewhere. It answers `"fold"`, `"open"` or nothing:
 
 The same answer is what `propertiesOnOpen` gives Anvil-Layouts, which folds a layout
 note itself only when the answer is nothing. Anvil-Layouts asks once the panel is
-drawn too, so both decide from the same settled view. This is a bridge: Anvil-Layouts'
-own folding setting is to be removed once Anvil-Tools is published, leaving the job
-to this module alone.
+drawn too, so both decide from the same settled view. Anvil-Layouts 2.0 dropped its
+own folding setting, leaving the job to this module alone.
+
+## Note default view
+
+It listens as folding does (`file-open` and `active-leaf-change`, once per note per
+tab), and switches the view with `MarkdownView.setState`, keeping the rest of the
+state and adding no history entry. Unlike folding it needs no delay: the mode is
+part of the view's state, not something drawn. `"editing"` keeps the view's own
+Source or Live Preview choice; `"source"` and `"live"` set it.
+
+`decideView` is a plain function over `ViewFacts` (path, properties, tags, age), and
+reuses the folder, tag and property matching of Fold properties on open. Its order:
+a lock, the note's own `default-view`, new notes left alone, Editing rules, then
+Reading rules. Editing wins over Reading so a narrower Editing folder can sit inside
+a Reading one without ranking folders by depth.
+
+A lock is kept by `layout-change`, which fires when a view switches mode: a tab
+holding a locked note it showed in Reading view, and not unlocked, is put back. Only
+tabs the module itself put in Reading view are watched, so a note opening is never
+greeted by the lock's notice. Unlocking is per tab and lasts until that tab shows
+another note. Locking is a guard against slips, not a permission: Obsidian has no
+read-only mode, and other plugins, sync and other apps can still change the file.
 
 ## Spell-check dictionary
 
@@ -159,14 +179,6 @@ read, the module behaves as if the setting were Obsidian's trash.
 
 ## Planned
 
-Each would be a module, off by default.
-
-- **Text to styled symbols.** CSS rules that show a short typed string as styled text
-  or a symbol (font, colour, background), such as action icons in game notes. Showing
-  without changing the note (an editor decoration plus a reading-view
-  post-processor) is preferred; replacing as you type could be a per-rule option.
-  Fonts come from the user, through Anvil-Layouts' font import, never bundled.
-
-Other ideas, not yet chosen: view mode per note or folder from a property, read-only
-notes (`locked: true`), hiding chosen properties, exporting hotkeys and snippet lists,
-closing duplicate tabs, copying a note as clean or rich text.
+Each would be a module, off by default. Ideas, not yet chosen: hiding chosen
+properties, exporting hotkeys and snippet lists, closing duplicate tabs, copying a
+note as clean or rich text.

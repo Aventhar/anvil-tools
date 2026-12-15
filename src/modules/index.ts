@@ -38,6 +38,7 @@ import { FontExportModal } from "../fonts/export-modal";
 import { describeFace } from "../fonts/font-files";
 import { fontLabel } from "../kit";
 import { StyledSymbolsModule } from "./styled-symbols";
+import { NoteDefaultViewModule, NoteViewSettings } from "./note-default-view";
 import { renderSymbol } from "../symbols/display";
 import { iconName } from "../symbols/pickers";
 import { SymbolRuleModal } from "../symbols/rule-modal";
@@ -395,6 +396,49 @@ function symbolRows(component: Component): SettingDefinition[] {
 	}));
 }
 
+/** A command that runs on the note view module, when that's what is running. */
+const onNoteView = (id: string, name: string, run: (module: NoteDefaultViewModule) => unknown): ModuleCommand => ({
+	id,
+	name,
+	run: (component) => {
+		if (component instanceof NoteDefaultViewModule) void run(component);
+	},
+});
+
+/** A note view setting holding a list of folders or tags. */
+function viewListControl(
+	field: "readingFolders" | "readingTags" | "editingFolders" | "editingTags",
+	parse: (text: string) => string[]
+): ModuleControl {
+	return {
+		get: (data) => data.noteView[field].join(", "),
+		set: (data, value) => {
+			data.noteView[field] = parse(typeof value === "string" ? value : "");
+		},
+	};
+}
+
+/** A note view on/off setting. */
+function viewToggle(field: "overrideOn" | "leaveNewAlone" | "lockOn"): ModuleControl {
+	return {
+		get: (data) => data.noteView[field],
+		set: (data, value) => {
+			data.noteView[field] = value === true;
+		},
+	};
+}
+
+/** A note view property name, back to its default when cleared. */
+function viewPropertyName(field: "overrideProperty" | "lockProperty", fallback: NoteViewSettings[typeof field]): ModuleControl {
+	return {
+		get: (data) => data.noteView[field],
+		set: (data, value) => {
+			const name = typeof value === "string" ? value.trim() : "";
+			data.noteView[field] = name || fallback;
+		},
+	};
+}
+
 /** Every module, in alphabetical order by name: the order settings list them in. */
 export const MODULES: ToolModule[] = sortedByName([
 	{
@@ -619,6 +663,93 @@ export const MODULES: ToolModule[] = sortedByName([
 				desc: "Adds the note's words to the dictionary. Removes nothing.",
 			}),
 			onDictionary("open", "Open the spell-check dictionary note", (m) => m.openNote()),
+		],
+	},
+	{
+		id: "note-default-view",
+		name: "Note default view",
+		description:
+			"Opens each note in the view that suits it: Reading view for notes you read, editing for " +
+			"notes you write, chosen by folder, tag or the note's own property. A locked note opens in " +
+			"Reading view and stays there until you unlock it.",
+		create: (ctx) => new NoteDefaultViewModule(ctx.app, () => ctx.data().noteView),
+		settings: [
+			{
+				heading: "By folder and tag",
+				items: [
+					{
+						name: "Reading view in these folders",
+						desc: "Folder paths, separated by commas. Subfolders count too.",
+						control: { type: "text", key: "note-default-view.readingFolders", placeholder: "Reference, Archive" },
+					},
+					{
+						name: "Reading view with these tags",
+						desc: "Tags, separated by commas. Nested tags count too: recipe covers recipe/dessert.",
+						control: { type: "text", key: "note-default-view.readingTags", placeholder: "recipe, reference" },
+					},
+					{
+						name: "Editing in these folders",
+						desc: "These win over the Reading ones, so a Drafts folder inside a Reading folder still opens for editing.",
+						control: { type: "text", key: "note-default-view.editingFolders", placeholder: "Reference/Drafts" },
+					},
+					{
+						name: "Editing with these tags",
+						desc: "Notes with one of these tags, or one nested under it, open for editing.",
+						control: { type: "text", key: "note-default-view.editingTags", placeholder: "draft" },
+					},
+					{
+						name: "Leave new notes alone",
+						desc: "A note made in the last minute stays in the view it opened in, ready to write in.",
+						control: { type: "toggle", key: "note-default-view.leaveNewAlone" },
+					},
+				],
+			},
+			{
+				heading: "By the note itself",
+				items: [
+					{
+						name: "Let a note choose with a property",
+						desc:
+							"A note whose property below is reading, editing, source or live preview opens " +
+							"that way, whatever the folder and tag settings say.",
+						control: { type: "toggle", key: "note-default-view.overrideOn" },
+					},
+					{
+						name: "Property that chooses",
+						desc: "Its name.",
+						control: { type: "text", key: "note-default-view.overrideProperty", placeholder: "default-view" },
+					},
+					{
+						name: "Lock notes with a property",
+						desc:
+							"A note whose property below is true opens in Reading view, and switching it to " +
+							"editing switches it back. Run Unlock this note to edit it until you open another " +
+							"note in its tab. A guard against slips, not a protection: the file itself can still change.",
+						control: { type: "toggle", key: "note-default-view.lockOn" },
+					},
+					{
+						name: "Property that locks",
+						desc: "Its name. The value can also be yes.",
+						control: { type: "text", key: "note-default-view.lockProperty", placeholder: "locked" },
+					},
+				],
+			},
+		],
+		controls: {
+			"note-default-view.readingFolders": viewListControl("readingFolders", parseFolders),
+			"note-default-view.readingTags": viewListControl("readingTags", parseTags),
+			"note-default-view.editingFolders": viewListControl("editingFolders", parseFolders),
+			"note-default-view.editingTags": viewListControl("editingTags", parseTags),
+			"note-default-view.leaveNewAlone": viewToggle("leaveNewAlone"),
+			"note-default-view.overrideOn": viewToggle("overrideOn"),
+			"note-default-view.overrideProperty": viewPropertyName("overrideProperty", "default-view"),
+			"note-default-view.lockOn": viewToggle("lockOn"),
+			"note-default-view.lockProperty": viewPropertyName("lockProperty", "locked"),
+		},
+		commands: [
+			onNoteView("lock", "Lock this note", (m) => m.lockActive()),
+			onNoteView("unlock", "Unlock this note until it's closed", (m) => m.unlockActive()),
+			onNoteView("remove-lock", "Remove this note's lock", (m) => m.removeLockActive()),
 		],
 	},
 	{

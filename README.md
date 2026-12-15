@@ -20,8 +20,8 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 0.2.** Five modules so far: Fold properties on open, Fonts, Styled
-> symbols, Spell-check dictionary, and Obsidian trash. More are planned; see
+> **Status: 0.2.** Six modules so far: Fold properties on open, Fonts, Note default
+> view, Styled symbols, Spell-check dictionary, and Obsidian trash. More are planned; see
 > [DESIGN.md](DESIGN.md).
 
 Anvil-Tools is part of the Anvil suite, with
@@ -34,6 +34,7 @@ and where two of them could do the same job, one leaves it to the other.
 - [Modules](#modules)
   - [Fold properties on open](#fold-properties-on-open)
   - [Fonts](#fonts)
+  - [Note default view](#note-default-view)
   - [Spell-check dictionary](#spell-check-dictionary)
   - [Styled symbols](#styled-symbols)
   - [Obsidian trash](#obsidian-trash)
@@ -130,6 +131,35 @@ The rules apply in this order: the note's own `fold-properties`; then *Leave not
 with a layout open*; then anything that says never (skipped folders, tags and
 properties, new notes); then everything that says only (folders, tags, properties,
 number of properties, view).
+
+### Note default view
+
+Opens each note in the view that suits it. Reference notes, recipes or a finished
+archive can open in Reading view; drafts open ready to edit.
+
+- **By folder and tag.** Notes in the Reading folders, or with a Reading tag, open in
+  Reading view. Notes in the Editing folders, or with an Editing tag, open for
+  editing; these win, so a `Drafts` folder inside a Reading folder still opens for
+  editing. Subfolders and nested tags count too.
+- **By the note itself.** A note with `default-view: reading` (or `editing`, `source`,
+  `live preview`) opens that way, whatever the folders and tags say. The property's
+  name can be changed.
+- **New notes** made in the last minute are left in the view they opened in, ready to
+  write in, unless you turn that off.
+
+It acts as a note opens. Switch views yourself and the note stays where you put it
+until you open it again.
+
+**Locked notes.** A note with `locked: true` opens in Reading view, and switching it
+to editing switches it straight back. Three commands go with it:
+
+- **Lock this note** adds `locked: true` and shows the note in Reading view.
+- **Unlock this note until it's closed** lets you edit it until its tab shows another
+  note or closes.
+- **Remove this note's lock** takes the property off for good.
+
+A lock guards against slips, not changes: the file can still be changed by other
+plugins, sync or another app.
 
 ### Spell-check dictionary
 
@@ -285,6 +315,10 @@ own settings are in `.obsidian/plugins/anvil-tools/data.json`.
 Fold properties on open changes only what's on screen: it clicks the properties
 header as you would, and Obsidian remembers that fold as it would yours. It reads
 your notes' properties, tags and text, and changes none of them.
+
+Note default view switches the view a note is shown in, as the view's own button
+would. It reads your notes' properties and tags; only its lock commands change a
+note, adding or removing its lock property.
 
 Spell-check dictionary writes its dictionary note and that note's backups
 (`-bak01` and on, beside it), and nothing else in the vault. Backups past the number

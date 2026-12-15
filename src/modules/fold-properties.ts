@@ -132,7 +132,7 @@ export function formatPropertyRules(rules: PropertyRule[]): string {
 	return rules.map((rule) => (rule.value === undefined ? rule.name : `${rule.name}: ${rule.value}`)).join(", ");
 }
 
-const sameText = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameText = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** A property's value as text to compare, or each item's for a list. */
 function valueTexts(value: unknown): string[] {
@@ -143,7 +143,7 @@ function valueTexts(value: unknown): string[] {
 }
 
 /** The note's value for a property name, matched ignoring case; absent when it has none. */
-function propertyOf(properties: Record<string, unknown>, name: string): { value: unknown } | undefined {
+export function propertyOf(properties: Record<string, unknown>, name: string): { value: unknown } | undefined {
 	for (const key of Object.keys(properties)) if (sameText(key, name)) return { value: properties[key] };
 	return undefined;
 }
@@ -157,7 +157,7 @@ const matchesRule = (properties: Record<string, unknown>, rule: PropertyRule): b
 const matchesAny = (properties: Record<string, unknown>, rules: PropertyRule[]): boolean =>
 	rules.some((rule) => matchesRule(properties, rule));
 
-function unique(items: string[]): string[] {
+export function unique(items: string[]): string[] {
 	const out: string[] = [];
 	for (const item of items) if (item && !out.includes(item)) out.push(item);
 	return out;
@@ -173,11 +173,11 @@ export function readOverride(value: unknown): boolean | undefined {
 	return undefined;
 }
 
-const inFolders = (path: string, folders: string[]): boolean =>
+export const inFolders = (path: string, folders: string[]): boolean =>
 	folders.some((folder) => path.startsWith(`${folder}/`));
 
 /** A tag matches itself and every tag nested under it: "project" covers "project/active". */
-const hasTag = (noteTags: string[], wanted: string[]): boolean =>
+export const hasTag = (noteTags: string[], wanted: string[]): boolean =>
 	noteTags.some((tag) => wanted.some((want) => tag === want || tag.startsWith(`${want}/`)));
 
 /**
