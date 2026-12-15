@@ -200,7 +200,9 @@ note, and are moved there once on load), the older
 backups moving down a number (oldest first, so each moves into a free name) and the
 one past the number kept going through `fileManager.trashFile`. Only files named
 exactly `<note>-bakNN.md`, in Backups, count as backups. The note itself is
-written with `vault.process`, and a note edited since it was read is left as it is;
+written with the kit's `processNote`: through its editor when it's open, so typing
+not yet saved is kept, else with `vault.process`. A note edited since it was read is
+left as it is;
 that edit brings another merge.
 
 The note's place is two settings, a folder (Obsidian's folder picker) and a name,

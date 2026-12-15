@@ -14,6 +14,7 @@
 
 import { App, Component, Notice, Platform, TFile, normalizePath } from "obsidian";
 import { ANVIL_SUBFOLDERS } from "./context";
+import { processNote } from "../kit";
 
 export interface DictionarySettings {
 	/**
@@ -466,7 +467,8 @@ export class SpellcheckDictionaryModule extends Component {
 			await this.backUp(note, old);
 			// Locked read-modify-write: a note edited since it was read is left as it is now,
 			// and that edit brings another merge (or the next one) that takes it in.
-			await this.app.vault.process(note, (current) => (current === old ? text : current));
+			// Through the editor if the note is open, so typing in it not yet saved is kept.
+			await processNote(this.app, note, (current) => (current === old ? text : current));
 			return;
 		}
 		await this.ensureFolder(path);
