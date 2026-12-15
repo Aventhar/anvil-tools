@@ -183,11 +183,10 @@ window as it opens.
 - **Import a font package** brings such a zip into another vault. Fonts already there
   are skipped, and a different font under a name already in use is reported and left
   out, never written over. Any zip of font files works too.
-- **Bring in Anvil-Layouts' fonts** takes over the fonts imported in Anvil-Layouts.
-  While Anvil-Layouts is on, their files move into the `Fonts` folder and it follows
-  them; otherwise they are used where they are.
 
 Other Anvil plugins list these fonts, and hear when one is added or renamed.
+Anvil-Layouts 2.0 and later hands over the fonts it used to keep, and any carried by
+older layout exports, so they're installed here like any other.
 
 ### Styled symbols
 
@@ -279,9 +278,8 @@ the note says. On macOS, Obsidian may also pass words added there to the system'
 own spelling list. It keeps the list of words last agreed on in Obsidian's local
 storage on that device.
 
-Fonts writes font files into its `Fonts` folder and packages into `Exports`, and
-reads Anvil-Layouts' settings file only when you ask it to bring in that plugin's
-fonts. Fonts are registered with Obsidian's windows while the module is on, and
+Fonts writes font files into its `Fonts` folder and packages into `Exports`. Fonts
+are registered with Obsidian's windows while the module is on, and
 removed when it's off.
 
 Styled symbols changes only what's on screen, unless a rule replaces as you type:

@@ -9,8 +9,11 @@
  */
 
 import { App, Component, normalizePath } from "obsidian";
-import type { FontFamilySummary } from "../kit";
-import { FONT_EXTENSIONS, FontEntry, FontInfo, FontLibrary, isUsableFont, readFontInfo, sameBytes } from "../fonts/font-files";
+import type { FontFamilySummary, FontToInstall, InstalledFonts } from "../kit";
+import { Embedding, FONT_EXTENSIONS, FontEntry, FontInfo, FontLibrary, cleanFamily, isUsableFont, readFontInfo, sameBytes } from "../fonts/font-files";
+
+const EMBEDDINGS: Embedding[] = ["installable", "editable", "preview", "restricted", "unknown"];
+const isEmbedding = (value: unknown): value is Embedding => EMBEDDINGS.includes(value as Embedding);
 import { ZipEntry, readZip, writeZip } from "../fonts/zip";
 import { ANVIL_SUBFOLDERS, ToolContext, anvilSubfolder } from "./context";
 import { ensureFolder, freePath, writeUnique } from "../vault-files";
@@ -297,24 +300,15 @@ export class FontsModule extends Component {
 		for (const file of fonts) {
 			const data = file.data.slice().buffer;
 			const name = fileNameOf(file.path);
-			if (!(await isUsableFont(data))) {
-				result.unusable.push(name);
-				continue;
-			}
 			const listed = manifest?.fonts.find((f) => f.file === file.path);
 			const info: FontInfo = listed
 				? { family: listed.family, weight: listed.weight, style: listed.style === "italic" ? "italic" : "normal", embedding: listed.embedding ?? "unknown" }
 				: await readFontInfo(data, name);
-			const have = this.entries().find((f) => sameFace(f, info));
-			if (have) {
-				const existing = this.library.read(have.path);
-				if (existing && sameBytes(existing, data)) result.alreadyHad++;
-				else result.conflicts.push(`${info.family} (${name})`);
-				continue;
-			}
-			const path = await this.writeUnique(this.folder(), name, data);
-			this.entries().push({ ...info, path });
-			if (!result.added.includes(info.family)) result.added.push(info.family);
+			const outcome = await this.installFace(name, data, info);
+			if (outcome === "unusable") result.unusable.push(name);
+			else if (outcome === "same") result.alreadyHad++;
+			else if (outcome === "kept") result.conflicts.push(`${info.family} (${name})`);
+			else if (!result.added.includes(info.family)) result.added.push(info.family);
 		}
 		await this.ctx.save();
 		await this.afterChange();
@@ -322,41 +316,42 @@ export class FontsModule extends Component {
 	}
 
 	/**
-	 * Takes over the fonts Anvil-Layouts imported, from its own settings file. While
-	 * Anvil-Layouts is running, their files move into the Fonts folder, and it follows
-	 * them; otherwise they are used where they are, so it never loses one.
+	 * Installs fonts handed over by another Anvil plugin (AnvilToolsApi.installFonts).
+	 * The same rules as a package: never over a face already installed.
 	 */
-	async bringInLayoutsFonts(): Promise<{ added: number; moved: boolean; found: number }> {
-		const path = normalizePath(`${this.app.vault.configDir}/plugins/anvil-layouts/data.json`);
-		const adapter = this.app.vault.adapter;
-		if (!(await adapter.exists(path))) return { added: 0, moved: false, found: 0 };
-		let theirs: FontEntry[] = [];
-		try {
-			const data = JSON.parse(await adapter.read(path)) as { fonts?: unknown };
-			if (Array.isArray(data.fonts)) theirs = data.fonts as FontEntry[];
-		} catch {
-			return { added: 0, moved: false, found: 0 };
-		}
-		const plugins = (this.app as unknown as { plugins?: { enabledPlugins?: Set<string> } }).plugins;
-		const layoutsRunning = plugins?.enabledPlugins?.has("anvil-layouts") === true;
-		let added = 0;
-		for (const font of theirs) {
-			if (!font || typeof font.family !== "string" || typeof font.path !== "string") continue;
-			if (this.entries().some((f) => sameFace(f, font))) continue;
-			const file = this.app.vault.getFileByPath(font.path);
-			if (!file) continue;
-			let at = file.path;
-			if (layoutsRunning && !file.path.startsWith(`${this.folder()}/`)) {
-				await this.ensureFolder(this.folder());
-				at = this.freePath(normalizePath(`${this.folder()}/${file.name}`));
-				await this.app.fileManager.renameFile(file, at);
-			}
-			this.entries().push({ family: font.family, weight: font.weight, style: font.style, embedding: font.embedding ?? "unknown", path: at });
-			added++;
+	async installFonts(fonts: FontToInstall[]): Promise<InstalledFonts> {
+		const result: InstalledFonts = { added: [], kept: [], unusable: [] };
+		for (const font of fonts) {
+			const info: FontInfo = {
+				family: cleanFamily(font.family) || "Imported font",
+				weight: font.weight,
+				style: font.style === "italic" ? "italic" : "normal",
+				embedding: isEmbedding(font.embedding) ? font.embedding : "unknown",
+			};
+			const outcome = await this.installFace(fileNameOf(font.fileName) || `${info.family}.woff2`, font.data, info);
+			if (outcome === "added" && !result.added.includes(info.family)) result.added.push(info.family);
+			if (outcome === "kept" && !result.kept.includes(info.family)) result.kept.push(info.family);
+			if (outcome === "unusable") result.unusable.push(font.fileName);
 		}
 		await this.ctx.save();
 		await this.afterChange();
-		return { added, moved: layoutsRunning, found: theirs.length };
+		return result;
+	}
+
+	/**
+	 * One face, unless the library has it: "same" when it has this very file, "kept"
+	 * when it has a different file under that name, which is left as it is.
+	 */
+	private async installFace(fileName: string, data: ArrayBuffer, info: FontInfo): Promise<"added" | "same" | "kept" | "unusable"> {
+		if (!(await isUsableFont(data))) return "unusable";
+		const have = this.entries().find((f) => sameFace(f, info));
+		if (have) {
+			const existing = this.library.read(have.path);
+			return existing && sameBytes(existing, data) ? "same" : "kept";
+		}
+		const path = await this.writeUnique(this.folder(), fileName, data);
+		this.entries().push({ ...info, path });
+		return "added";
 	}
 
 	/** Writes a file into a folder, never over another. Returns its path. */

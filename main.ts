@@ -153,6 +153,10 @@ export default class AnvilToolsPlugin extends Plugin {
 				const fonts = this.running.get(TOOLS_MODULES.fonts);
 				return fonts instanceof FontsModule ? fonts.families() : [];
 			},
+			installFonts: async (fonts) => {
+				const module = this.running.get(TOOLS_MODULES.fonts);
+				return module instanceof FontsModule ? module.installFonts(fonts) : null;
+			},
 			onFontsChanged: (callback, owner) => {
 				owner.registerEvent(
 					this.fontEvents.on("changed", (renamed: Record<string, string>) => callback(renamed))

@@ -1,9 +1,11 @@
+// Generated from anvil-kit 0.5.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * Choosing a font from everywhere one can come from: Obsidian's font settings, the
  * Fonts tool, fonts loaded in Obsidian (its own, themes', snippets', other plugins'),
  * the computer's own on request, or any name typed. Each is shown in itself.
  *
- * Written to be shared: Anvil-Layouts' font pickers are to use it too.
+ * Shared by the Anvil plugins, so a font is chosen the same way everywhere. Its
+ * styles come with the kit's tokens: classes start with anvil-font-.
  */
 
 import { App, Notice, Platform, SuggestModal } from "obsidian";
@@ -53,7 +55,7 @@ let computerFonts: string[] | null = null;
 async function askForComputerFonts(win: Window): Promise<string[]> {
 	const query = (win as unknown as { queryLocalFonts?: () => Promise<LocalFont[]> }).queryLocalFonts;
 	if (!query) throw new Error("This device doesn't let Obsidian list its fonts.");
-	const fonts = await query.call(win);
+	const fonts: LocalFont[] = await query.call(win);
 	return [...new Set(fonts.map((f) => f.family))].sort((a, b) => a.localeCompare(b));
 }
 
@@ -65,14 +67,14 @@ function canAskForComputerFonts(win: Window): boolean {
 export class FontPickerModal extends SuggestModal<FontChoice> {
 	constructor(
 		app: App,
-		/** Families of the Fonts tool, labelled as such. */
+		/** Families of Anvil-Tools' Fonts tool, labelled as such. Empty without it. */
 		private anvilFamilies: () => string[],
 		private onPick: (value: string) => void,
 		private initialQuery = ""
 	) {
 		super(app);
 		this.setPlaceholder("Find a font, or type any font's name");
-		this.modalEl.addClass("at-font-picker");
+		this.modalEl.addClass("anvil-font-picker");
 	}
 
 	onOpen(): void {
@@ -120,10 +122,10 @@ export class FontPickerModal extends SuggestModal<FontChoice> {
 	}
 
 	renderSuggestion(choice: FontChoice, el: HTMLElement): void {
-		el.addClass("at-font-choice");
-		const name = el.createDiv({ cls: "at-font-choice-name", text: choice.label });
-		if (!choice.asksForComputerFonts) name.setCssProps({ "--at-choice-font": choice.value.startsWith("var(") ? choice.value : `"${choice.value.replace(/"/g, "")}"` });
-		if (choice.source) el.createDiv({ cls: "at-font-choice-source", text: choice.source });
+		el.addClass("anvil-font-choice");
+		const name = el.createDiv({ cls: "anvil-font-choice-name", text: choice.label });
+		if (!choice.asksForComputerFonts) name.setCssProps({ "--anvil-choice-font": choice.value.startsWith("var(") ? choice.value : `"${choice.value.replace(/"/g, "")}"` });
+		if (choice.source) el.createDiv({ cls: "anvil-font-choice-source", text: choice.source });
 	}
 
 	onChooseSuggestion(choice: FontChoice): void {
@@ -138,7 +140,7 @@ export class FontPickerModal extends SuggestModal<FontChoice> {
 				new FontPickerModal(this.app, this.anvilFamilies, this.onPick, query).open();
 			})
 			.catch((error: unknown) => {
-				new Notice(`Anvil-Tools: couldn't list this computer's fonts. ${error instanceof Error ? error.message : ""}`);
+				new Notice(`Couldn't list this computer's fonts. ${error instanceof Error ? error.message : ""}`);
 			});
 	}
 }

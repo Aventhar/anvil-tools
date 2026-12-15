@@ -3,7 +3,7 @@
  */
 
 import { App, Modal, Notice, Setting } from "obsidian";
-import { FontPickerModal, fontLabel } from "../fonts/font-picker";
+import { FontPickerModal, fontLabel } from "../kit";
 import { ResourceUrl, renderSymbol } from "./display";
 import { IconPickerModal, SvgPickerModal, iconName } from "./pickers";
 import { MAX_SIZE, MIN_SIZE, SymbolRule, SymbolSource, characterCode, isComplete, parseCharacter } from "./rules";

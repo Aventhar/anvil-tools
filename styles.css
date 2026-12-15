@@ -51,6 +51,17 @@ body {
 
 	--anvil-transition: 120ms ease-in-out;
 }
+
+/* The shared font picker (src/ui/font-picker.ts): each font named in itself, its source beneath. */
+.anvil-font-choice-name {
+	font-family: var(--anvil-choice-font, inherit);
+	font-size: 1.15em;
+}
+
+.anvil-font-choice-source {
+	font-size: var(--anvil-text-smaller);
+	color: var(--anvil-muted);
+}
 /* anvil-kit:tokens:end */
 
 /* Obsidian trash */
@@ -207,17 +218,7 @@ body {
 	margin-right: var(--anvil-space-5);
 }
 
-/* Pickers: each font named in itself, its source beneath; icons and pictures beside their names. */
-.at-font-choice-name {
-	font-family: var(--at-choice-font, inherit);
-	font-size: 1.15em;
-}
-
-.at-font-choice-source {
-	font-size: var(--font-ui-smaller);
-	color: var(--text-muted);
-}
-
+/* Pickers: icons and pictures beside their names. */
 .at-icon-choice {
 	display: flex;
 	align-items: center;

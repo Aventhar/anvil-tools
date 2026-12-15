@@ -36,7 +36,7 @@ import { FontsModule, familiesOf } from "./fonts";
 import { FontEditModal, chooseFiles, importFontFiles } from "../fonts/font-import";
 import { FontExportModal } from "../fonts/export-modal";
 import { describeFace } from "../fonts/font-files";
-import { fontLabel } from "../fonts/font-picker";
+import { fontLabel } from "../kit";
 import { StyledSymbolsModule } from "./styled-symbols";
 import { renderSymbol } from "../symbols/display";
 import { iconName } from "../symbols/pickers";
@@ -226,20 +226,6 @@ async function importPackage(fonts: FontsModule): Promise<void> {
 	} catch (error) {
 		new Notice(`Anvil-Tools: ${error instanceof Error ? error.message : String(error)}`);
 	}
-}
-
-async function bringInLayoutsFonts(fonts: FontsModule): Promise<void> {
-	const { added, moved, found } = await fonts.bringInLayoutsFonts();
-	if (found === 0) {
-		new Notice("Anvil-Tools: Anvil-Layouts has no imported fonts to bring in.");
-		return;
-	}
-	const where = moved ? ` Their files moved to ${fonts.folder()}.` : "";
-	new Notice(
-		added === 0
-			? "Anvil-Tools: every font Anvil-Layouts imported is here already."
-			: `Anvil-Tools: brought in ${added} ${added === 1 ? "font" : "fonts"} from Anvil-Layouts.${where}`
-	);
 }
 
 /** One row per family, drawn in its own font, with Edit and Delete. */
@@ -697,10 +683,6 @@ export const MODULES: ToolModule[] = sortedByName([
 			onFonts("export", "Export fonts…", (m) => new FontExportModal(m).open(), {
 				name: "Export fonts",
 				desc: "Packs the families you choose into a zip, for another vault or another person.",
-			}),
-			onFonts("bring-in-layouts", "Bring in Anvil-Layouts' fonts", bringInLayoutsFonts, {
-				name: "Bring in Anvil-Layouts' fonts",
-				desc: "Takes over the fonts imported in Anvil-Layouts, so they are kept here from now on.",
 			}),
 		],
 		rows: fontRows,
