@@ -147,7 +147,8 @@ an input handler, as typing the character would. SVGs are drawn as a CSS mask wh
 coloured, so they take the colour, and as an image otherwise. Icon libraries unpack
 into `Vectors` under the Anvil folder.
 
-The glyph picker (`src/symbols/pickers.ts`) is one modal with four tabs. A cell is
+The glyph picker (anvil-kit's `src/ui/glyph-picker.ts`, shared with the other Anvil
+plugins) is one modal with four tabs. A cell is
 a key, a detail line and a draw function; the grid draws 240 at a time as it
 scrolls, so sets of thousands open at once. A font's characters come from its own
 tables (`src/fonts/glyph-list.ts`): the best Unicode `cmap` subtable (format 12,
@@ -162,8 +163,8 @@ Import fonts tool's fonts change. A collection (.ttc) is read from its first fon
 
 Emoji are a source of their own, not a character: no font (the device's colour emoji
 font is asked for by name), and only size and background apply. Their list is
-generated from Unicode's `emoji-test.txt` by `scripts/emoji-data.mjs` into
-`src/symbols/emoji-data.ts`: fully-qualified emoji only, without skin-tone variants
+generated from Unicode's `emoji-test.txt` by anvil-kit's `scripts/emoji-data.mjs` into
+its `src/emoji-data.ts`: fully-qualified emoji only, without skin-tone variants
 or the Component group, one string per group (about 44 KB). The 299 that take a
 skin tone are marked: `+` where the tone goes after the first code point (replacing a
 variation selector there), or Unicode's five forms where it doesn't (people holding

@@ -3,17 +3,24 @@
  */
 
 import { App, Modal, Notice, Setting } from "obsidian";
-import { FontPickerModal, fontLabel } from "../kit";
+import {
+	FontPickerModal,
+	GlyphPick,
+	GlyphPickerHost,
+	GlyphPickerModal,
+	PickerTab,
+	emojiName,
+	fontFamilyCss,
+	fontLabel,
+	iconName,
+} from "../kit";
 import { ResourceUrl, renderSymbol } from "./display";
-import { GlyphPick, GlyphPickerHost, GlyphPickerModal, PickerTab, iconName } from "./pickers";
-import { emojiName } from "./emoji";
 import {
 	MAX_SIZE,
 	MIN_SIZE,
 	SymbolRule,
 	SymbolSource,
 	characterCode,
-	fontFamilyCss,
 	isComplete,
 	parseCharacter,
 	showsCharacter,

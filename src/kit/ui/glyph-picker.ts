@@ -1,7 +1,12 @@
+// Generated from anvil-kit 1.2.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * The glyph picker: a grid to choose what a glyph shows, like a word processor's
  * Insert Symbol. Four tabs: the characters of a font, emoji, Obsidian's icons, and the SVG
  * files under a folder, by default the Vectors folder, one set per subfolder.
+ *
+ * Shared by the Anvil plugins, so a glyph is chosen the same way everywhere. Its
+ * styles come with the kit's tokens: classes start with anvil-glyph-. A font's
+ * characters come from the host, which asks Anvil-Tools (it owns fonts).
  */
 
 import {
@@ -18,11 +23,9 @@ import {
 	getIconIds,
 	setIcon,
 } from "obsidian";
-import { FontPickerModal, fontLabel } from "../kit";
-import { FontGlyph, GLYPH_RANGES, GlyphRange, codeLabel, glyphRange, searchGlyphs } from "../fonts/glyph-list";
-import { Emoji, SKIN_TONES, emojiGroups, emojiList, searchEmoji, skinToneOf, withSkinTone } from "./emoji";
-import { GlyphListResult } from "./font-source";
-import { fontFamilyCss } from "./rules";
+import { FontPickerModal, fontLabel } from "./font-picker";
+import { FontGlyph, GLYPH_RANGES, GlyphListResult, GlyphRange, codeLabel, fontFamilyCss, glyphRange, searchGlyphs } from "../glyphs";
+import { Emoji, SKIN_TONES, emojiGroups, emojiList, searchEmoji, skinToneOf, withSkinTone } from "../emoji";
 
 /** "lucide-sword" → "sword": the name without the set's prefix. */
 export function iconName(id: string): string {
@@ -51,7 +54,11 @@ export interface GlyphPickerHost {
 	anvilFamilies(): string[];
 	/** Where SVG files are kept: the Vectors folder under the Anvil folder. */
 	vectorsFolder(): string;
-	/** Every character a font has, or why it can't be listed. */
+	/**
+	 * Every character a font has, or why it can't be listed. Anvil-Tools reads fonts;
+	 * another plugin asks it through AnvilToolsApi.glyphsOf, and says why not when it
+	 * can't.
+	 */
 	glyphsOf(font: string, doc: Document): Promise<GlyphListResult>;
 }
 
@@ -118,7 +125,9 @@ interface PickerMemory {
 	skinTone: number;
 }
 
-const MEMORY_KEY = "anvil-tools:glyph-picker";
+const MEMORY_KEY = "anvil-kit:glyph-picker";
+/** Where Anvil-Tools kept it before the picker moved to the kit. */
+const OLD_MEMORY_KEY = "anvil-tools:glyph-picker";
 const CHUNK = 240;
 const MIN_CELL = 32;
 const MAX_CELL = 96;
@@ -157,14 +166,14 @@ export class GlyphPickerModal extends Modal {
 
 	onOpen(): void {
 		this.titleEl.setText("Choose a glyph");
-		this.modalEl.addClass("at-glyph-picker");
+		this.modalEl.addClass("anvil-glyph-picker");
 		const { contentEl } = this;
-		this.tabsEl = contentEl.createDiv({ cls: "at-glyph-tabs" });
-		this.toolbarEl = contentEl.createDiv({ cls: "at-glyph-toolbar" });
-		this.statusEl = contentEl.createDiv({ cls: "at-glyph-status" });
-		this.gridEl = contentEl.createDiv({ cls: "at-glyph-grid" });
-		this.gridEl.setCssProps({ "--at-glyph-cell": `${this.memory.size}px` });
-		this.detailEl = contentEl.createDiv({ cls: "at-glyph-detail" });
+		this.tabsEl = contentEl.createDiv({ cls: "anvil-glyph-tabs" });
+		this.toolbarEl = contentEl.createDiv({ cls: "anvil-glyph-toolbar" });
+		this.statusEl = contentEl.createDiv({ cls: "anvil-glyph-status" });
+		this.gridEl = contentEl.createDiv({ cls: "anvil-glyph-grid" });
+		this.gridEl.setCssProps({ "--anvil-glyph-cell": `${this.memory.size}px` });
+		this.detailEl = contentEl.createDiv({ cls: "anvil-glyph-detail" });
 
 		this.gridEl.addEventListener("scroll", () => {
 			const grid = this.gridEl;
@@ -174,7 +183,7 @@ export class GlyphPickerModal extends Modal {
 			const target = event.target as Node | null;
 			// Checked by kind, not class: the picker may be in a popout window.
 			if (target?.nodeType !== Node.ELEMENT_NODE) return;
-			const cell = (target as Element).closest<HTMLElement>(".at-glyph-cell");
+			const cell = (target as Element).closest<HTMLElement>(".anvil-glyph-cell");
 			const index = cell ? Number(cell.dataset.index) : NaN;
 			if (Number.isFinite(index)) this.detailEl.setText(this.cells[index]?.detail ?? "");
 		};
@@ -191,7 +200,7 @@ export class GlyphPickerModal extends Modal {
 	}
 
 	private loadMemory(): PickerMemory {
-		const saved = this.app.loadLocalStorage(MEMORY_KEY) as Partial<PickerMemory> | null;
+		const saved = (this.app.loadLocalStorage(MEMORY_KEY) ?? this.app.loadLocalStorage(OLD_MEMORY_KEY)) as Partial<PickerMemory> | null;
 		const size = Number(saved?.size);
 		const range = saved?.range;
 		return {
@@ -212,7 +221,7 @@ export class GlyphPickerModal extends Modal {
 	private drawTabs(): void {
 		this.tabsEl.empty();
 		for (const [tab, label] of Object.entries(TABS) as Array<[PickerTab, string]>) {
-			const button = this.tabsEl.createEl("button", { cls: "at-glyph-tab", text: label });
+			const button = this.tabsEl.createEl("button", { cls: "anvil-glyph-tab", text: label });
 			button.toggleClass("is-active", tab === this.tab);
 			button.setAttribute("aria-pressed", String(tab === this.tab));
 			button.addEventListener("click", () => {
@@ -238,7 +247,7 @@ export class GlyphPickerModal extends Modal {
 	}
 
 	private searchBox(placeholder: string): void {
-		const search = new SearchComponent(this.toolbarEl.createDiv({ cls: "at-glyph-search" }));
+		const search = new SearchComponent(this.toolbarEl.createDiv({ cls: "anvil-glyph-search" }));
 		search.setPlaceholder(placeholder).setValue(this.query);
 		search.onChange(
 			debounce(
@@ -254,21 +263,21 @@ export class GlyphPickerModal extends Modal {
 	}
 
 	private sizeSlider(): void {
-		const wrap = this.toolbarEl.createDiv({ cls: "at-glyph-size", attr: { "aria-label": "Size" } });
-		setIcon(wrap.createSpan({ cls: "at-glyph-size-icon" }), "zoom-in");
+		const wrap = this.toolbarEl.createDiv({ cls: "anvil-glyph-size", attr: { "aria-label": "Size" } });
+		setIcon(wrap.createSpan({ cls: "anvil-glyph-size-icon" }), "zoom-in");
 		new SliderComponent(wrap)
 			.setLimits(MIN_CELL, MAX_CELL, 8)
 			.setValue(this.memory.size)
 			.onChange((size) => {
-				this.gridEl.setCssProps({ "--at-glyph-cell": `${size}px` });
+				this.gridEl.setCssProps({ "--anvil-glyph-cell": `${size}px` });
 				this.remember({ size });
 			});
 	}
 
 	private characterToolbar(): void {
-		const row = this.toolbarEl.createDiv({ cls: "at-glyph-source" });
-		row.createSpan({ cls: "at-glyph-source-label", text: "Font" });
-		row.createSpan({ cls: "at-glyph-source-value", text: this.font ? fontLabel(this.font) : "The note's own font" });
+		const row = this.toolbarEl.createDiv({ cls: "anvil-glyph-source" });
+		row.createSpan({ cls: "anvil-glyph-source-label", text: "Font" });
+		row.createSpan({ cls: "anvil-glyph-source-value", text: this.font ? fontLabel(this.font) : "The note's own font" });
 		new ButtonComponent(row).setButtonText("Change…").onClick(() =>
 			new FontPickerModal(this.app, () => this.host.anvilFamilies(), (value) => {
 				this.font = value;
@@ -277,7 +286,7 @@ export class GlyphPickerModal extends Modal {
 			}).open()
 		);
 
-		const range = new DropdownComponent(this.toolbarEl.createDiv({ cls: "at-glyph-filter" }));
+		const range = new DropdownComponent(this.toolbarEl.createDiv({ cls: "anvil-glyph-filter" }));
 		range.addOption("", "All characters");
 		for (const [key, label] of Object.entries(GLYPH_RANGES)) range.addOption(key, label);
 		range.setValue(this.memory.range).onChange((value) => {
@@ -288,7 +297,7 @@ export class GlyphPickerModal extends Modal {
 	}
 
 	private emojiToolbar(): void {
-		const group = new DropdownComponent(this.toolbarEl.createDiv({ cls: "at-glyph-filter" }));
+		const group = new DropdownComponent(this.toolbarEl.createDiv({ cls: "anvil-glyph-filter" }));
 		group.addOption("", "All emoji");
 		for (const name of emojiGroups()) group.addOption(name, name);
 		group.setValue(this.memory.emojiGroup).onChange((value) => {
@@ -304,11 +313,11 @@ export class GlyphPickerModal extends Modal {
 	 * named in its tooltip, which opens a menu of swatches and their names.
 	 */
 	private skinToneButton(): void {
-		const button = this.toolbarEl.createEl("button", { cls: "at-glyph-tone" });
+		const button = this.toolbarEl.createEl("button", { cls: "anvil-glyph-tone" });
 		const draw = (): void => {
 			const tone = SKIN_TONES[this.memory.skinTone];
 			button.empty();
-			button.createSpan({ cls: "at-glyph-swatch" }).setCssProps({ "--at-swatch": tone.swatch });
+			button.createSpan({ cls: "anvil-glyph-swatch" }).setCssProps({ "--anvil-swatch": tone.swatch });
 			button.setAttribute("aria-label", `Skin tone: ${tone.name.toLowerCase()}`);
 		};
 		draw();
@@ -317,8 +326,8 @@ export class GlyphPickerModal extends Modal {
 			SKIN_TONES.forEach((tone, index) => {
 				menu.addItem((item) => {
 					const title = createFragment();
-					title.createSpan({ cls: "at-glyph-swatch", attr: { "aria-hidden": "true" } }).setCssProps({ "--at-swatch": tone.swatch });
-					title.createSpan({ cls: "at-glyph-swatch-name", text: tone.name });
+					title.createSpan({ cls: "anvil-glyph-swatch", attr: { "aria-hidden": "true" } }).setCssProps({ "--anvil-swatch": tone.swatch });
+					title.createSpan({ cls: "anvil-glyph-swatch-name", text: tone.name });
 					item.setTitle(title)
 						.setChecked(index === this.memory.skinTone)
 						.onClick(() => {
@@ -340,9 +349,9 @@ export class GlyphPickerModal extends Modal {
 
 	private svgToolbar(): void {
 		const folder = this.svgFolder();
-		const row = this.toolbarEl.createDiv({ cls: "at-glyph-source" });
-		row.createSpan({ cls: "at-glyph-source-label", text: "Folder" });
-		row.createSpan({ cls: "at-glyph-source-value", text: folder === "/" ? "The whole vault" : folder });
+		const row = this.toolbarEl.createDiv({ cls: "anvil-glyph-source" });
+		row.createSpan({ cls: "anvil-glyph-source-label", text: "Folder" });
+		row.createSpan({ cls: "anvil-glyph-source-value", text: folder === "/" ? "The whole vault" : folder });
 		new ButtonComponent(row).setButtonText("Change…").onClick(() =>
 			new FolderPickerModal(this.app, (chosen) => {
 				this.remember({ folder: chosen, set: "" });
@@ -354,7 +363,7 @@ export class GlyphPickerModal extends Modal {
 		const files = svgFilesUnder(this.allPaths(), folder);
 		const sets = svgSets(files, folder);
 		if (sets.length > 0) {
-			const dropdown = new DropdownComponent(this.toolbarEl.createDiv({ cls: "at-glyph-filter" }));
+			const dropdown = new DropdownComponent(this.toolbarEl.createDiv({ cls: "anvil-glyph-filter" }));
 			dropdown.addOption("", "All sets");
 			for (const set of sets) dropdown.addOption(set, set);
 			if (files.some((p) => inSet(p, folder, "/"))) dropdown.addOption("/", "Not in a set");
@@ -439,8 +448,8 @@ export class GlyphPickerModal extends Modal {
 			detail: glyph.name ? `${codeLabel(glyph.code)} · ${glyph.name}` : codeLabel(glyph.code),
 			name: glyph.name,
 			draw: (el) => {
-				el.addClass("at-glyph-char");
-				if (family) el.setCssProps({ "--at-glyph-font": family });
+				el.addClass("anvil-glyph-char");
+				if (family) el.setCssProps({ "--anvil-glyph-font": family });
 				el.setText(char);
 			},
 			pick: () => ({ source: "character", show: char, font: this.font }),
@@ -456,7 +465,7 @@ export class GlyphPickerModal extends Modal {
 			detail: name,
 			name,
 			draw: (el) => {
-				el.addClass("at-glyph-emoji");
+				el.addClass("anvil-glyph-emoji");
 				el.setText(char);
 			},
 			pick: () => ({ source: "emoji", show: char, font: this.font }),
@@ -503,7 +512,7 @@ export class GlyphPickerModal extends Modal {
 		const end = Math.min(this.cells.length, this.drawn + count);
 		for (let i = this.drawn; i < end; i++) {
 			const cell = this.cells[i];
-			const el = this.gridEl.createEl("button", { cls: "at-glyph-cell", attr: { "aria-label": cell.detail } });
+			const el = this.gridEl.createEl("button", { cls: "anvil-glyph-cell", attr: { "aria-label": cell.detail } });
 			el.dataset.index = String(i);
 			if (this.current.source === this.tab && cell.key === this.current.show) el.addClass("is-selected");
 			cell.draw(el);

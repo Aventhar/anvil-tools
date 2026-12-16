@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-	codeLabel,
-	glyphListFrom,
-	glyphRange,
-	parseCmap,
-	parseLigatureNames,
-	parsePostNames,
-	readGlyphList,
-	searchGlyphs,
-	usefulName,
-} from "../src/fonts/glyph-list";
+import { glyphListFrom, parseCmap, parseLigatureNames, parsePostNames, readGlyphList, usefulName } from "../src/fonts/glyph-list";
+import { codeLabel, counted, glyphRange, inSet, matchesWords, searchGlyphs, svgFilesUnder, svgSets } from "../src/kit";
 import { download, familiesIn, regularFace } from "../src/symbols/font-source";
-import { counted, inSet, matchesWords, svgFilesUnder, svgSets } from "../src/symbols/pickers";
 import { Table, ttc, ttf, woff, woff2 } from "./support/fonts";
 
 // -------------------------------------------------------------- table builders --

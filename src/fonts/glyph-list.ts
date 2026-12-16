@@ -7,32 +7,8 @@
  * Reading only: nothing here touches the DOM, so all of it can be tested directly.
  */
 
+import { FontGlyph, GlyphRange, glyphRange } from "../kit";
 import { readTables } from "./font-files";
-
-export interface FontGlyph {
-	/** The Unicode code point. */
-	code: number;
-	/** What the font calls it, or "" if nothing useful. */
-	name: string;
-}
-
-/** Where a character sits, for the picker's ranges. */
-export type GlyphRange = "private" | "symbols" | "letters";
-
-export const GLYPH_RANGES: Record<GlyphRange, string> = {
-	private: "Private use",
-	symbols: "Symbols",
-	letters: "Letters and more",
-};
-
-/** Private use is where icon fonts put their pictures, so it's listed first. */
-export function glyphRange(code: number): GlyphRange {
-	if ((code >= 0xe000 && code <= 0xf8ff) || code >= 0xf0000) return "private";
-	// From superscripts and currency on: General Punctuation (dashes, quotes) before
-	// it goes with the letters it's typed among.
-	if ((code >= 0x2070 && code <= 0x2bff) || (code >= 0x1f000 && code <= 0x1fbff)) return "symbols";
-	return "letters";
-}
 
 const RANGE_ORDER: Record<GlyphRange, number> = { private: 0, symbols: 1, letters: 2 };
 
@@ -304,22 +280,4 @@ function safely(read: () => Map<number, string>): Map<number, string> {
 	} catch {
 		return new Map();
 	}
-}
-
-/** "U+E902": a code as people write it. */
-export function codeLabel(code: number): string {
-	return `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;
-}
-
-/**
- * The glyphs a search finds: by name, or by code ("e902", "U+E902", "0xE902"). One
- * character typed or pasted finds just that character.
- */
-export function searchGlyphs(glyphs: FontGlyph[], query: string): FontGlyph[] {
-	const typed = query.trim();
-	if (!typed) return glyphs;
-	if ([...typed].length === 1) return glyphs.filter((g) => g.code === typed.codePointAt(0));
-	const q = typed.toLowerCase();
-	const hex = /^(?:u\+|0x|\\u)?([0-9a-f]{2,6})$/.exec(q)?.[1];
-	return glyphs.filter((g) => g.name.toLowerCase().includes(q) || (hex !== undefined && g.code.toString(16).includes(hex)));
 }

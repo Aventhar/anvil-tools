@@ -107,7 +107,8 @@ END OF TERMS AND CONDITIONS
 
 ## Unicode emoji data
 
-The emoji and their names in Inline glyphs' picker (`src/symbols/emoji-data.ts`) come
+The emoji and their names in Inline glyphs' picker (`src/kit/emoji-data.ts`, from
+anvil-kit) come
 from Unicode's `emoji-test.txt`, version 15.1,
 <https://unicode.org/Public/emoji/15.1/emoji-test.txt>, under the Unicode License V3:
 

@@ -3,6 +3,8 @@
  * or the editor, so all of it can be tested directly.
  */
 
+import { fontFamilyCss } from "../kit";
+
 /** What a match shows: its own text restyled, a character, an emoji, an icon, or an SVG picture. */
 export type SymbolSource = "text" | "character" | "emoji" | "icon" | "svg";
 
@@ -191,13 +193,6 @@ export function characterCode(char: string): string {
 	return [...char].map((c) => `U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`).join(" ");
 }
 
-/** The CSS font-family for a rule's font, falling back to the note's text font. */
-export function fontFamilyCss(font: string): string {
-	const name = font.trim();
-	if (!name) return "";
-	if (/^var\(--[a-z0-9-]+\)$/i.test(name)) return name;
-	return `"${name.replace(/["\\]/g, "")}", var(--font-text)`;
-}
 
 /** The CSS custom properties that style a rule's symbol. */
 export function symbolCssProps(rule: SymbolRule): Record<string, string> {

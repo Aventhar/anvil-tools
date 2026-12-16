@@ -7,9 +7,9 @@
 
 import { App, Platform, requestUrl } from "obsidian";
 import { FontEntry } from "../fonts/font-files";
-import { FontGlyph, readGlyphList } from "../fonts/glyph-list";
+import { FontGlyph, GlyphListResult } from "../kit";
+import { readGlyphList } from "../fonts/glyph-list";
 
-export type GlyphListResult = { glyphs: FontGlyph[]; family: string } | { problem: string };
 
 /** Names CSS uses for a kind of font rather than a font. */
 const GENERIC = new Set([

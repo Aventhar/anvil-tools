@@ -9,7 +9,7 @@ import {
 	Setting,
 	SettingDefinitionItem,
 } from "obsidian";
-import { forgetGlyphLists } from "./src/symbols/font-source";
+import { forgetGlyphLists, glyphsOfFont } from "./src/symbols/font-source";
 import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publishApi } from "./src/kit";
 import { GENERAL_CONTROLS, MODULES, ModuleControl, ToolModule, followsAnvilFolder } from "./src/modules";
 import { ToolContext, anvilFolder } from "./src/modules/context";
@@ -186,6 +186,7 @@ export default class AnvilToolsPlugin extends Plugin {
 			onModulesChanged: (callback, owner) => {
 				owner.registerEvent(this.moduleEvents.on("changed", () => callback()));
 			},
+			glyphsOf: (font, doc) => glyphsOfFont(this.app, font, this.data.fonts.entries, doc),
 		};
 	}
 

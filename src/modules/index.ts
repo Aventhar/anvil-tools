@@ -44,8 +44,7 @@ import { VaultBackupModule } from "./vault-backup";
 import { BackupSchedule, MAX_KEPT, VaultBackupSettings, keepCountFrom, parseSkipFolders } from "../backup/rules";
 import { HiddenPropertiesModule, HiddenPropertiesSettings, parsePropertyNames } from "./hidden-properties";
 import { renderSymbol } from "../symbols/display";
-import { emojiName } from "../symbols/emoji";
-import { iconName } from "../symbols/pickers";
+import { emojiName, iconName } from "../kit";
 import { SymbolRuleModal } from "../symbols/rule-modal";
 import { SymbolRule, characterCode, newRule } from "../symbols/rules";
 

@@ -5,14 +5,13 @@ import {
 	cleanRule,
 	displayKey,
 	findMatches,
-	fontFamilyCss,
 	isOneCharacter,
 	newRule,
 	parseCharacter,
 	replacementFor,
 	symbolCssProps,
 } from "../src/symbols/rules";
-import { SKIN_TONES, emojiGroups, emojiList, emojiName, searchEmoji, skinToneOf, withSkinTone } from "../src/symbols/emoji";
+import { SKIN_TONES, emojiGroups, emojiList, emojiName, fontFamilyCss, searchEmoji, skinToneOf, withSkinTone } from "../src/kit";
 import { libraryFiles, libraryName } from "../src/symbols/icon-library";
 import { defaultData, loadSettings } from "../src/settings";
 
