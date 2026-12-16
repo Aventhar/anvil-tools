@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { glyphListFrom, parseCmap, parseLigatureNames, parsePostNames, readGlyphList, usefulName } from "../src/fonts/glyph-list";
-import { codeLabel, counted, glyphRange, inSet, matchesWords, searchGlyphs, svgFilesUnder, svgSets } from "../src/kit";
+import { codeLabel, counted, foldersLabel, glyphRange, inPictureSet, inSet, matchesWords, pictureFilesUnder, pictureSets, picturesUnder, searchGlyphs, svgFilesUnder, svgSets } from "../src/kit";
 import { download, familiesIn, regularFace } from "../src/symbols/font-source";
 import { Table, ttc, ttf, woff, woff2 } from "./support/fonts";
 
@@ -367,5 +367,47 @@ describe("SVG sets", () => {
 		expect(counted(117, 117, "character", "in Icons")).toBe("117 characters in Icons");
 		expect(counted(1, 117, "character", "")).toBe("1 of 117 characters");
 		expect(counted(1, 1, "icon", "")).toBe("1 icon");
+	});
+});
+
+describe("pictures in the picker", () => {
+	const paths = [
+		"Anvil/Vectors/game-icons/sword.svg",
+		"Anvil/Vectors/game-icons/LICENSE.txt",
+		"Anvil/Vectors/loose.svg",
+		"Anvil/Raster/game-icons/axe.png",
+		"Anvil/Raster/pixel/coin.GIF",
+		"Anvil/Raster/photo.jpg",
+		"Anvil/Raster/clip.webm",
+		"Anvil/Raster-old/x.png",
+		"Elsewhere/y.webp",
+	];
+	const folders = ["Anvil/Vectors", "Anvil/Raster"];
+
+	it("lists vector and raster pictures under a folder", () => {
+		expect(pictureFilesUnder(paths, "Anvil/Raster")).toEqual(["Anvil/Raster/game-icons/axe.png", "Anvil/Raster/photo.jpg", "Anvil/Raster/pixel/coin.GIF"]);
+		expect(pictureFilesUnder(paths, "/")).toHaveLength(7);
+	});
+
+	it("merges several folders, sorted by name, each file once", () => {
+		const found = picturesUnder(paths, folders);
+		expect(found.map((p) => p.name)).toEqual(["game-icons/axe.png", "game-icons/sword.svg", "loose.svg", "photo.jpg", "pixel/coin.GIF"]);
+		expect(found[0]).toEqual({ path: "Anvil/Raster/game-icons/axe.png", folder: "Anvil/Raster", name: "game-icons/axe.png" });
+		expect(picturesUnder(paths, ["Anvil", "Anvil/Raster"]).filter((p) => p.path === "Anvil/Raster/photo.jpg")).toHaveLength(1);
+	});
+
+	it("finds sets across folders", () => {
+		const found = picturesUnder(paths, folders);
+		expect(pictureSets(found)).toEqual(["game-icons", "pixel"]);
+		expect(found.filter((p) => inPictureSet(p, "game-icons")).map((p) => p.name)).toEqual(["game-icons/axe.png", "game-icons/sword.svg"]);
+		expect(found.filter((p) => inPictureSet(p, "/")).map((p) => p.name)).toEqual(["loose.svg", "photo.jpg"]);
+		expect(found.filter((p) => inPictureSet(p, ""))).toHaveLength(5);
+	});
+
+	it("names the folders shown", () => {
+		expect(foldersLabel(folders)).toBe("Anvil/Vectors and Anvil/Raster");
+		expect(foldersLabel(["/"])).toBe("The whole vault");
+		expect(foldersLabel(["/"], "the vault")).toBe("the vault");
+		expect(foldersLabel(["A", "B", "C"])).toBe("A, B and C");
 	});
 });

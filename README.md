@@ -36,7 +36,7 @@ folded away by Fold properties.*
 </tr>
 <tr>
 <td>The glyph picker: every character in a font, named from the font itself.
-Icons and SVG files have tabs of their own.</td>
+Icons and pictures have tabs of their own.</td>
 <td>Your glyphs in settings, each with a preview.</td>
 <td>Imported fonts, each shown in itself, ready for themes, snippets and
 Anvil-Layouts.</td>
@@ -220,8 +220,8 @@ with:
 
 - **Text to match,** exactly as typed, capitals included.
 - **What it shows:** a character (any font's, typed, pasted or given by its code,
-  such as `U+E001`), an emoji, an icon from the set Obsidian comes with, an SVG
-  picture from the vault, or the text itself, restyled. An emoji is drawn in your
+  such as `U+E001`), an emoji, an icon from the set Obsidian comes with, a
+  picture from the vault (SVG, PNG, JPEG, GIF, WebP, AVIF or BMP), or the text itself, restyled. An emoji is drawn in your
   device's own emoji, in its own colours; only its size and background can change.
 - **Its style:** font, colour, background, bold, italic and size. The font picker
   offers Obsidian's own font settings (so a glyph can follow your text font), the
@@ -245,9 +245,11 @@ first, then **Pick…** beside the character. The picker opens a grid with four 
   groups sets the skin tone: every emoji that can take one is shown, and picked, in
   it, and the picker remembers it.
 - **Icon:** Obsidian's icons, including any that other plugins add.
-- **SVG picture:** the SVG files in a folder: `Vectors` under the Anvil folder, or any
-  folder you choose. Each subfolder, such as an imported icon library, is a set you
-  can browse on its own, or search across all of them.
+- **Picture:** the pictures in `Vectors` (SVG files) and `Raster` (PNG, JPEG, GIF,
+  WebP, AVIF and BMP files) under the Anvil folder, or in any folder you choose. Each
+  subfolder, such as an imported icon library, is a set you can browse on its own, or
+  search across all of them. Animated GIF, WebP and AVIF pictures move. JPEG XL and
+  video files, such as WebM, aren't offered: Obsidian can't show them as pictures.
 
 Click a square to use it. A slider sets the squares' size, and the picker remembers
 its size, folder and filters on this device.
@@ -264,10 +266,15 @@ The note keeps the text you typed, so it still reads well without Anvil-Tools, i
 search, and in other apps. A character or emoji glyph can instead **replace as you
 type**: the match is written into the note as the character or emoji itself.
 
-**Import an icon library** takes a zip of SVG files, such as an icon set downloaded
-from its site, and unpacks it into a folder of its own in `Vectors` under the Anvil
-folder, with its licence and readme beside it. Its pictures can then be chosen like
-any SVG. Check an icon set's licence before sharing a vault that uses it: some ask
+A glyph's colour paints its picture as a shape: the parts that aren't see-through
+take the colour. That suits SVG icons and PNG icons with a transparent background; a
+JPEG or BMP has no see-through parts, so leave its colour unset to show it as it is.
+
+**Import an icon library** takes a zip of pictures, such as an icon set downloaded
+from its site, and unpacks it into a folder of its own under the Anvil folder, with
+its licence and readme beside it: in `Vectors` for SVG files, in `Raster` for PNG and
+other raster pictures. A set that has both keeps only its SVG files, since they're
+usually the same icons. Its pictures can then be chosen on the Picture tab. Check an icon set's licence before sharing a vault that uses it: some ask
 to be credited.
 
 ### Note view
@@ -461,7 +468,7 @@ What they share:
   vault. Every other Anvil plugin lists them in its font picker, each shown in itself,
   and follows along when one is renamed.
 - **The same pickers.** Choosing a font, or a glyph (a font character, an emoji, an
-  icon or an SVG picture), opens the same window in every plugin. The glyph picker
+  icon or a picture), opens the same window in every plugin. The glyph picker
   remembers its size, folder and skin tone across them.
 - **One owner per job.** Where two plugins could do the same thing, one does it and
   the other steps aside, so it never happens twice. Folding a note's properties as it
@@ -494,7 +501,7 @@ module off stops it at once; nothing needs reloading.
 
 - **Anvil folder** (`Anvil` unless set): where the files the tools make are kept,
   each kind in its own folder inside it: `Backups`, `Dictionary`, `Exports`, `Fonts`,
-  `Vectors`.
+  `Raster`, `Vectors`.
   Changing it moves what's in those folders; files you placed elsewhere stay where
   they are.
 
@@ -521,7 +528,7 @@ removed when it's off.
 
 Inline glyphs changes only what's on screen, unless a rule replaces as you type:
 then it writes the rule's character into the note in place of what was typed, as
-typing it yourself would. Importing an icon library writes its files into `Vectors`.
+typing it yourself would. Importing an icon library writes its files into `Vectors` or `Raster`.
 
 Note view switches the view a note is shown in, as the view's own button
 would. It reads your notes' properties and tags; only its lock commands change a

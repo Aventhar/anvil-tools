@@ -13,6 +13,8 @@ import {
 	fontFamilyCss,
 	fontLabel,
 	iconName,
+	isPicture,
+	mayBeTransparent,
 } from "../kit";
 import { ResourceUrl, renderSymbol } from "./display";
 import {
@@ -37,7 +39,7 @@ const SOURCE_CHOICES: Record<SymbolSource, string> = {
 	character: "A character",
 	emoji: "An emoji",
 	icon: "An icon",
-	svg: "An SVG picture",
+	svg: "A picture",
 	text: "The text itself, restyled",
 };
 
@@ -182,8 +184,12 @@ export class SymbolRuleModal extends Modal {
 		}
 		if (rule.source === "svg") {
 			new Setting(contentEl)
-				.setName("SVG picture")
-				.setDesc(rule.show || `An .svg file in the vault. Keep them in ${this.host.vectorsFolder()}.`)
+				.setName("Picture")
+				.setDesc(
+					rule.show ||
+						`An SVG, PNG, JPEG, GIF, WebP, AVIF or BMP file in the vault. Keep SVG files in ` +
+							`${this.host.vectorsFolder()}, and the others in ${this.host.rasterFolder()}.`
+				)
 				.addButton((btn) =>
 					btn.setButtonText(rule.show ? "Change…" : "Choose…").onClick(() => this.openPicker("svg"))
 				);
@@ -193,7 +199,11 @@ export class SymbolRuleModal extends Modal {
 		if (rule.source !== "emoji") {
 			this.colourSetting(
 				"Colour",
-				rule.source === "svg" ? "Paints the picture in one colour. Unset, it keeps its own." : "Unset, it's the text's colour.",
+				rule.source !== "svg"
+					? "Unset, it's the text's colour."
+					: rule.show && isPicture(rule.show) && !mayBeTransparent(rule.show)
+						? "Paints the picture's shape in one colour. A JPEG or BMP has no see-through parts, so it would be a solid square: leave this unset to keep its own colours."
+						: "Paints the picture's shape in one colour: the parts that aren't see-through. Unset, it keeps its own colours.",
 				"color"
 			);
 		}

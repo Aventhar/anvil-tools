@@ -1,6 +1,6 @@
 /**
  * Inline glyphs: short text typed in a note, such as [2], shown as a symbol: a
- * character in a chosen font, an icon, an SVG picture, or the same text restyled.
+ * character in a chosen font, an icon, a picture (SVG or raster), or the same text restyled.
  * Only shown, unless a rule says to replace as you type, so the note itself keeps
  * plain text that reads well anywhere, and switching the module off undoes it all.
  */
@@ -9,11 +9,10 @@ import { Component, MarkdownPostProcessor, MarkdownPreviewRenderer, MarkdownView
 import { readZip } from "../fonts/zip";
 import { libraryFiles, libraryName } from "../symbols/icon-library";
 import { ensureFolder, writeUnique } from "../vault-files";
-import { ANVIL_SUBFOLDERS } from "./context";
-import { ToolContext, anvilSubfolder } from "./context";
+import { ANVIL_SUBFOLDERS, ToolContext, anvilSubfolder } from "./context";
 import { familiesOf } from "./fonts";
 import { ResourceUrl } from "../symbols/display";
-import { GlyphListResult } from "../kit";
+import { AnvilSubfolder, GlyphListResult, isRaster, isVector } from "../kit";
 import { glyphsOfFont } from "../symbols/font-source";
 import { symbolsExtension } from "../symbols/live-preview";
 import { symbolsPostProcessor } from "../symbols/reading";
@@ -25,6 +24,7 @@ const EXTENSION_ID = "styled-symbols";
 export class StyledSymbolsModule extends Component implements RuleModalHost {
 	readonly app;
 	private readonly processor: MarkdownPostProcessor;
+	/** The Anvil folder the picture folders are moving from, while its name is typed. */
 	private movingFrom: string | null = null;
 	private moveTimer: number | undefined;
 
@@ -55,10 +55,14 @@ export class StyledSymbolsModule extends Component implements RuleModalHost {
 		return anvilSubfolder(this.ctx.data(), "vectors");
 	}
 
+	rasterFolder(): string {
+		return anvilSubfolder(this.ctx.data(), "raster");
+	}
+
 	onload(): void {
 		MarkdownPreviewRenderer.registerPostProcessor(this.processor);
 		this.redraw();
-		// An SVG picture renamed: the rules showing it follow.
+		// A picture renamed: the rules showing it follow.
 		this.registerEvent(
 			this.app.vault.on("rename", (file, oldPath) => {
 				let changed = false;
@@ -100,20 +104,27 @@ export class StyledSymbolsModule extends Component implements RuleModalHost {
 	}
 
 	/**
-	 * The Anvil folder moved from `fromRoot`: its Vectors folder follows, after the
-	 * typing stops, unless one is already in the new place. Rules follow their pictures.
+	 * The Anvil folder moved from `fromRoot`: its Vectors and Raster folders follow,
+	 * after the typing stops, unless one is already in the new place. Rules follow
+	 * their pictures.
 	 */
 	anvilFolderMoved(fromRoot: string): void {
-		this.movingFrom ??= normalizePath(`${fromRoot}/${ANVIL_SUBFOLDERS.vectors}`);
+		this.movingFrom ??= fromRoot;
 		window.clearTimeout(this.moveTimer);
 		this.moveTimer = window.setTimeout(() => {
 			const from = this.movingFrom;
 			this.movingFrom = null;
-			if (from) void this.moveVectors(from, this.vectorsFolder());
+			if (from === null) return;
+			const kinds: AnvilSubfolder[] = ["vectors", "raster"];
+			void (async () => {
+				for (const kind of kinds) {
+					await this.moveFolder(normalizePath(`${from}/${ANVIL_SUBFOLDERS[kind]}`), anvilSubfolder(this.ctx.data(), kind));
+				}
+			})();
 		}, 1500);
 	}
 
-	private async moveVectors(from: string, to: string): Promise<void> {
+	private async moveFolder(from: string, to: string): Promise<void> {
 		const folder = this.app.vault.getFolderByPath(from);
 		if (!folder || from === to || this.app.vault.getAbstractFileByPath(to)) return;
 		const parent = to.slice(0, to.lastIndexOf("/"));
@@ -122,19 +133,21 @@ export class StyledSymbolsModule extends Component implements RuleModalHost {
 	}
 
 	/**
-	 * Unpacks an icon library into a folder of its own under Vectors. Files already
-	 * there are kept: the same file is skipped, a different one is saved beside it.
+	 * Unpacks an icon library into a folder of its own under Vectors, or Raster for
+	 * one of raster pictures. Files already there are kept: the same file is skipped,
+	 * a different one is saved beside it.
 	 */
 	async importIconLibrary(zipName: string, bytes: ArrayBuffer): Promise<{ folder: string; pictures: number; skipped: number }> {
-		const files = libraryFiles(await readZip(bytes));
-		const folder = normalizePath(`${this.vectorsFolder()}/${libraryName(zipName)}`);
+		const { kind, files } = libraryFiles(await readZip(bytes));
+		const isPicture = kind === "vectors" ? isVector : isRaster;
+		const folder = normalizePath(`${anvilSubfolder(this.ctx.data(), kind)}/${libraryName(zipName)}`);
 		let pictures = 0;
 		let skipped = 0;
 		for (const file of files) {
 			const slash = file.path.lastIndexOf("/");
 			const into = slash < 0 ? folder : normalizePath(`${folder}/${file.path.slice(0, slash)}`);
 			const { written } = await writeUnique(this.app, into, file.path.slice(slash + 1), file.data.slice().buffer);
-			if (!file.path.toLowerCase().endsWith(".svg")) continue;
+			if (!isPicture(file.path)) continue;
 			if (written) pictures++;
 			else skipped++;
 		}

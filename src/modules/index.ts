@@ -323,7 +323,7 @@ function addSymbol(module: StyledSymbolsModule): void {
 	new SymbolRuleModal(module, newRule(`rule-${Date.now().toString(36)}`), true).open();
 }
 
-/** Picks a zip of SVG files and unpacks it under Vectors. */
+/** Picks a zip of pictures and unpacks it under Vectors, or Raster for raster pictures. */
 async function importIconLibrary(module: StyledSymbolsModule): Promise<void> {
 	const [file] = await chooseFiles(activeDocument, ".zip", false);
 	if (!file) return;
@@ -333,7 +333,7 @@ async function importIconLibrary(module: StyledSymbolsModule): Promise<void> {
 		const already = skipped ? ` ${skipped} were there already.` : "";
 		new Notice(
 			pictures + skipped === 0
-				? `Anvil-Tools: ${file.name} has no SVG files in it.`
+				? `Anvil-Tools: ${file.name} has no pictures in it: SVG, PNG, JPEG, GIF, WebP, AVIF or BMP files.`
 				: `Anvil-Tools: ${pictures} ${pictures === 1 ? "picture" : "pictures"} saved to ${folder}.${already}`
 		);
 	} catch (error) {
@@ -1009,7 +1009,7 @@ export const MODULES: ToolModule[] = sortedByName([
 		name: "Inline glyphs",
 		description:
 			"Shows short text you type, such as [2] or :react:, as a glyph: a character in a font " +
-			"you choose, an emoji, an icon, an SVG picture, or the text itself restyled. Notes keep the text " +
+			"you choose, an emoji, an icon, a picture (SVG, PNG and more), or the text itself restyled. Notes keep the text " +
 			"as typed unless a glyph is set to replace it as you type.",
 		create: (ctx) => new StyledSymbolsModule(ctx),
 		settings: [],
@@ -1029,9 +1029,10 @@ export const MODULES: ToolModule[] = sortedByName([
 				button: {
 					name: "Import an icon library",
 					desc:
-						"A zip of SVG files, such as an icon set downloaded from its site. It's unpacked into a " +
-						"folder of its own in Vectors under the Anvil folder, its licence beside it, and its " +
-						"pictures can then be chosen as SVG pictures.",
+						"A zip of pictures, such as an icon set downloaded from its site. It's unpacked into a " +
+						"folder of its own under the Anvil folder, its licence beside it: in Vectors for SVG files, " +
+						"in Raster for PNG, JPEG, GIF, WebP, AVIF or BMP files. Its pictures can then be chosen " +
+						"on the glyph picker's Picture tab.",
 				},
 				run: (component) => {
 					if (component instanceof StyledSymbolsModule) void importIconLibrary(component);

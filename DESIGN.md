@@ -131,8 +131,8 @@ whose embedding permission forbids passing it on starts unticked on export.
 
 ## Inline glyphs
 
-A glyph is a rule: the exact text to match, what it shows (a character, an icon, an
-SVG, or the text restyled), and its style. `findMatches` finds the longest matches
+A glyph is a rule: the exact text to match, what it shows (a character, an icon, a
+picture, or the text restyled), and its style. `findMatches` finds the longest matches
 first, without overlaps, and is shared by both views:
 
 - **Live Preview:** a CodeMirror view plugin replaces each match with a widget, except
@@ -143,9 +143,11 @@ first, without overlaps, and is shared by both views:
   maths and properties.
 
 The note keeps the typed text, unless a character rule replaces as you type, through
-an input handler, as typing the character would. SVGs are drawn as a CSS mask when
-coloured, so they take the colour, and as an image otherwise. Icon libraries unpack
-into `Vectors` under the Anvil folder.
+an input handler, as typing the character would. Pictures, SVG or raster
+(the kit's `PICTURE_EXTENSIONS`), are drawn as a CSS mask when coloured, so their
+opaque parts take the colour, and as a background image otherwise. The source is still
+called `svg` in saved rules, so older rules keep working. Icon libraries unpack into
+`Vectors` under the Anvil folder, or `Raster` when they have no SVG files.
 
 The glyph picker (anvil-kit's `src/ui/glyph-picker.ts`, shared with the other Anvil
 plugins) is one modal with four tabs. A cell is

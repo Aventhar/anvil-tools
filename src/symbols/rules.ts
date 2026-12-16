@@ -5,7 +5,11 @@
 
 import { fontFamilyCss } from "../kit";
 
-/** What a match shows: its own text restyled, a character, an emoji, an icon, or an SVG picture. */
+/**
+ * What a match shows: its own text restyled, a character, an emoji, an icon, or a
+ * picture. "svg" is any picture file, vector or raster: it kept its first name so
+ * saved rules go on working.
+ */
 export type SymbolSource = "text" | "character" | "emoji" | "icon" | "svg";
 
 export const SYMBOL_SOURCES: SymbolSource[] = ["text", "character", "emoji", "icon", "svg"];
@@ -20,7 +24,7 @@ export interface SymbolRule {
 	/** The text typed in the note, such as [2] or :reaction:. */
 	match: string;
 	source: SymbolSource;
-	/** The character, the emoji, the icon's id, or the SVG file's path. Unused for text. */
+	/** The character, the emoji, the icon's id, or the picture file's path. Unused for text. */
 	show: string;
 	/**
 	 * A font family by name, or one of Obsidian's font settings as var(--font-text).

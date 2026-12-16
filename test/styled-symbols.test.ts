@@ -131,16 +131,27 @@ describe("icon libraries", () => {
 			file("__MACOSX/set-1.0/icons/._a.svg"),
 			file("set-1.0/.DS_Store"),
 		]);
-		expect(files.map((f) => f.path)).toEqual(["LICENSE.txt", "icons/a.svg", "icons/b.svg"]);
+		expect(files.kind).toBe("vectors");
+		expect(files.files.map((f) => f.path)).toEqual(["LICENSE.txt", "icons/a.svg", "icons/b.svg"]);
+	});
+
+	it("go under Raster when they have raster pictures and no SVG", () => {
+		const files = libraryFiles([file("pixel/README.md"), file("pixel/32/coin.PNG"), file("pixel/32/gem.webp"), file("pixel/clip.webm")]);
+		expect(files.kind).toBe("raster");
+		expect(files.files.map((f) => f.path)).toEqual(["README.md", "32/coin.PNG", "32/gem.webp"]);
+	});
+
+	it("have nothing to unpack without pictures", () => {
+		expect(libraryFiles([file("LICENSE"), file("notes.txt")]).files).toEqual([]);
 	});
 
 	it("keep subfolders that sort the pictures", () => {
-		const files = libraryFiles([file("lorc/axe.svg"), file("delapouite/bow.svg")]);
+		const { files } = libraryFiles([file("lorc/axe.svg"), file("delapouite/bow.svg")]);
 		expect(files.map((f) => f.path)).toEqual(["lorc/axe.svg", "delapouite/bow.svg"]);
 	});
 
 	it("unwrap a zip that is just pictures in one folder", () => {
-		const files = libraryFiles([file("pack/a.svg"), file("pack/b.svg")]);
+		const { files } = libraryFiles([file("pack/a.svg"), file("pack/b.svg")]);
 		expect(files.map((f) => f.path)).toEqual(["a.svg", "b.svg"]);
 	});
 });

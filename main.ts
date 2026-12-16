@@ -288,7 +288,7 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 					name: "Anvil folder",
 					desc:
 						"Where the files the tools make are kept, each kind in its own folder inside it: " +
-						"Backups, Dictionary, Exports, Fonts, Vectors. Changing it moves them. Files you put elsewhere stay there. " +
+						"Backups, Dictionary, Exports, Fonts, Raster, Vectors. Changing it moves them. Files you put elsewhere stay there. " +
 						"Other Anvil plugins use this folder too, unless told not to in their settings, and can change it.",
 					control: { type: "folder", key: "general.folder", placeholder: "Anvil" },
 				},
