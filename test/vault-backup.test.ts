@@ -107,7 +107,7 @@ describe("backup rules", () => {
 		expect(backupName("My vault", when, (n) => taken.has(n))).toBe("My vault 2026-12-15 0905 3.zip");
 	});
 
-	it("recognise only this vault's backups", () => {
+	it("recognize only this vault's backups", () => {
 		expect(isBackupOf("Ω vault (1)", "Ω vault (1) 2026-12-15 0905.zip")).toBe(true);
 		expect(isBackupOf("Ω vault (1)", "Ω vault (1) 2026-12-15 0905 2.zip")).toBe(true);
 		expect(isBackupOf("Ω vault (1)", "Ω vault (1) 2026-12-15 0905.zip.part")).toBe(false);

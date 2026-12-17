@@ -105,7 +105,7 @@ Obsidian draws each property as a `.metadata-property` row, its name in
 panel whose every row is marked with `at-all-properties-hidden`; styles.css hides
 both. No style is written from code. A `MutationObserver` per window (the main one
 and each pop-out) marks rows as they're drawn, added or renamed, and the panel a row
-leaves is looked at again. Elements are recognised by node type, since a pop-out's
+leaves is looked at again. Elements are recognized by node type, since a pop-out's
 elements belong to its own window's classes.
 
 The names to hide are the setting's list plus, while asked, the properties the other
@@ -127,7 +127,7 @@ the rename in its templates and styles.
 A font package is a zip of the files and a `fonts.json` describing them. Importing one,
 or fonts handed over through `installFonts`, never replaces a face: the same bytes are
 skipped, and different bytes under a name in use are reported and left out. A face
-whose embedding permission forbids passing it on starts unticked on export.
+whose embedding permission forbids passing it on starts unchecked on export.
 
 ## Inline glyphs
 
@@ -144,8 +144,8 @@ first, without overlaps, and is shared by both views:
 
 The note keeps the typed text, unless a character rule replaces as you type, through
 an input handler, as typing the character would. Pictures, SVG or raster
-(the kit's `PICTURE_EXTENSIONS`), are drawn as a CSS mask when coloured, so their
-opaque parts take the colour, and as a background image otherwise. The source is still
+(the kit's `PICTURE_EXTENSIONS`), are drawn as a CSS mask when colored, so their
+opaque parts take the color, and as a background image otherwise. The source is still
 called `svg` in saved rules, so older rules keep working. Icon libraries unpack into
 `Vectors` under the Anvil folder, or `Raster` when they have no SVG files.
 
@@ -163,7 +163,7 @@ through `requestUrl`), then `queryLocalFonts` on desktop. One of Obsidian's font
 settings is resolved to the families it lists. Lists are cached by family until the
 Import fonts tool's fonts change. A collection (.ttc) is read from its first font.
 
-Emoji are a source of their own, not a character: no font (the device's colour emoji
+Emoji are a source of their own, not a character: no font (the device's color emoji
 font is asked for by name), and only size and background apply. Their list is
 generated from Unicode's `emoji-test.txt` by anvil-kit's `scripts/emoji-data.mjs` into
 its `src/emoji-data.ts`: fully-qualified emoji only, without skin-tone variants

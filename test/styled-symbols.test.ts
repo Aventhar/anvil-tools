@@ -122,7 +122,7 @@ describe("icon libraries", () => {
 		expect(libraryName(".zip")).toBe("Icons");
 	});
 
-	it("keep their pictures and licence, without the folder the zip wraps them in", () => {
+	it("keep their pictures and license, without the folder the zip wraps them in", () => {
 		const files = libraryFiles([
 			file("set-1.0/LICENSE.txt"),
 			file("set-1.0/icons/a.svg"),

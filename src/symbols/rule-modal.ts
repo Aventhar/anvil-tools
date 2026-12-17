@@ -195,19 +195,19 @@ export class SymbolRuleModal extends Modal {
 				);
 		}
 
-		// An emoji keeps its own colours.
+		// An emoji keeps its own colors.
 		if (rule.source !== "emoji") {
-			this.colourSetting(
-				"Colour",
+			this.colorSetting(
+				"Color",
 				rule.source !== "svg"
-					? "Unset, it's the text's colour."
+					? "Unset, it's the text's color."
 					: rule.show && isPicture(rule.show) && !mayBeTransparent(rule.show)
-						? "Paints the picture's shape in one colour. A JPEG or BMP has no see-through parts, so it would be a solid square: leave this unset to keep its own colours."
-						: "Paints the picture's shape in one colour: the parts that aren't see-through. Unset, it keeps its own colours.",
+						? "Paints the picture's shape in one color. A JPEG or BMP has no see-through parts, so it would be a solid square: leave this unset to keep its own colors."
+						: "Paints the picture's shape in one color: the parts that aren't see-through. Unset, it keeps its own colors.",
 				"color"
 			);
 		}
-		this.colourSetting("Background", "Unset, there's none.", "background");
+		this.colorSetting("Background", "Unset, there's none.", "background");
 
 		if (rule.source === "character" || rule.source === "text") {
 			new Setting(contentEl).setName("Bold").addToggle((t) =>
@@ -277,7 +277,7 @@ export class SymbolRuleModal extends Modal {
 		}).open();
 	}
 
-	private colourSetting(name: string, unset: string, field: "color" | "background"): void {
+	private colorSetting(name: string, unset: string, field: "color" | "background"): void {
 		const rule = this.draft;
 		const setting = new Setting(this.contentEl)
 			.setName(name)

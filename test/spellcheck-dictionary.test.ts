@@ -134,7 +134,7 @@ describe("backups", () => {
 		expect(backupPath("", "word-list.md", 1)).toBe("word-list-bak01.md");
 	});
 
-	it("are recognised by that name only", () => {
+	it("are recognized by that name only", () => {
 		expect(backupNumber(folder, note, "Anvil/Backups/word-list-bak07.md")).toBe(7);
 		expect(backupNumber(folder, note, "Anvil/Backups/word-list-bak7.md")).toBeNull();
 		expect(backupNumber(folder, note, "Anvil/Backups/word-list-bak07 copy.md")).toBeNull();

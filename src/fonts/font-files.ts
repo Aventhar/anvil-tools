@@ -86,7 +86,7 @@ export interface FontInfo {
  * Reads a font's own description of itself, falling back to its file name.
  *
  * TrueType, OpenType, WOFF and WOFF2 are all read directly. A file that cannot be —
- * damaged, or not a font — falls back to its name, with the licence unknown.
+ * damaged, or not a font — falls back to its name, with the license unknown.
  */
 export async function readFontInfo(bytes: ArrayBuffer, fileName: string): Promise<FontInfo> {
 	const guess = guessFromFileName(fileName);

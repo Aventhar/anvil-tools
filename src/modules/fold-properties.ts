@@ -217,7 +217,7 @@ export function decide(note: NoteFacts, settings: FoldSettings): PropertiesOnOpe
 	return "fold";
 }
 
-/** A line opening an Anvil-Layouts block, as Anvil-Layouts itself recognises one. */
+/** A line opening an Anvil-Layouts block, as Anvil-Layouts itself recognizes one. */
 const LAYOUT_FENCE = new RegExp(`^ {0,3}(?:\`{3,}|~{3,})\\s*${LAYOUTS_BLOCK_LANGUAGE}\\s*$`, "m");
 
 export function holdsLayout(text: string): boolean {

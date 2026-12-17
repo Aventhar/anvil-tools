@@ -44,9 +44,9 @@ export function renderSymbol(rule: SymbolRule, text: string, resourceUrl: Resour
 				el.setText(text);
 				break;
 			}
-			// SVG or raster alike. With a colour, the picture is a shape painted in it, like
+			// SVG or raster alike. With a color, the picture is a shape painted in it, like
 			// an icon (its see-through parts are the background); without, it's shown as
-			// drawn, in its own colours.
+			// drawn, in its own colors.
 			el.addClass(rule.color ? "at-symbol-svg-tinted" : "at-symbol-svg");
 			el.setCssProps({ "--at-symbol-svg": `url("${url.replace(/"/g, "%22")}")` });
 			break;

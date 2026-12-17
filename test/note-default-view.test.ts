@@ -56,7 +56,7 @@ describe("decideView", () => {
 		expect(decideView(note({ properties: { "default-view": "reading" } }), settings({ overrideOn: false }))).toBeUndefined();
 	});
 
-	it("leaves new notes alone unless asked not to, but still honours their own property", () => {
+	it("leaves new notes alone unless asked not to, but still honors their own property", () => {
 		const fresh = note({ path: "Reference/A.md", ageMs: 1000 });
 		expect(decideView(fresh, settings({ readingFolders: ["Reference"] }))).toBeUndefined();
 		expect(decideView(fresh, settings({ readingFolders: ["Reference"], leaveNewAlone: false }))?.view).toBe("reading");

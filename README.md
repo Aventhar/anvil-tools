@@ -8,7 +8,7 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 **Import fonts.** Bring your own font files into your vault so they travel with it to every device. Check each font's name and style before it's saved, then use it in themes, CSS snippets and Anvil-Layouts. Pack fonts into a zip to take to another vault.
 
-**Inline glyphs.** Type a short code like [2] or :sword: and see a glyph instead. It can be a character from a symbol font, an emoji, one of Obsidian's built-in icons, your own picture, or the text itself in a bold colour. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
+**Inline glyphs.** Type a short code like [2] or :sword: and see a glyph instead. It can be a character from a symbol font, an emoji, one of Obsidian's built-in icons, your own picture, or the text itself in a bold color. Your note keeps the plain text, so nothing breaks without the plugin. Handy for game rules, ratings and status markers, and you can import whole icon sets.
 
 **Note view.** Open each note the way you use it: reference notes and recipes in Reading view, drafts ready to edit. Choose by folder or tag, or let a note pick for itself. Lock a finished note so it can't be edited by accident.
 
@@ -22,10 +22,10 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 Everything the tools create is kept tidily in one Anvil folder of your choosing.
 
-![A note with Inline glyphs: action symbols from an icon font, coloured icons and status markers, with its properties folded away](docs/inline-glyphs.png)
+![A note with Inline glyphs: action symbols from an icon font, colored icons and status markers, with its properties folded away](docs/inline-glyphs.png)
 
 *Inline glyphs in Reading view. The note says `=1=`, `:sword:` and `TODO`; the reader
-sees symbols from an icon font, coloured icons and status markers. Its properties are
+sees symbols from an icon font, colored icons and status markers. Its properties are
 folded away by Fold properties.*
 
 <table>
@@ -201,9 +201,9 @@ window as it opens.
   Anvil folder.
 - Settings list each family, drawn in its own font, with **Edit…** to correct its
   names and **Delete**. A deleted family's files go the way of any deleted file.
-- **Export fonts** packs the families you tick into a zip, a *font package*, saved in
+- **Export fonts** packs the families you check into a zip, a *font package*, saved in
   the `Exports` folder: the font files and a `fonts.json` saying what each one is. A
-  font whose licence says it must not be passed on starts unticked, with a warning.
+  font whose license says it must not be passed on starts unchecked, with a warning.
 - **Import a font package** brings such a zip into another vault. Fonts already there
   are skipped, and a different font under a name already in use is reported and left
   out, never written over. Any zip of font files works too.
@@ -222,8 +222,8 @@ with:
 - **What it shows:** a character (any font's, typed, pasted or given by its code,
   such as `U+E001`), an emoji, an icon from the set Obsidian comes with, a
   picture from the vault (SVG, PNG, JPEG, GIF, WebP, AVIF or BMP), or the text itself, restyled. An emoji is drawn in your
-  device's own emoji, in its own colours; only its size and background can change.
-- **Its style:** font, colour, background, bold, italic and size. The font picker
+  device's own emoji, in its own colors; only its size and background can change.
+- **Its style:** font, color, background, bold, italic and size. The font picker
   offers Obsidian's own font settings (so a glyph can follow your text font), the
   Import fonts tool's fonts, every font loaded in Obsidian (its own, your theme's and
   snippets'), your computer's fonts (**Show my computer's fonts**, desktop only), and
@@ -266,15 +266,15 @@ The note keeps the text you typed, so it still reads well without Anvil-Tools, i
 search, and in other apps. A character or emoji glyph can instead **replace as you
 type**: the match is written into the note as the character or emoji itself.
 
-A glyph's colour paints its picture as a shape: the parts that aren't see-through
-take the colour. That suits SVG icons and PNG icons with a transparent background; a
-JPEG or BMP has no see-through parts, so leave its colour unset to show it as it is.
+A glyph's color paints its picture as a shape: the parts that aren't see-through
+take the color. That suits SVG icons and PNG icons with a transparent background; a
+JPEG or BMP has no see-through parts, so leave its color unset to show it as it is.
 
 **Import an icon library** takes a zip of pictures, such as an icon set downloaded
 from its site, and unpacks it into a folder of its own under the Anvil folder, with
-its licence and readme beside it: in `Vectors` for SVG files, in `Raster` for PNG and
+its license and readme beside it: in `Vectors` for SVG files, in `Raster` for PNG and
 other raster pictures. A set that has both keeps only its SVG files, since they're
-usually the same icons. Its pictures can then be chosen on the Picture tab. Check an icon set's licence before sharing a vault that uses it: some ask
+usually the same icons. Its pictures can then be chosen on the Picture tab. Check an icon set's license before sharing a vault that uses it: some ask
 to be credited.
 
 ### Note view
@@ -474,7 +474,7 @@ What they share:
   the other steps aside, so it never happens twice. Folding a note's properties as it
   opens, for example, belongs to Anvil-Tools' Fold properties.
 - **They look and feel alike.** Settings, dialogs and wording follow the same rules,
-  colours always come from your theme, and everything works on phones and tablets
+  colors always come from your theme, and everything works on phones and tablets
   unless it says **Desktop only**.
 - **Each stands alone.** The plugins talk through small published interfaces, never
   each other's insides. Install one, two or all of them in any order. When one is
@@ -614,5 +614,5 @@ modules planned next are in [DESIGN.md](DESIGN.md).
 ## License
 
 MIT — see [LICENSE](LICENSE). The released `main.js` includes a WOFF2 decoder under
-its own MIT and Apache 2.0 licences, and Unicode's emoji list under the Unicode
+its own MIT and Apache 2.0 licenses, and Unicode's emoji list under the Unicode
 License V3; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

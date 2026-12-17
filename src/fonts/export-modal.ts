@@ -8,8 +8,8 @@ import { familiesOf } from "../modules/fonts";
 import { describeFace } from "./font-files";
 
 /**
- * Every family, ticked to go in, except those whose licence restricts sharing: those
- * start unticked, with a warning, so passing one on is a choice made knowingly.
+ * Every family, checked to go in, except those whose license restricts sharing: those
+ * start unchecked, with a warning, so passing one on is a choice made knowingly.
  */
 export class FontExportModal extends Modal {
 	private chosen = new Set<string>();
@@ -31,7 +31,7 @@ export class FontExportModal extends Modal {
 
 		contentEl.createEl("p", {
 			text:
-				"Every face of each family ticked goes into one zip, with a fonts.json saying what " +
+				"Every face of each family checked goes into one zip, with a fonts.json saying what " +
 				`each file is, saved to ${this.fonts.exportFolder()}. Any zip tool can open it.`,
 		});
 
@@ -44,7 +44,7 @@ export class FontExportModal extends Modal {
 			if (restricted) {
 				row.descEl.createDiv({
 					cls: "at-font-warning",
-					text: "Its maker says it must not be passed on. Check its licence before ticking it.",
+					text: "Its maker says it must not be passed on. Check its license before checking its box.",
 				});
 			}
 			row.addToggle((toggle) =>
@@ -63,7 +63,7 @@ export class FontExportModal extends Modal {
 					.setCta()
 					.onClick(async () => {
 						if (this.chosen.size === 0) {
-							new Notice("Tick at least one family to export.");
+							new Notice("Check at least one family to export.");
 							return;
 						}
 						const path = await this.fonts.exportPackage([...this.chosen]);

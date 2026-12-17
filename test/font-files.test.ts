@@ -9,7 +9,7 @@ describe("readFontInfo", () => {
 		describe(kind, () => {
 			const read = (spec: FontSpec, file = `font.${kind}`) => readFontInfo(wrap(spec), file);
 
-			it("reads family, weight, style and licence", async () => {
+			it("reads family, weight, style and license", async () => {
 				expect(
 					await read({ family: "Inter", subfamily: "Bold Italic", weight: 700, italic: true, fsType: 0 })
 				).toEqual({ family: "Inter", weight: "700", style: "italic", embedding: "installable" });
@@ -42,7 +42,7 @@ describe("readFontInfo", () => {
 				expect(info.weight).toBe("100 900");
 			});
 
-			it("reads the licence's embedding level", async () => {
+			it("reads the license's embedding level", async () => {
 				expect((await read({ family: "A", fsType: 0x0002 })).embedding).toBe("restricted");
 				expect((await read({ family: "A", fsType: 0x0004 })).embedding).toBe("preview");
 				expect((await read({ family: "A", fsType: 0x0008 })).embedding).toBe("editable");
@@ -50,7 +50,7 @@ describe("readFontInfo", () => {
 				expect((await read({ family: "A", fsType: 0x000c })).embedding).toBe("editable");
 			});
 
-			it("calls the licence unknown without an OS/2 table", async () => {
+			it("calls the license unknown without an OS/2 table", async () => {
 				const info = await read({ family: "Plain", subfamily: "Bold", noOS2: true });
 				expect(info).toMatchObject({ family: "Plain", weight: "700", embedding: "unknown" });
 			});

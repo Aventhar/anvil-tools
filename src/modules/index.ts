@@ -265,7 +265,7 @@ function fontRows(component: Component): SettingDefinition[] {
 						.join(", ")
 				);
 				if (restricted) {
-					frag.createDiv({ cls: "at-font-warning", text: "Its licence restricts sharing: it starts unticked when exporting." });
+					frag.createDiv({ cls: "at-font-warning", text: "Its license restricts sharing: it starts unchecked when exporting." });
 				}
 				if (missing.length > 0) {
 					frag.createDiv({ cls: "at-font-warning", text: `File not found: ${missing.map((f) => f.path).join(", ")}` });
@@ -1030,7 +1030,7 @@ export const MODULES: ToolModule[] = sortedByName([
 					name: "Import an icon library",
 					desc:
 						"A zip of pictures, such as an icon set downloaded from its site. It's unpacked into a " +
-						"folder of its own under the Anvil folder, its licence beside it: in Vectors for SVG files, " +
+						"folder of its own under the Anvil folder, its license beside it: in Vectors for SVG files, " +
 						"in Raster for PNG, JPEG, GIF, WebP, AVIF or BMP files. Its pictures can then be chosen " +
 						"on the glyph picker's Picture tab.",
 				},

@@ -18,7 +18,7 @@ import {
 } from "./font-files";
 
 /**
- * Opens the system's file picker. Resolves with nothing if it is cancelled.
+ * Opens the system's file picker. Resolves with nothing if it is canceled.
  *
  * The one place the plugin reads from outside the vault, and only what the person
  * picks themselves.
@@ -26,7 +26,7 @@ import {
 export function chooseFiles(doc: Document, accept: string, multiple: boolean): Promise<File[]> {
 	return new Promise((resolve) => {
 		// Made in the window the person is working in, which in a popout is not the main
-		// one, and removed again once they have picked or cancelled.
+		// one, and removed again once they have picked or canceled.
 		const input = doc.body.createEl("input", { type: "file", attr: { accept, hidden: "" } });
 		input.multiple = multiple;
 		const done = (files: File[]): void => {
@@ -149,9 +149,9 @@ function renderFaceFields(
 			})
 	);
 
-	const licence = container.createDiv({ cls: "setting-item-description at-font-licence" });
-	licence.setText(LICENCE_NOTES[info.embedding]);
-	if (info.embedding === "restricted") licence.addClass("mod-warning");
+	const license = container.createDiv({ cls: "setting-item-description at-font-license" });
+	license.setText(LICENSE_NOTES[info.embedding]);
+	if (info.embedding === "restricted") license.addClass("mod-warning");
 }
 
 function removePreviews(container: HTMLElement, previews: FontFace[]): void {
@@ -362,18 +362,18 @@ function fileName(path: string): string {
 	return path.split("/").pop() ?? path;
 }
 
-const LICENCE_NOTES: Record<FontInfo["embedding"], string> = {
+const LICENSE_NOTES: Record<FontInfo["embedding"], string> = {
 	installable:
 		"The font allows embedding, so putting it in a font package is fine as far as the file " +
-		"itself says. Its licence has the final word.",
+		"itself says. Its license has the final word.",
 	editable:
-		"The font allows embedding in documents. Its licence has the final word on sharing it.",
+		"The font allows embedding in documents. Its license has the final word on sharing it.",
 	preview:
-		"The font allows embedding for viewing only. Check its licence before sharing it.",
+		"The font allows embedding for viewing only. Check its license before sharing it.",
 	restricted:
 		"This font's maker says it must not be embedded or passed on. It can be used in " +
-		"this vault, but it starts unticked when you export fonts, with a warning.",
+		"this vault, but it starts unchecked when you export fonts, with a warning.",
 	unknown:
-		"The file does not say what its maker allows. Check the font's licence before " +
+		"The file does not say what its maker allows. Check the font's license before " +
 		"sharing it: free fonts such as those under the SIL Open Font License are fine.",
 };

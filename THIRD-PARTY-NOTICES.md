@@ -1,7 +1,7 @@
 # Third-party notices
 
 Anvil-Tools is MIT-licensed (see `LICENSE`). The released `main.js` also contains
-the code and data below, each under its own licence.
+the code and data below, each under its own license.
 
 ## brotli.js
 

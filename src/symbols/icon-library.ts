@@ -1,6 +1,6 @@
 /**
  * Icon libraries: a zip of pictures, such as a downloaded icon set, unpacked into a
- * folder of its own, with its licence and readme beside it: under Vectors for SVG
+ * folder of its own, with its license and readme beside it: under Vectors for SVG
  * files, under Raster for PNG and the other raster kinds.
  */
 
@@ -31,7 +31,7 @@ export interface IconLibrary {
 
 /**
  * The files to unpack, by path inside the library's folder: its pictures, and any
- * licence or readme. A library with SVG files is a vector one, and only they are kept:
+ * license or readme. A library with SVG files is a vector one, and only they are kept:
  * many sets ship PNG copies of the same icons beside them. One without is a raster
  * one, of its PNG, JPEG, GIF, WebP, AVIF and BMP files. A folder the whole zip sits in
  * is left out; folders inside it are kept. Mac and hidden files are skipped. With no

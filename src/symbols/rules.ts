@@ -31,9 +31,9 @@ export interface SymbolRule {
 	 * Empty: the surrounding text's font.
 	 */
 	font: string;
-	/** Any CSS colour. Empty: the surrounding text's. */
+	/** Any CSS color. Empty: the surrounding text's. */
 	color: string;
-	/** Any CSS colour. Empty: none. */
+	/** Any CSS color. Empty: none. */
 	background: string;
 	bold: boolean;
 	italic: boolean;
@@ -203,7 +203,7 @@ export function symbolCssProps(rule: SymbolRule): Record<string, string> {
 	const props: Record<string, string> = {};
 	const family = rule.source === "character" || rule.source === "text" ? fontFamilyCss(rule.font) : "";
 	if (family) props["--at-symbol-font"] = family;
-	// An emoji keeps its own colours and shape: only its background and size apply.
+	// An emoji keeps its own colors and shape: only its background and size apply.
 	const emoji = rule.source === "emoji";
 	if (rule.color && !emoji) props["--at-symbol-color"] = rule.color;
 	if (rule.background) props["--at-symbol-background"] = rule.background;
