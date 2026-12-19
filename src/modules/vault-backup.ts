@@ -226,7 +226,7 @@ export class VaultBackupModule extends Component {
 			}
 		} catch (error) {
 			console.error("Anvil-Tools: the vault backup failed", error);
-			new Notice(`Vault backup failed: ${error instanceof Error ? error.message : String(error)}`);
+			new Notice(`Anvil-Tools: vault backup failed: ${error instanceof Error ? error.message : String(error)}`);
 		} finally {
 			progress?.hide();
 			if (part) await fs.promises.rm(part, { force: true }).catch(() => undefined);

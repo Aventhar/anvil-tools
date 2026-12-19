@@ -283,7 +283,7 @@ export class NoteDefaultViewModule extends Component {
 				this.heldLocked.delete(leaf);
 				continue;
 			}
-			new Notice("This note is locked. Run Unlock this note to edit it.");
+			new Notice("This note is locked. To edit it, run Unlock this note until it's closed.");
 			void this.show(view, "reading");
 		}
 	}

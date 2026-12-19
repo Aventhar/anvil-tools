@@ -442,7 +442,7 @@ export class TrashModal extends Modal {
 						new ConfirmModal(
 							this.app,
 							`Delete "${entry.name}" for good?`,
-							"It can't be restored afterwards.",
+							"It can't be restored afterward.",
 							"Delete",
 							async () => {
 								await this.module.remove(entry);
@@ -461,7 +461,7 @@ export class TrashModal extends Modal {
 					new ConfirmModal(
 						this.app,
 						"Empty the trash?",
-						`${entries.length} ${entries.length === 1 ? "item is" : "items are"} deleted for good. They can't be restored afterwards.`,
+						`${entries.length} ${entries.length === 1 ? "item is" : "items are"} deleted for good. They can't be restored afterward.`,
 						"Empty trash",
 						async () => {
 							await this.module.empty();

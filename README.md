@@ -129,9 +129,12 @@ to have it always open unfolded (if it was folded, it's unfolded), or
 `fold-properties: true` to have it always fold, whatever the settings say. `yes` and
 `no` work too. The property's name can be changed, or this switched off, in settings.
 
-Settings, in three groups:
+Settings:
 
-*Where to fold*
+- **Fold in.** Reading and editing views, or only one of them: the view a note opens
+  in. Switching views afterward changes nothing.
+
+*By folder and tag*
 
 - **Only in these folders.** Folder paths, separated by commas. Subfolders count.
   Leave empty to fold everywhere.
@@ -141,11 +144,8 @@ Settings, in three groups:
   tags count: `project` covers `project/active`. Leave empty for any note.
 - **Never with these tags.** Notes with one of these tags open unfolded.
 
-*Which notes to fold*
+*By property*
 
-- **Let a note decide with a property.** On by default: the note's own property,
-  above, overrules every other setting. Off, it is an ordinary property.
-- **Property that decides.** Its name, `fold-properties` unless you change it.
 - **Only with these properties.** Property names, separated by commas. Give a value
   to match it too, as `type: character`. Names and values are matched ignoring case,
   and a property holding a list matches if any item does. Leave empty for any note.
@@ -153,16 +153,17 @@ Settings, in three groups:
   `name: value`, open unfolded. `status: draft` keeps drafts open.
 - **Only with at least this many properties.** Not counting the property that decides. Notes with fewer are left unfolded.
   Notes with no properties are never touched.
+
+*By the note itself*
+
+- **Let a note decide with a property.** On by default: the note's own property,
+  above, overrules every other setting. Off, it is an ordinary property.
+- **Property that decides.** Its name, `fold-properties` unless you change it.
 - **Leave new notes open.** On by default. A note made in the last minute opens with
   its properties showing, ready to fill in.
 - **Leave notes with a layout open.** Off by default. On, notes holding an
   [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) layout block open with
   their properties showing.
-
-*When to fold*
-
-- **Fold in.** Reading and editing views, or only one of them: the view a note opens
-  in. Switching views afterwards changes nothing.
 
 The rules apply in this order: the note's own `fold-properties`; then *Leave notes
 with a layout open*; then anything that says never (skipped folders, tags and
@@ -328,28 +329,31 @@ by Sync, or into a backup.
 
 Settings:
 
+- **Keep in step automatically.** On by default. Off, nothing happens until you
+  press a button or run a command.
+- **Save to the spelling list.** Writes the dictionary's words to the note, replacing its list.
+- **Add from the spelling list.** Adds the note's words to the dictionary. Removes nothing.
+
+*The note*
+
 - **Folder** and **Note name.** Where the words are kept: `Dictionary` under the
   Anvil folder, and `word-list`, unless you change them. Change either and the note,
   with its backups, moves there once you stop typing. If a note is already at the new
   place, nothing is overwritten: that note becomes the spelling list, its words are
   merged with the dictionary, and the old one stays where it was.
-- **Keep in step automatically.** On by default. Off, nothing happens until you
-  press a button below or run a command.
 - **Backups to keep.** 5 by default, up to 99. Before the note changes, its old text
   is kept in the `Backups` folder under the Anvil folder as `word-list-bak01.md`,
   the version before that as `-bak02`, and so on. Backups kept beside the note by
   earlier versions move there by themselves. The oldest one past this number goes to the trash, the way
   Obsidian's *Deleted files* setting says. 0 keeps none.
-- **Export now.** Writes the dictionary's words to the note, replacing its list.
-- **Import now.** Adds the note's words to the dictionary. Removes nothing.
 
 Commands, while the module is on:
 
 - **Bring the spell-check dictionary and the spelling list into step.** What the automatic
   setting does, on demand, with a notice saying what changed.
-- **Save the spell-check dictionary to the spelling list.** The same as **Export now**.
+- **Save the spell-check dictionary to the spelling list.** The same as **Save to the spelling list**.
 - **Add the words in the spelling list to the spell-check dictionary.** The same
-  as **Import now**.
+  as **Add from the spelling list**.
 - **Open the spelling list.**
 
 Desktop only: on phones and tablets, plugins can't reach the dictionary, so the
@@ -456,7 +460,7 @@ Anvil-Tools is part of the **Anvil suite**: plugins for Obsidian by the same aut
 |---|---|
 | [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) | Design a page once and reuse it across notes, filled from each note's properties or typed in place. |
 | [Anvil-Tools](https://github.com/Aventhar/anvil-tools) | Everyday helpers, each off until you want it: fonts, glyphs, folding, views, backups and more. |
-| Anvil-Landmarks *(in development)* | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
+| [Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks) *(beta, through BRAT)* | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
 
 What they share:
 
@@ -491,11 +495,11 @@ With Anvil-Tools in particular:
 - **Inline glyphs work inside Anvil-Layouts' layouts**, so a statblock can show
   action symbols from an icon font.
 - **Inline glyphs' picker is shared.** The same glyph picker chooses icons in other
-  Anvil plugins, such as landmark icons in Anvil-Landmarks when it arrives.
+  Anvil plugins, such as landmark icons in Anvil-Landmarks.
 
 ## Settings
 
-Settings → Anvil-Tools starts with **General**, then lists one group per module: a
+Settings → Anvil-Tools starts with **Files**, then lists one group per module: a
 **Turn on** switch, and the module's own settings beneath it once it's on. Turning a
 module off stops it at once; nothing needs reloading.
 

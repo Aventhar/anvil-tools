@@ -281,7 +281,7 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 		const general: SettingDefinitionItem = {
 			type: "group",
 			id: "general",
-			heading: "General",
+			heading: "Files",
 			cls: "at-module",
 			items: [
 				{
@@ -315,6 +315,11 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 						desc: moduleDesc(module),
 						control: { type: "toggle" as const, key: switchKey(module.id) },
 					},
+					// Rows the module puts first, such as where its files go.
+					...(() => {
+						const running = this.plugin.runningModule(module.id);
+						return running && module.leadRows ? module.leadRows(running).map((item) => ({ ...item, visible })) : [];
+					})(),
 					// A first section with no heading of its own sits under the switch.
 					...(first && !first.heading ? first.items.map((item) => ({ ...item, visible })) : []),
 					// Commands that are also buttons, run on the module while it is on.

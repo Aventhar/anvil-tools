@@ -83,6 +83,8 @@ export interface ToolModule {
 	 * list of fonts. Given the module's running component.
 	 */
 	rows?(component: Component): SettingDefinition[];
+	/** Rows drawn first, above the module's settings, such as where its files go. */
+	leadRows?(component: Component): SettingDefinition[];
 }
 
 /** A running module that keeps files in the Anvil folder, and moves them when it moves. */
@@ -173,7 +175,7 @@ function emptyTrash(module: ObsidianTrashModule): void {
 	new ConfirmModal(
 		module.app,
 		"Empty the trash?",
-		"Everything in Obsidian's trash is deleted for good. It can't be restored afterwards.",
+		"Everything in Obsidian's trash is deleted for good. It can't be restored afterward.",
 		"Empty trash",
 		async () => {
 			const count = await module.empty();
@@ -473,14 +475,13 @@ const SCHEDULE_CHOICES: Record<BackupSchedule, string> = {
 	"6h": "Every 6 hours",
 };
 
-/** The backup folder, on this device, and when the last backup was made. */
-function backupRows(component: Component): SettingDefinition[] {
+/** The backup folder, on this device: first, as everything else is about what goes in it. */
+function backupFolderRows(component: Component): SettingDefinition[] {
 	if (!(component instanceof VaultBackupModule)) return [];
 	const module = component;
 	if (!module.available) {
 		return [{ name: "Not available here", id: "vault-backup-unavailable", desc: "Vault backup works on desktop only.", searchable: false }];
 	}
-	const last = module.lastBackupAt();
 	return [
 		{
 			name: "Backup folder",
@@ -510,6 +511,14 @@ function backupRows(component: Component): SettingDefinition[] {
 				setting.addButton((btn) => btn.setButtonText("Show").onClick(() => void module.showBackups()));
 			},
 		},
+	];
+}
+
+/** When the last backup was made, under Back up now. */
+function backupRows(component: Component): SettingDefinition[] {
+	if (!(component instanceof VaultBackupModule) || !component.available) return [];
+	const last = component.lastBackupAt();
+	return [
 		{
 			name: "Last backup",
 			id: "vault-backup-last",
@@ -530,7 +539,16 @@ export const MODULES: ToolModule[] = sortedByName([
 		create: (ctx) => new FoldPropertiesModule(ctx.app, () => ctx.data().foldProperties),
 		settings: [
 			{
-				heading: "Where to fold",
+				items: [
+					{
+						name: "Fold in",
+						desc: "The view a note opens in. Switching views afterward changes nothing.",
+						control: { type: "dropdown", key: "fold-properties.view", options: VIEW_CHOICES },
+					},
+				],
+			},
+			{
+				heading: "By folder and tag",
 				items: [
 					{
 						name: "Only in these folders",
@@ -555,20 +573,8 @@ export const MODULES: ToolModule[] = sortedByName([
 				],
 			},
 			{
-				heading: "Which notes to fold",
+				heading: "By property",
 				items: [
-					{
-						name: "Let a note decide with a property",
-						desc:
-							"A note whose property below is true always folds, and one whose property is " +
-							"false always opens unfolded, whatever the other settings say.",
-						control: { type: "toggle", key: "fold-properties.overrideOn" },
-					},
-					{
-						name: "Property that decides",
-						desc: "Its name. The value can also be yes or no.",
-						control: { type: "text", key: "fold-properties.overrideProperty", placeholder: "fold-properties" },
-					},
 					{
 						name: "Only with these properties",
 						desc:
@@ -586,6 +592,23 @@ export const MODULES: ToolModule[] = sortedByName([
 						desc: "A note with only a property or two can show them; one with many is folded.",
 						control: { type: "number", key: "fold-properties.minProperties", min: 1 },
 					},
+				],
+			},
+			{
+				heading: "By the note itself",
+				items: [
+					{
+						name: "Let a note decide with a property",
+						desc:
+							"A note whose property below is true always folds, and one whose property is " +
+							"false always opens unfolded, whatever the other settings say.",
+						control: { type: "toggle", key: "fold-properties.overrideOn" },
+					},
+					{
+						name: "Property that decides",
+						desc: "Its name. The value can also be yes or no.",
+						control: { type: "text", key: "fold-properties.overrideProperty", placeholder: "fold-properties" },
+					},
 					{
 						name: "Leave new notes open",
 						desc: "A note made in the last minute opens with its properties showing, ready to fill in.",
@@ -595,16 +618,6 @@ export const MODULES: ToolModule[] = sortedByName([
 						name: "Leave notes with a layout open",
 						desc: "Notes with an Anvil-Layouts layout block open with their properties showing.",
 						control: { type: "toggle", key: "fold-properties.leaveLayoutsOpen" },
-					},
-				],
-			},
-			{
-				heading: "When to fold",
-				items: [
-					{
-						name: "Fold in",
-						desc: "The view a note opens in. Switching views afterwards changes nothing.",
-						control: { type: "dropdown", key: "fold-properties.view", options: VIEW_CHOICES },
 					},
 				],
 			},
@@ -733,6 +746,19 @@ export const MODULES: ToolModule[] = sortedByName([
 			{
 				items: [
 					{
+						name: "Keep in step automatically",
+						desc:
+							"A word added in Obsidian is written to the note within half a minute, and a word " +
+							"added to or deleted from the note, here or on another device, is added to or " +
+							"removed from the dictionary. Off, use the commands instead.",
+						control: { type: "toggle", key: "spellcheck-dictionary.auto" },
+					},
+				],
+			},
+			{
+				heading: "The note",
+				items: [
+					{
 						name: "Folder",
 						desc:
 							"The folder the spelling list is kept in. Changing it moves the note; its backups stay in Backups. " +
@@ -752,14 +778,6 @@ export const MODULES: ToolModule[] = sortedByName([
 							key: "spellcheck-dictionary.noteName",
 							placeholder: DEFAULT_DICTIONARY_NAME,
 						},
-					},
-					{
-						name: "Keep in step automatically",
-						desc:
-							"A word added in Obsidian is written to the note within half a minute, and a word " +
-							"added to or deleted from the note, here or on another device, is added to or " +
-							"removed from the dictionary. Off, use the commands instead.",
-						control: { type: "toggle", key: "spellcheck-dictionary.auto" },
 					},
 					{
 						name: "Backups to keep",
@@ -799,11 +817,11 @@ export const MODULES: ToolModule[] = sortedByName([
 		commands: [
 			onDictionary("sync", "Bring the spell-check dictionary and the spelling list into step", (m) => m.sync(true)),
 			onDictionary("save", "Save the spell-check dictionary to the spelling list", (m) => m.saveToNote(), {
-				name: "Export now",
+				name: "Save to the spelling list",
 				desc: "Writes the dictionary's words to the spelling list, replacing what it held. Works with the automatic setting on or off.",
 			}),
 			onDictionary("add", "Add the words in the spelling list to the spell-check dictionary", (m) => m.addFromNote(), {
-				name: "Import now",
+				name: "Add from the spelling list",
 				desc: "Adds the spelling list's words to the dictionary. Removes nothing.",
 			}),
 			onDictionary("open", "Open the spelling list", (m) => m.openNote()),
@@ -832,19 +850,14 @@ export const MODULES: ToolModule[] = sortedByName([
 						control: { type: "text", key: "note-default-view.readingTags", placeholder: "recipe, reference" },
 					},
 					{
-						name: "Editing in these folders",
+						name: "Editing view in these folders",
 						desc: "These win over the Reading ones, so a Drafts folder inside a Reading folder still opens for editing.",
 						control: { type: "text", key: "note-default-view.editingFolders", placeholder: "Reference/Drafts" },
 					},
 					{
-						name: "Editing with these tags",
+						name: "Editing view with these tags",
 						desc: "Notes with one of these tags, or one nested under it, open for editing.",
 						control: { type: "text", key: "note-default-view.editingTags", placeholder: "draft" },
-					},
-					{
-						name: "Leave new notes alone",
-						desc: "A note made in the last minute stays in the view it opened in, ready to write in.",
-						control: { type: "toggle", key: "note-default-view.leaveNewAlone" },
 					},
 				],
 			},
@@ -852,14 +865,14 @@ export const MODULES: ToolModule[] = sortedByName([
 				heading: "By the note itself",
 				items: [
 					{
-						name: "Let a note choose with a property",
+						name: "Let a note decide with a property",
 						desc:
 							"A note whose property below is reading, editing, source or live preview opens " +
 							"that way, whatever the folder and tag settings say.",
 						control: { type: "toggle", key: "note-default-view.overrideOn" },
 					},
 					{
-						name: "Property that chooses",
+						name: "Property that decides",
 						desc: "Its name.",
 						control: { type: "text", key: "note-default-view.overrideProperty", placeholder: "default-view" },
 					},
@@ -867,14 +880,19 @@ export const MODULES: ToolModule[] = sortedByName([
 						name: "Lock notes with a property",
 						desc:
 							"A note whose property below is true opens in Reading view, and switching it to " +
-							"editing switches it back. Run Unlock this note to edit it until you open another " +
-							"note in its tab. A guard against slips, not a protection: the file itself can still change.",
+							"editing switches it back. The command Unlock this note until it's closed lets you edit " +
+							"it until its tab shows another note. A guard against slips, not a protection: the file itself can still change.",
 						control: { type: "toggle", key: "note-default-view.lockOn" },
 					},
 					{
 						name: "Property that locks",
 						desc: "Its name. The value can also be yes.",
 						control: { type: "text", key: "note-default-view.lockProperty", placeholder: "locked" },
+					},
+					{
+						name: "Leave new notes alone",
+						desc: "A note made in the last minute stays in the view it opened in, ready to write in.",
+						control: { type: "toggle", key: "note-default-view.leaveNewAlone" },
 					},
 				],
 			},
@@ -953,7 +971,7 @@ export const MODULES: ToolModule[] = sortedByName([
 						name: "Empty automatically after",
 						desc:
 							"Days an item stays in the trash before it is deleted for good. 0 never empties it. " +
-							"For items trashed before this module was on, days count from when it first saw them.",
+							"For items trashed before this tool was on, days count from when it first saw them.",
 						control: { type: "number", key: "obsidian-trash.emptyAfterDays", min: 0, max: 3650 },
 					},
 				],
@@ -989,15 +1007,15 @@ export const MODULES: ToolModule[] = sortedByName([
 		settings: [],
 		controls: {},
 		commands: [
-			onFonts("import", "Import fonts…", (m) => importFontFiles(m, activeDocument, () => {}), {
+			onFonts("import", "Import fonts", (m) => importFontFiles(m, activeDocument, () => {}), {
 				name: "Import fonts",
 				desc: "Choose .woff2, .woff, .ttf or .otf files. You can check each one's name, weight and style before it is saved.",
 			}),
-			onFonts("import-package", "Import a font package…", importPackage, {
+			onFonts("import-package", "Import a font package", importPackage, {
 				name: "Import a font package",
 				desc: "A zip made by Export fonts, or any zip of font files. Fonts already here are skipped.",
 			}),
-			onFonts("export", "Export fonts…", (m) => new FontExportModal(m).open(), {
+			onFonts("export", "Export fonts", (m) => new FontExportModal(m).open(), {
 				name: "Export fonts",
 				desc: "Packs the families you choose into a zip, for another vault or another person.",
 			}),
@@ -1017,7 +1035,7 @@ export const MODULES: ToolModule[] = sortedByName([
 		commands: [
 			{
 				id: "add",
-				name: "Add an inline glyph…",
+				name: "Add an inline glyph",
 				button: { name: "Add a glyph", desc: "Choose the text to match, and what it shows as." },
 				run: (component) => {
 					if (component instanceof StyledSymbolsModule) addSymbol(component);
@@ -1025,7 +1043,7 @@ export const MODULES: ToolModule[] = sortedByName([
 			},
 			{
 				id: "import-icons",
-				name: "Import an icon library…",
+				name: "Import an icon library",
 				button: {
 					name: "Import an icon library",
 					desc:
@@ -1125,5 +1143,6 @@ export const MODULES: ToolModule[] = sortedByName([
 			},
 		],
 		rows: backupRows,
+		leadRows: backupFolderRows,
 	},
 ]);
