@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: How each tool works
-    url: https://github.com/Aventhar/anvil-tools#modules
-    about: The README describes every tool and its settings.
+    url: https://github.com/Aventhar/anvil-tools#contents
+    about: The user manual covers every tool, its settings and troubleshooting.
   - name: Help with Obsidian itself
     url: https://forum.obsidian.md
     about: Questions about Obsidian rather than Anvil-Tools.

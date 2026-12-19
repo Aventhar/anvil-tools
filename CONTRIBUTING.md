@@ -26,7 +26,7 @@ plugins. Read it before proposing something large.
 For anything bigger than a small fix, open an issue first so we can agree on the
 approach.
 
-Setup is in the README under [Development](README.md#development). Requires
+Setup is in the reference under [Development](docs/REFERENCE.md#development). Requires
 Node.js 20.19 or later. Before you open the pull request, these must pass:
 
 ```
@@ -46,12 +46,12 @@ The release workflow runs the same checks. Some things to keep in mind:
   and turning it off undoes everything it set up, without a reload.
 - **Notes are the user's.** A module writes to notes only when the user asks it to,
   and never loses text it can't parse. Keep it that way; see
-  [What it touches](README.md#what-it-touches).
+  [What it touches](docs/REFERENCE.md#what-it-touches).
 - **No network or remote code.**
 - **`src/kit/` is generated.** Change it in anvil-kit and sync.
 - **Tests.** Logic that runs without Obsidian belongs in `test/`. Add or update
   tests with your change.
-- **Docs.** If you change what a user sees or does, update the README.
+- **Docs.** If you change what a user sees or does, update the README (the user manual) and, for syntax and details, docs/REFERENCE.md.
 
 Keep each pull request to one change, and describe in it what you tested inside
 Obsidian.
