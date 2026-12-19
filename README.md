@@ -55,6 +55,7 @@ Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday a
   - [Back up on a schedule](#back-up-on-a-schedule)
   - [Choose what goes in a backup](#choose-what-goes-in-a-backup)
   - [Restore from a backup](#restore-from-a-backup)
+- [The Anvil sidebar](#the-anvil-sidebar)
 - [Settings](#settings)
   - [Files](#files)
   - [Fold properties settings](#fold-properties-settings)
@@ -537,6 +538,36 @@ The backup folder is never backed up into itself.
 
 A backup is written under a temporary name and only given its final name when it's complete, so a backup that was interrupted never looks complete.
 
+## The Anvil sidebar
+
+The Anvil sidebar is one panel in Obsidian's right sidebar, shared by every Anvil plugin
+you have installed. It follows the note you're reading and shows what each plugin can do
+with it, one section each:
+
+- **Scene** (Anvil-Landmarks): the scene in the note: its views, layers, measuring,
+  study, tours and landmarks.
+- **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout** and
+  **Fill in…**.
+- **This note** (Anvil-Tools): hidden properties, Note view's lock, and the inline glyphs
+  the note uses.
+- **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
+  spelling list.
+
+To open it, select the anvil button in the left ribbon, or run **Show Anvil sidebar**
+from the command palette. A section with nothing for the note you're reading is hidden.
+Select a section's heading to fold or unfold it; the panel remembers which are folded.
+
+Each row in **This note** and **Vault** shows only while its tool is on:
+
+| Row | Tool | What you can do |
+|---|---|---|
+| **Hidden properties** | Hidden properties | **Show hidden properties**, or **Hide them again**. |
+| **Note view** | Note view, with **Lock notes with a property** on | **Lock** the note, or **Unlock for now** and **Remove the lock**. |
+| **Inline glyphs** | Inline glyphs | See which of your glyphs the note uses, and how often. |
+| **Vault backup** | Vault backup (Desktop only) | See when the last backup was, **Back up now**, **Show backups**. |
+| **Trash** | Trash manager | See how many items are in the trash, **Open trash**. |
+| **Spelling list** | Spelling list (Desktop only) | **Open list**. |
+
 ## Settings
 
 **Settings → Anvil-Tools** starts with **Files**, then has one box per tool, in alphabetical order. Each tool box has a **Turn on** switch (off to start with). Its other settings appear while it's on. Buttons run the same actions as the tool's [commands](#commands).
@@ -692,6 +723,7 @@ Open the command palette (Ctrl+P, or Cmd+P on a Mac) and type `Anvil-Tools` to s
 | Trash manager | Anvil-Tools: Empty Obsidian's trash | Deletes everything in the trash for good, after asking. |
 | Vault backup | Anvil-Tools: Back up the vault now | Makes a backup at once. |
 | Vault backup | Anvil-Tools: Show vault backups | Opens the backup folder. |
+| All | Show Anvil sidebar | Opens the [Anvil sidebar](#the-anvil-sidebar). It's offered by one Anvil plugin at a time, so its name starts with whichever that is. Also the anvil button in the left ribbon. |
 
 ## Using it with the other Anvil plugins
 
@@ -702,6 +734,7 @@ Anvil-Tools is one of three Anvil plugins by the same author. Each works on its 
 
 What they share:
 
+- **One sidebar.** The [Anvil sidebar](#the-anvil-sidebar) has a section from each plugin for the note you're reading.
 - **One Anvil folder.** Everything the plugins make goes in one folder of your choosing, each kind in its own folder inside it. Anvil-Tools holds this setting (**Anvil folder**, under [Files](#files)). The other plugins follow it unless you tell them not to in their own settings, and changing it in any of them changes it for all.
 - **Your fonts, everywhere.** Fonts you bring in with [Import fonts](#import-fonts) appear in the font pickers of the other Anvil plugins, and they follow along when you rename one. Anvil-Layouts hands over the fonts it used to keep itself, so they're installed here like any other.
 - **The same pickers.** Choosing a font, or a glyph (a font character, an emoji, an icon or a picture), opens the same window in every Anvil plugin. The glyph picker remembers its size, folder and skin tone across them. In Anvil-Landmarks, for example, it chooses landmark icons.

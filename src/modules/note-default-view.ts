@@ -187,9 +187,9 @@ export class NoteDefaultViewModule extends Component {
 		this.stopped = true;
 	}
 
-	/** Lets the active note, if locked, be edited until its tab shows another note or closes. */
-	unlockActive(): void {
-		const view = this.activeNote();
+	/** Lets the active note (or the one in `shown`), if locked, be edited until its tab shows another note or closes. */
+	unlockActive(shown?: MarkdownView): void {
+		const view = this.activeNote(shown);
 		if (!view?.file) return;
 		if (!isLocked(viewFacts(this.app, view.file).properties, this.settings())) {
 			new Notice("This note isn't locked.");
@@ -200,9 +200,9 @@ export class NoteDefaultViewModule extends Component {
 		void this.show(view, "editing");
 	}
 
-	/** Locks the active note with its property, and shows it in Reading view. */
-	async lockActive(): Promise<void> {
-		const view = this.activeNote();
+	/** Locks the active note (or the one in `shown`) with its property, and shows it in Reading view. */
+	async lockActive(shown?: MarkdownView): Promise<void> {
+		const view = this.activeNote(shown);
 		const file = view?.file;
 		if (!view || !file) return;
 		const settings = this.settings();
@@ -223,9 +223,9 @@ export class NoteDefaultViewModule extends Component {
 		if (view.file === file) this.heldLocked.set(view.leaf, file.path);
 	}
 
-	/** Takes the lock property off the active note, for good. */
-	async removeLockActive(): Promise<void> {
-		const view = this.activeNote();
+	/** Takes the lock property off the active note (or the one in `shown`), for good. */
+	async removeLockActive(shown?: MarkdownView): Promise<void> {
+		const view = this.activeNote(shown);
 		const file = view?.file;
 		if (!view || !file) return;
 		const settings = this.settings();
@@ -241,8 +241,9 @@ export class NoteDefaultViewModule extends Component {
 		this.unlocked.delete(view.leaf);
 	}
 
-	private activeNote(): MarkdownView | undefined {
-		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+	/** The note in front, or the one given, such as the Anvil sidebar's. */
+	private activeNote(shown?: MarkdownView): MarkdownView | undefined {
+		const view = shown ?? this.app.workspace.getActiveViewOfType(MarkdownView);
 		if (!view?.file || view.file.extension !== "md") {
 			new Notice("Open a note first.");
 			return undefined;

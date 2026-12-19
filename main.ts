@@ -14,6 +14,9 @@ import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publi
 import { GENERAL_CONTROLS, MODULES, ModuleControl, ToolModule, followsAnvilFolder } from "./src/modules";
 import { ToolContext, anvilFolder } from "./src/modules/context";
 import { FoldPropertiesModule } from "./src/modules/fold-properties";
+import { toolsSections } from "./src/sidebar-sections";
+import { addSidebarSection } from "./src/kit/sidebar";
+import { setUpAnvilSidebar } from "./src/kit/ui/sidebar-view";
 import { FontsModule } from "./src/modules/fonts";
 import { AnvilToolsData, DATA_VERSION, SavedData, defaultData, loadSettings } from "./src/settings";
 
@@ -77,6 +80,20 @@ export default class AnvilToolsPlugin extends Plugin {
 		this.addSettingTab(this.settingTab);
 		this.addModuleCommands();
 		this.syncModules();
+
+		// This note and Vault, in the Anvil sidebar the Anvil plugins share: whichever
+		// loads first hosts it.
+		setUpAnvilSidebar(this);
+		for (const section of toolsSections({
+			app: this.app,
+			data: () => this.data,
+			running: (id) => this.running.get(id),
+			onModulesChanged: (callback) => {
+				const ref = this.moduleEvents.on("changed", callback);
+				return () => this.moduleEvents.offref(ref);
+			},
+		}))
+			addSidebarSection(this, section);
 
 		// Last, so another Anvil plugin told of it finds everything ready.
 		publishApi(this, this.createApi());
