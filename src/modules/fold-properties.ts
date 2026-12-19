@@ -217,6 +217,20 @@ export function decide(note: NoteFacts, settings: FoldSettings): PropertiesOnOpe
 	return "fold";
 }
 
+/**
+ * Why a note's properties fold or not as it opens, in words, following `decide`:
+ * its own property, a layout kept open, the rules, or nothing that applies.
+ */
+export function foldReason(note: NoteFacts, settings: FoldSettings): string {
+	const overrideName = settings.overrideOn ? settings.overrideProperty.trim() : "";
+	if (overrideName) {
+		const own = readOverride(propertyOf(note.properties, overrideName)?.value);
+		if (own !== undefined) return own ? `Its own "${overrideName}" folds them as it opens.` : `Its own "${overrideName}" keeps them open.`;
+	}
+	if (note.hasLayout && settings.leaveLayoutsOpen) return "Kept open as it opens, since it holds a layout.";
+	return decide(note, settings) === "fold" ? "Your rules fold them as it opens." : "Your rules leave them as they open.";
+}
+
 /** A line opening an Anvil-Layouts block, as Anvil-Layouts itself recognizes one. */
 const LAYOUT_FENCE = new RegExp(`^ {0,3}(?:\`{3,}|~{3,})\\s*${LAYOUTS_BLOCK_LANGUAGE}\\s*$`, "m");
 
@@ -294,6 +308,31 @@ export class FoldPropertiesModule extends Component {
 		return decide(await noteFacts(this.app, view.file, view), this.settings());
 	}
 
+	/** Whether the note in `view` has its properties folded: null when it shows none. */
+	isFolded(view: MarkdownView): boolean | null {
+		const shown = this.propertiesIn(view);
+		return shown ? shown.hasClass("is-collapsed") : null;
+	}
+
+	/** Folds or unfolds the properties in `view` now, with their heading's own click. */
+	toggle(view: MarkdownView): void {
+		this.propertiesIn(view)?.querySelector<HTMLElement>(".metadata-properties-heading")?.click();
+	}
+
+	/** Why the note in `view` folds or not as it opens, in words. */
+	async reasonFor(view: MarkdownView): Promise<string> {
+		return view.file ? foldReason(await noteFacts(this.app, view.file, view), this.settings()) : "";
+	}
+
+	/** The properties panel `view` shows now, in the mode it is in. */
+	private propertiesIn(view: MarkdownView): HTMLElement | null {
+		return view.containerEl.querySelector<HTMLElement>(
+			view.getMode() === "preview"
+				? ".markdown-reading-view .metadata-container"
+				: ".markdown-source-view .metadata-container"
+		);
+	}
+
 	private foldActive(): void {
 		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
 		const file = view?.file;
@@ -319,11 +358,7 @@ export class FoldPropertiesModule extends Component {
 
 	private async apply(view: MarkdownView, file: TFile, tries: number): Promise<void> {
 		if (this.stopped || view.file !== file) return;
-		const shown = view.containerEl.querySelector<HTMLElement>(
-			view.getMode() === "preview"
-				? ".markdown-reading-view .metadata-container"
-				: ".markdown-source-view .metadata-container"
-		);
+		const shown = this.propertiesIn(view);
 		if (!shown) {
 			// A long note in Reading view can take a while to draw: look again, for a time.
 			if (tries < MAX_TRIES) this.later(view, () => void this.apply(view, file, tries + 1));

@@ -548,8 +548,8 @@ with it, one section each:
   study, tours and landmarks.
 - **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout** and
   **Fill in…**.
-- **This note** (Anvil-Tools): hidden properties, Note view's lock, and the inline glyphs
-  the note uses.
+- **This note** (Anvil-Tools): the note's properties folded or not, hidden properties,
+  Note view's lock, and the inline glyphs the note uses.
 - **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
@@ -561,12 +561,16 @@ Each row in **This note** and **Vault** shows only while its tool is on:
 
 | Row | Tool | What you can do |
 |---|---|---|
+| **Properties** | Fold properties | See whether the note's properties are folded, and why they fold or not when it opens; **Fold** or **Unfold** them now. |
 | **Hidden properties** | Hidden properties | **Show hidden properties**, or **Hide them again**. |
 | **Note view** | Note view, with **Lock notes with a property** on | **Lock** the note, or **Unlock for now** and **Remove the lock**. |
 | **Inline glyphs** | Inline glyphs | See which of your glyphs the note uses, and how often. |
 | **Vault backup** | Vault backup (Desktop only) | See when the last backup was, **Back up now**, **Show backups**. |
 | **Trash** | Trash manager | See how many items are in the trash, **Open trash**. |
 | **Spelling list** | Spelling list (Desktop only) | **Open list**. |
+
+The time of the last backup is updated every minute, and the trash is counted again
+whenever files are deleted or brought back.
 
 ## Settings
 

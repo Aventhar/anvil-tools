@@ -462,7 +462,7 @@ Anvil-Tools is part of the **Anvil suite**: plugins for Obsidian by the same aut
 |---|---|
 | [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) | Design a page once and reuse it across notes, filled from each note's properties or typed in place. |
 | [Anvil-Tools](https://github.com/Aventhar/anvil-tools) | Everyday helpers, each off until you want it: fonts, glyphs, folding, views, backups and more. |
-| [Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks) *(beta, through BRAT)* | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
+| [Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks) | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
 
 What they share:
 
@@ -518,8 +518,11 @@ module off stops it at once; nothing needs reloading.
 
 ## What it touches
 
-Anvil-Tools makes no network requests, and has no telemetry and no remote code. Its
-own settings are in `.obsidian/plugins/anvil-tools/data.json`.
+Anvil-Tools has no telemetry and no remote code, and sends nothing about you or your
+vault anywhere. It makes a network request in one case only: when the glyph picker
+shows the characters of a font that your theme or a CSS snippet loads from a web
+address (`http:` or `https:`), it downloads that font file to read it. Its own
+settings are in `.obsidian/plugins/anvil-tools/data.json`.
 
 Fold properties changes only what's on screen: it clicks the properties
 header as you would, and Obsidian remembers that fold as it would yours. It reads

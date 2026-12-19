@@ -1,20 +1,24 @@
 /**
  * Anvil-Tools' sections of the Anvil sidebar (src/kit/sidebar.ts):
  *
- * - This note: the tools that act on the note in front. Hidden properties shown or
- *   not, Note view's lock, and the inline glyphs the note uses.
+ * - This note: the tools that act on the note in front. Its properties folded or not
+ *   (and why, as it opens), hidden properties shown or not, Note view's lock, and the
+ *   inline glyphs the note uses.
  * - Vault: the tools for the whole vault. The last backup and Back up now, the
- *   trash, and the spelling list. Folded at first.
+ *   trash, and the spelling list. Folded at first. The backup's time is told again
+ *   each minute, and the trash counted again when files are deleted or come back.
  *
  * Each row shows only while its tool is on, and a section with no row is hidden.
  */
 
-import { App, Component, MarkdownView, Setting, TFile, moment } from "obsidian";
+import { App, Component, MarkdownView, Setting, TFile } from "obsidian";
 import { SIDEBAR_ORDER, SidebarNote, SidebarSection } from "./kit/sidebar";
 import { AnvilToolsData } from "./settings";
 import { HiddenPropertiesModule } from "./modules/hidden-properties";
 import { NoteDefaultViewModule, isLocked, viewFacts } from "./modules/note-default-view";
 import { StyledSymbolsModule } from "./modules/styled-symbols";
+import { FoldPropertiesModule } from "./modules/fold-properties";
+import { TOOLS_MODULES } from "./kit";
 import { VaultBackupModule } from "./modules/vault-backup";
 import { ObsidianTrashModule, TrashModal } from "./modules/obsidian-trash";
 import { SpellcheckDictionaryModule } from "./modules/spellcheck-dictionary";
@@ -43,6 +47,22 @@ export function glyphsIn(text: string, matches: string[]): Array<{ match: string
 	return found.sort((a, b) => b.count - a.count || a.match.localeCompare(b.match));
 }
 
+/** How long ago `at` was, in words: "just now", "5 minutes ago", "yesterday". */
+export function sinceText(at: number, now: number): string {
+	const minutes = Math.floor((now - at) / 60_000);
+	if (minutes < 1) return "just now";
+	if (minutes < 60) return minutes === 1 ? "a minute ago" : `${minutes} minutes ago`;
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) return hours === 1 ? "an hour ago" : `${hours} hours ago`;
+	const days = Math.floor(hours / 24);
+	return days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+/** The trash's size in words. */
+export function trashText(count: number): string {
+	return count === 0 ? "Empty." : count === 1 ? "1 item." : `${count} items.`;
+}
+
 export function toolsSections(host: ToolsSectionHost): SidebarSection[] {
 	return [noteSection(host), vaultSection(host)];
 }
@@ -61,6 +81,7 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 				return module && host.data().noteView.lockOn ? module : null;
 			};
 			const glyphs = (): StyledSymbolsModule | null => as(host.running("styled-symbols"), StyledSymbolsModule);
+			const fold = (): FoldPropertiesModule | null => as(host.running(TOOLS_MODULES.foldProperties), FoldPropertiesModule);
 			let shown: TFile | null = null;
 
 			const draw = (note: SidebarNote): void => {
@@ -68,6 +89,23 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 				const file = note.file;
 				if (!file) return;
 				const view = note.leaf?.view instanceof MarkdownView ? note.leaf.view : undefined;
+
+				const foldModule = fold();
+				const folded = foldModule && view ? foldModule.isFolded(view) : null;
+				if (foldModule && view && folded !== null) {
+					const setting = new Setting(el)
+						.setName("Properties")
+						.setDesc(folded ? "Folded." : "Open.")
+						.addButton((b) => {
+							b.setButtonText(folded ? "Unfold" : "Fold").onClick(() => {
+								foldModule.toggle(view);
+								draw(note);
+							});
+						});
+					void foldModule.reasonFor(view).then((reason) => {
+						if (file === shown && reason) setting.setDesc(`${folded ? "Folded" : "Open"}. ${reason}`);
+					});
+				}
 
 				const hiddenModule = hidden();
 				if (hiddenModule) {
@@ -121,7 +159,7 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 			});
 
 			return {
-				shows: (note) => note.file?.extension === "md" && (hidden() !== null || noteView() !== null || glyphs() !== null),
+				shows: (note) => note.file?.extension === "md" && (fold() !== null || hidden() !== null || noteView() !== null || glyphs() !== null),
 				update(note) {
 					shown = note.file;
 					draw(note);
@@ -148,38 +186,55 @@ function vaultSection(host: ToolsSectionHost): SidebarSection {
 			const trash = (): ObsidianTrashModule | null => as(host.running("obsidian-trash"), ObsidianTrashModule);
 			const spelling = (): SpellcheckDictionaryModule | null => as(host.running("spellcheck-dictionary"), SpellcheckDictionaryModule);
 
+			let backupSetting: Setting | null = null;
+			let trashSetting: Setting | null = null;
+
+			const tellBackup = (module: VaultBackupModule): void => {
+				const at = module.lastBackupAt();
+				backupSetting?.setDesc(at ? `Last backup ${sinceText(at, Date.now())}.` : "No backup yet.");
+			};
+			const countTrash = (module: ObsidianTrashModule): void => {
+				const setting = trashSetting;
+				void module.count().then((count) => {
+					if (setting && setting === trashSetting) setting.setDesc(trashText(count));
+				});
+			};
+
 			const draw = (): void => {
 				el.empty();
+				backupSetting = null;
+				trashSetting = null;
 				const backupModule = backup();
 				if (backupModule) {
-					const at = backupModule.lastBackupAt();
-					new Setting(el)
+					backupSetting = new Setting(el)
 						.setName("Vault backup")
-						.setDesc(at ? `Last backup ${moment(at).fromNow()}.` : "No backup yet.")
-						.addButton((b) =>
+						.addButton((b) => {
 							b.setButtonText("Back up now").onClick(async () => {
 								b.setDisabled(true);
 								await backupModule.backUp();
 								draw();
-							})
-						)
-						.addButton((b) => b.setButtonText("Show backups").onClick(() => void backupModule.showBackups()));
+							});
+						})
+						.addButton((b) => {
+							b.setButtonText("Show backups").onClick(() => void backupModule.showBackups());
+						});
+					tellBackup(backupModule);
 				}
 				const trashModule = trash();
 				if (trashModule) {
-					const setting = new Setting(el)
+					trashSetting = new Setting(el)
 						.setName("Trash")
 						.setDesc("")
-						.addButton((b) => b.setButtonText("Open trash").onClick(() => new TrashModal(trashModule).open()));
-					void trashModule.entries().then((entries) => {
-						setting.setDesc(entries.length === 0 ? "Empty." : entries.length === 1 ? "1 item." : `${entries.length} items.`);
-					});
+						.addButton((b) => {
+							b.setButtonText("Open trash").onClick(() => new TrashModal(trashModule, () => countTrash(trashModule)).open());
+						});
+					countTrash(trashModule);
 				}
 				const spellingModule = spelling();
 				if (spellingModule) {
-					new Setting(el)
-						.setName("Spelling list")
-						.addButton((b) => b.setButtonText("Open list").onClick(() => void spellingModule.openNote()));
+					new Setting(el).setName("Spelling list").addButton((b) => {
+						b.setButtonText("Open list").onClick(() => void spellingModule.openNote());
+					});
 				}
 			};
 
@@ -189,12 +244,32 @@ function vaultSection(host: ToolsSectionHost): SidebarSection {
 			};
 			const stopModules = host.onModulesChanged(redraw);
 
+			// The backup's time, told again each minute: a scheduled backup shows within one.
+			const ticking = window.setInterval(() => {
+				const module = backup();
+				if (module) tellBackup(module);
+			}, 60_000);
+
+			// The trash, counted again a moment after files are deleted or come back.
+			let counting = 0;
+			const recount = (): void => {
+				window.clearTimeout(counting);
+				counting = window.setTimeout(() => {
+					const module = trash();
+					if (module) countTrash(module);
+				}, 500);
+			};
+			const vaultEvents = [host.app.vault.on("delete", recount), host.app.vault.on("create", recount)];
+
 			return {
 				shows: () => backup() !== null || trash() !== null || spelling() !== null,
 				// Not about the note: drawn again when shown for another, for fresh times and counts.
 				update: () => draw(),
 				close() {
 					stopModules();
+					window.clearInterval(ticking);
+					window.clearTimeout(counting);
+					for (const ref of vaultEvents) host.app.vault.offref(ref);
 					el.empty();
 				},
 			};

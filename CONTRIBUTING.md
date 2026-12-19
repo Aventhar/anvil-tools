@@ -47,7 +47,8 @@ The release workflow runs the same checks. Some things to keep in mind:
 - **Notes are the user's.** A module writes to notes only when the user asks it to,
   and never loses text it can't parse. Keep it that way; see
   [What it touches](docs/REFERENCE.md#what-it-touches).
-- **No network or remote code.**
+- **No network or remote code.** The one request it makes, the glyph picker downloading
+  a web font your theme or a snippet loads, happens only when you browse that font.
 - **`src/kit/` is generated.** Change it in anvil-kit and sync.
 - **Tests.** Logic that runs without Obsidian belongs in `test/`. Add or update
   tests with your change.

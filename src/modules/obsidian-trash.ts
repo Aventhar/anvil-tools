@@ -162,6 +162,14 @@ export class ObsidianTrashModule extends Component {
 		return option === undefined || option === "local";
 	}
 
+	/** How many entries the trash holds: quick, without sizes or records. */
+	async count(): Promise<number> {
+		const adapter = this.app.vault.adapter;
+		if (!(await adapter.exists(TRASH_FOLDER))) return 0;
+		const listing = await adapter.list(TRASH_FOLDER);
+		return listing.files.length + listing.folders.length;
+	}
+
 	/** What is in the trash, newest first. */
 	entries(): Promise<TrashEntry[]> {
 		return this.enqueue(() => this.read([]));
@@ -371,7 +379,11 @@ class FolderPickerModal extends FuzzySuggestModal<TFolder> {
 
 /** The trash, item by item, with restore and delete for each, and empty for all. */
 export class TrashModal extends Modal {
-	constructor(private module: ObsidianTrashModule) {
+	/** `closed` is called when the dialog closes, so what shows the trash can count it again. */
+	constructor(
+		private module: ObsidianTrashModule,
+		private closed?: () => void
+	) {
 		super(module.app);
 	}
 
@@ -383,6 +395,7 @@ export class TrashModal extends Modal {
 
 	onClose(): void {
 		this.contentEl.empty();
+		this.closed?.();
 	}
 
 	private async draw(): Promise<void> {

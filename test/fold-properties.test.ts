@@ -4,6 +4,7 @@ import {
 	NEW_NOTE_MS,
 	NoteFacts,
 	decide,
+	foldReason,
 	defaultFoldSettings,
 	formatPropertyRules,
 	parsePropertyRules,
@@ -276,6 +277,24 @@ describe("module settings", () => {
 				const key = (setting as { control?: { key: string } }).control?.key;
 				expect(key && module.controls[key]).toBeTruthy();
 			}
+		}
+	});
+});
+
+describe("why a note folds, for the Anvil sidebar", () => {
+	it("names the note's own property first, then a layout, then the rules", () => {
+		expect(foldReason(note({ properties: { a: 1, "fold-properties": true } }), settings())).toBe('Its own "fold-properties" folds them as it opens.');
+		expect(foldReason(note({ properties: { a: 1, "fold-properties": "no" } }), settings())).toBe('Its own "fold-properties" keeps them open.');
+		expect(foldReason(note({ hasLayout: true }), settings({ leaveLayoutsOpen: true }))).toBe("Kept open as it opens, since it holds a layout.");
+		expect(foldReason(note(), settings())).toBe("Your rules fold them as it opens.");
+		expect(foldReason(note({ properties: props(0) }), settings())).toBe("Your rules leave them as they open.");
+	});
+
+	it("agrees with what decide does", () => {
+		for (const facts of [note(), note({ hasLayout: true }), note({ properties: { a: 1, "fold-properties": false } }), note({ path: "Skip/N.md" })]) {
+			const s = settings({ leaveLayoutsOpen: true, skipFolders: ["Skip"] });
+			const folds = /folds? them as it opens/.test(foldReason(facts, s));
+			expect(folds).toBe(decide(facts, s) === "fold");
 		}
 	});
 });
