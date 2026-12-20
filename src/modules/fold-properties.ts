@@ -319,6 +319,24 @@ export class FoldPropertiesModule extends Component {
 		this.propertiesIn(view)?.querySelector<HTMLElement>(".metadata-properties-heading")?.click();
 	}
 
+	/**
+	 * Calls back when the properties in `view` fold or unfold, by any means (their own
+	 * heading included), until the returned function is called.
+	 */
+	watchFold(view: MarkdownView, callback: () => void): () => void {
+		const shown = this.propertiesIn(view);
+		if (!shown) return () => {};
+		let folded = shown.hasClass("is-collapsed");
+		const observer = new MutationObserver(() => {
+			const now = shown.hasClass("is-collapsed");
+			if (now === folded) return;
+			folded = now;
+			callback();
+		});
+		observer.observe(shown, { attributes: true, attributeFilter: ["class"] });
+		return () => observer.disconnect();
+	}
+
 	/** Why the note in `view` folds or not as it opens, in words. */
 	async reasonFor(view: MarkdownView): Promise<string> {
 		return view.file ? foldReason(await noteFacts(this.app, view.file, view), this.settings()) : "";

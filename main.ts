@@ -40,7 +40,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		fontsChanged: (renamed) => {
 			forgetGlyphLists();
 			this.fontEvents.trigger("changed", renamed);
-			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+			if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 		},
 		setEditorExtension: (id, extension) => {
 			if (extension) this.extensionsById.set(id, extension);
@@ -53,7 +53,7 @@ export default class AnvilToolsPlugin extends Plugin {
 			owner.registerEvent(this.moduleEvents.on("changed", () => callback()));
 		},
 		settingsChanged: () => {
-			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+			if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 		},
 	};
 
@@ -64,7 +64,7 @@ export default class AnvilToolsPlugin extends Plugin {
 	/** The modules switched on, each running as a child of the plugin. */
 	private running = new Map<string, Component>();
 
-	private readonly settingTab = new AnvilToolsSettingTab(this.app, this);
+	private readonly settingsTab = new AnvilToolsSettingTab(this.app, this);
 
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as SavedData | null;
@@ -77,7 +77,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		}
 
 		this.registerEditorExtension(this.editorExtensions);
-		this.addSettingTab(this.settingTab);
+		this.addSettingTab(this.settingsTab);
 		this.addModuleCommands();
 		this.syncModules();
 
@@ -111,7 +111,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		if (folder !== before) this.folderEvents.trigger("changed", folder, before, false);
 		this.syncModules();
 		this.moduleEvents.trigger("changed");
-		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+		if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 	}
 
 	async save(): Promise<void> {
@@ -220,7 +220,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		this.anvilFolderMoved(before);
 		this.folderEvents.trigger("changed", folder, before, true);
 		this.moduleEvents.trigger("changed");
-		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+		if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 	}
 
 	/**

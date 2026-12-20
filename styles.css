@@ -534,6 +534,29 @@ button.anvil-color-swatch:focus-visible {
 	margin-right: var(--anvil-space-5);
 }
 
+/* The Anvil sidebar's Inline glyphs row: each glyph the note uses, with its count,
+   opening its settings. */
+.at-sidebar-glyphs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--anvil-space-2);
+}
+
+.at-sidebar-glyph {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--anvil-space-2);
+}
+
+.at-sidebar-glyph-shown {
+	font-size: 1.2em;
+}
+
+.at-sidebar-glyph-count {
+	color: var(--text-muted);
+	font-size: var(--anvil-text-small);
+}
+
 /* The glyph form's Character box, drawn in the glyph's font. The picker itself is the
    kit's (anvil-glyph-, with the tokens). */
 .at-glyph-input {

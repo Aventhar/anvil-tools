@@ -2,8 +2,9 @@
  * Anvil-Tools' sections of the Anvil sidebar (src/kit/sidebar.ts):
  *
  * - This note: the tools that act on the note in front. Its properties folded or not
- *   (and why, as it opens), hidden properties shown or not, Note view's lock, and the
- *   inline glyphs the note uses.
+ *   (and why, as it opens; told again however they're folded), hidden properties shown
+ *   or not, Note view's lock, and the inline glyphs the note uses, each opening its own
+ *   settings.
  * - Vault: the tools for the whole vault. The last backup and Back up now, the
  *   trash, and the spelling list. Folded at first. The backup's time is told again
  *   each minute, and the trash counted again when files are deleted or come back.
@@ -17,6 +18,8 @@ import { AnvilToolsData } from "./settings";
 import { HiddenPropertiesModule } from "./modules/hidden-properties";
 import { NoteDefaultViewModule, isLocked, viewFacts } from "./modules/note-default-view";
 import { StyledSymbolsModule } from "./modules/styled-symbols";
+import { SymbolRuleModal } from "./symbols/rule-modal";
+import { renderSymbol } from "./symbols/display";
 import { FoldPropertiesModule } from "./modules/fold-properties";
 import { TOOLS_MODULES } from "./kit";
 import { VaultBackupModule } from "./modules/vault-backup";
@@ -83,9 +86,13 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 			const glyphs = (): StyledSymbolsModule | null => as(host.running("styled-symbols"), StyledSymbolsModule);
 			const fold = (): FoldPropertiesModule | null => as(host.running(TOOLS_MODULES.foldProperties), FoldPropertiesModule);
 			let shown: TFile | null = null;
+			/** Stops watching the shown note's properties fold, for the row drawn last. */
+			let stopWatching = (): void => {};
 
 			const draw = (note: SidebarNote): void => {
 				el.empty();
+				stopWatching();
+				stopWatching = () => {};
 				const file = note.file;
 				if (!file) return;
 				const view = note.leaf?.view instanceof MarkdownView ? note.leaf.view : undefined;
@@ -97,11 +104,10 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 						.setName("Properties")
 						.setDesc(folded ? "Folded." : "Open.")
 						.addButton((b) => {
-							b.setButtonText(folded ? "Unfold" : "Fold").onClick(() => {
-								foldModule.toggle(view);
-								draw(note);
-							});
+							b.setButtonText(folded ? "Unfold" : "Fold").onClick(() => foldModule.toggle(view));
 						});
+					// However they're folded, from here or their own heading, the row follows.
+					stopWatching = foldModule.watchFold(view, () => draw(note));
 					void foldModule.reasonFor(view).then((reason) => {
 						if (file === shown && reason) setting.setDesc(`${folded ? "Folded" : "Open"}. ${reason}`);
 					});
@@ -139,11 +145,32 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 					const setting = new Setting(el).setName("Inline glyphs").setDesc("Looking…");
 					void app.vault.cachedRead(file).then((text) => {
 						if (file !== shown) return;
+						const rules = glyphModule.rules();
 						const found = glyphsIn(
 							text,
-							glyphModule.rules().map((r) => r.match)
+							rules.map((r) => r.match)
 						);
-						setting.setDesc(found.length ? found.map((g) => `${g.match} ×${g.count}`).join(", ") : "None of your glyphs is in this note.");
+						if (found.length === 0) {
+							setting.setDesc("None of your glyphs is in this note.");
+							return;
+						}
+						setting.setDesc("Select one to change it.");
+						const list = setting.controlEl.createDiv({ cls: "at-sidebar-glyphs" });
+						for (const { match, count } of found) {
+							const rule = rules.find((r) => r.match === match);
+							if (!rule) continue;
+							const button = list.createEl("button", { cls: "at-sidebar-glyph", attr: { "aria-label": `Change the glyph for ${match}` } });
+							button.createSpan({ cls: "at-sidebar-glyph-shown" }).append(renderSymbol(rule, rule.replace ? rule.show : rule.match, glyphModule.resourceUrl));
+							button.createSpan({ cls: "at-sidebar-glyph-count", text: `×${count}` });
+							button.addEventListener("click", () => {
+								// Drawn again on close, so a glyph changed shows changed.
+								new SymbolRuleModal(glyphModule, rule, false)
+									.setCloseCallback(() => {
+										if (file === shown) draw(note);
+									})
+									.open();
+							});
+						}
 					});
 				}
 			};
@@ -157,6 +184,11 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 			const onMetadata = app.metadataCache.on("changed", (file) => {
 				if (file === shown) redraw();
 			});
+			// Switching between Reading and editing draws the note's properties anew.
+			const onLayout = app.workspace.on("layout-change", () => {
+				const note = panel.note();
+				if (note.file && note.file === shown) draw(note);
+			});
 
 			return {
 				shows: (note) => note.file?.extension === "md" && (fold() !== null || hidden() !== null || noteView() !== null || glyphs() !== null),
@@ -166,7 +198,9 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 				},
 				close() {
 					stopModules();
+					stopWatching();
 					app.metadataCache.offref(onMetadata);
+					app.workspace.offref(onLayout);
 					el.empty();
 				},
 			};
