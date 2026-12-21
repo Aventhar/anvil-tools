@@ -25,6 +25,9 @@ import { TOOLS_MODULES } from "./kit";
 import { VaultBackupModule } from "./modules/vault-backup";
 import { ObsidianTrashModule, TrashModal } from "./modules/obsidian-trash";
 import { SpellcheckDictionaryModule } from "./modules/spellcheck-dictionary";
+import { NoteStylesModule } from "./modules/note-styles";
+import { NoteStyleModal } from "./notestyles/style-modal";
+import { chooseNoteStyle } from "./notestyles/commands";
 
 export const NOTE_SECTION_ID = "anvil-tools.note";
 export const VAULT_SECTION_ID = "anvil-tools.vault";
@@ -85,6 +88,7 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 			};
 			const glyphs = (): StyledSymbolsModule | null => as(host.running("styled-symbols"), StyledSymbolsModule);
 			const fold = (): FoldPropertiesModule | null => as(host.running(TOOLS_MODULES.foldProperties), FoldPropertiesModule);
+			const styles = (): NoteStylesModule | null => as(host.running("note-styles"), NoteStylesModule);
 			let shown: TFile | null = null;
 			/** Stops watching the shown note's properties fold, for the row drawn last. */
 			let stopWatching = (): void => {};
@@ -140,6 +144,19 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 					}
 				}
 
+				const styleModule = styles();
+				if (styleModule) {
+					const setting = new Setting(el).setName("Note style").setDesc("Looking…");
+					void styleModule.choiceFor(file).then((choice) => {
+						if (file !== shown) return;
+						setting.setDesc(choice ? `${choice.style.name}. ${choice.why}` : "None: the theme's look.");
+						setting.addButton((b) =>
+							b.setButtonText("Choose…").onClick(() => chooseNoteStyle(styleModule, file))
+						);
+						if (choice) setting.addButton((b) => b.setButtonText("Edit").onClick(() => new NoteStyleModal(styleModule, choice.style).open()));
+					});
+				}
+
 				const glyphModule = glyphs();
 				if (glyphModule) {
 					const setting = new Setting(el).setName("Inline glyphs").setDesc("Looking…");
@@ -191,7 +208,7 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 			});
 
 			return {
-				shows: (note) => note.file?.extension === "md" && (fold() !== null || hidden() !== null || noteView() !== null || glyphs() !== null),
+				shows: (note) => note.file?.extension === "md" && (fold() !== null || hidden() !== null || noteView() !== null || glyphs() !== null || styles() !== null),
 				update(note) {
 					shown = note.file;
 					draw(note);

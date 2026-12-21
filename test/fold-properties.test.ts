@@ -207,7 +207,7 @@ describe("settings", () => {
 		} as never);
 		expect(data.modules["fold-properties"]).toBe(true);
 		// Saved by version 1, before the anv- prefix: the old name its notes use is kept.
-		expect(data.foldProperties).toEqual({ ...defaultFoldSettings(), folders: ["A"], overrideProperty: "fold-properties" });
+		expect(data.foldProperties).toEqual({ ...defaultFoldSettings(), folders: ["A"], overrideProperty: "fold-properties", formerOverrideProperties: [] });
 		expect((data as unknown as { future: number }).future).toBe(1);
 		expect(data.dataVersion).toBe(DATA_VERSION);
 	});
@@ -257,6 +257,7 @@ describe("module settings", () => {
 			skipProperties: [{ name: "status", value: "draft" }],
 			overrideOn: false,
 			overrideProperty: "collapse",
+			formerOverrideProperties: ["anv-fold-properties"],
 		});
 		fold.controls["fold-properties.overrideProperty"].set(data, "  ");
 		expect(data.foldProperties.overrideProperty).toBe("anv-fold-properties");

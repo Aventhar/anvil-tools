@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { loadSettings } from "../src/settings";
+import { pruneFormer, renameProperty, setPropertyPrefix } from "../src/property-names";
+import { decide } from "../src/modules/fold-properties";
+import { isLocked } from "../src/modules/note-default-view";
+
+describe("owned property names", () => {
+	it("start with the prefix, anv- unless changed", () => {
+		const data = loadSettings(null);
+		expect(data.propertyPrefix).toBe("anv-");
+		setPropertyPrefix(data, "anv.");
+		expect(data.foldProperties.overrideProperty).toBe("anv.fold-properties");
+		expect(data.noteView).toMatchObject({ overrideProperty: "anv.default-view", lockProperty: "anv.locked" });
+		expect(data.noteView.formerLockProperties).toEqual(["anv-locked"]);
+	});
+
+	it("leave a name of the person's own alone when the prefix changes", () => {
+		const data = loadSettings(null);
+		renameProperty(data, "lock", "frozen");
+		setPropertyPrefix(data, "x-");
+		expect(data.noteView.lockProperty).toBe("frozen");
+		expect(data.noteView.overrideProperty).toBe("x-default-view");
+	});
+
+	it("still read a name a property had, until no note uses it", () => {
+		const data = loadSettings(null);
+		data.noteView.lockOn = true;
+		renameProperty(data, "lock", "frozen");
+		expect(isLocked({ "anv-locked": true }, data.noteView)).toBe(true);
+		expect(isLocked({ frozen: "yes" }, data.noteView)).toBe(true);
+		const note = { path: "a.md", tags: [], properties: { "anv-fold-properties": false, x: 1 }, hasLayout: false, ageMs: 1e9, view: "editing" as const };
+		renameProperty(data, "fold", "collapse");
+		expect(decide(note, data.foldProperties)).toBe("open");
+		pruneFormer(data, new Set(["anv-fold-properties"]));
+		expect(data.noteView.formerLockProperties).toEqual([]);
+		expect(data.foldProperties.formerOverrideProperties).toEqual(["anv-fold-properties"]);
+	});
+
+	it("keep their settings across saving and loading, and refuse a prefix YAML can't hold", () => {
+		const data = loadSettings(null);
+		setPropertyPrefix(data, "a b");
+		expect(data.propertyPrefix).toBe("anv-");
+		setPropertyPrefix(data, "");
+		const again = loadSettings(JSON.parse(JSON.stringify(data)) as typeof data);
+		expect(again.propertyPrefix).toBe("");
+		expect(again.noteView.lockProperty).toBe("locked");
+		expect(again.noteView.formerLockProperties).toEqual(["anv-locked"]);
+	});
+});

@@ -8,6 +8,7 @@
  * about it.
  */
 
+import { renameProperty } from "../property-names";
 import { Component, Notice, Setting, SettingDefinition } from "obsidian";
 import { TOOLS_MODULES } from "../kit";
 import { AnvilToolsData } from "../settings";
@@ -38,13 +39,17 @@ import { FontExportModal } from "../fonts/export-modal";
 import { describeFace } from "../fonts/font-files";
 import { fontLabel } from "../kit";
 import { StyledSymbolsModule } from "./styled-symbols";
-import { NoteDefaultViewModule, NoteViewSettings } from "./note-default-view";
+import { NoteDefaultViewModule } from "./note-default-view";
 import { TabTidyModule } from "./tab-tidy";
 import { VaultBackupModule } from "./vault-backup";
 import { BackupSchedule, MAX_KEPT, VaultBackupSettings, keepCountFrom, parseSkipFolders } from "../backup/rules";
 import { HiddenPropertiesModule, HiddenPropertiesSettings, parsePropertyNames } from "./hidden-properties";
 import { BaseStylesModule } from "./base-styles";
 import { baseStyleRows } from "./base-styles-rows";
+import { NoteStylesModule } from "./note-styles";
+import { noteStyleRows } from "../notestyles/rows";
+import { NoteStyleModal } from "../notestyles/style-modal";
+import { chooseNoteStyle, editNoteStyle } from "../notestyles/commands";
 import { renderSymbol } from "../symbols/display";
 import { emojiName, iconName } from "../kit";
 import { SymbolRuleModal } from "../symbols/rule-modal";
@@ -450,13 +455,12 @@ function viewToggle(field: "overrideOn" | "leaveNewAlone" | "lockOn"): ModuleCon
 }
 
 /** A note view property name, back to its default when cleared. */
-function viewPropertyName(field: "overrideProperty" | "lockProperty", fallback: NoteViewSettings[typeof field]): ModuleControl {
+function viewPropertyName(field: "overrideProperty" | "lockProperty"): ModuleControl {
+	const which = field === "lockProperty" ? "lock" : "view";
 	return {
 		get: (data) => data.noteView[field],
-		set: (data, value) => {
-			const name = typeof value === "string" ? value.trim() : "";
-			data.noteView[field] = name || fallback;
-		},
+		// The name it had is kept and still read: notes that use it aren't left behind.
+		set: (data, value) => renameProperty(data, which, value),
 	};
 }
 
@@ -639,11 +643,8 @@ export const MODULES: ToolModule[] = sortedByName([
 			},
 			"fold-properties.overrideProperty": {
 				get: (data) => data.foldProperties.overrideProperty,
-				set: (data, value) => {
-					// Empty falls back to the default name; switching it off is the toggle's job.
-					const name = typeof value === "string" ? value.trim() : "";
-					data.foldProperties.overrideProperty = name || "anv-fold-properties";
-				},
+				// Empty falls back to the prefix and its name; switching it off is the toggle's job.
+				set: (data, value) => renameProperty(data, "fold", value),
 			},
 			"fold-properties.minProperties": {
 				get: (data) => data.foldProperties.minProperties,
@@ -739,6 +740,40 @@ export const MODULES: ToolModule[] = sortedByName([
 		settings: [],
 		controls: {},
 		rows: baseStyleRows,
+	},
+	{
+		id: "note-styles",
+		name: "Note styles",
+		description:
+			"Styles you make and name, for notes without a layout: the background, a picture behind the note or a page with a border, " +
+			"the text, headings, quotes, lists, tables and properties. A note gets one by its property, its tags, its folder or the default.",
+		create: (ctx) => new NoteStylesModule(ctx),
+		settings: [],
+		controls: {},
+		rows: noteStyleRows,
+		commands: [
+			{
+				id: "choose",
+				name: "Choose this note's style",
+				run: (component) => {
+					if (component instanceof NoteStylesModule) chooseNoteStyle(component);
+				},
+			},
+			{
+				id: "edit",
+				name: "Edit this note's style",
+				run: (component) => {
+					if (component instanceof NoteStylesModule) void editNoteStyle(component);
+				},
+			},
+			{
+				id: "new",
+				name: "New note style",
+				run: (component) => {
+					if (component instanceof NoteStylesModule) new NoteStyleModal(component, null).open();
+				},
+			},
+		],
 	},
 	{
 		id: "spellcheck-dictionary",
@@ -917,9 +952,9 @@ export const MODULES: ToolModule[] = sortedByName([
 			"note-default-view.editingTags": viewListControl("editingTags", parseTags),
 			"note-default-view.leaveNewAlone": viewToggle("leaveNewAlone"),
 			"note-default-view.overrideOn": viewToggle("overrideOn"),
-			"note-default-view.overrideProperty": viewPropertyName("overrideProperty", "anv-default-view"),
+			"note-default-view.overrideProperty": viewPropertyName("overrideProperty"),
 			"note-default-view.lockOn": viewToggle("lockOn"),
-			"note-default-view.lockProperty": viewPropertyName("lockProperty", "anv-locked"),
+			"note-default-view.lockProperty": viewPropertyName("lockProperty"),
 		},
 		commands: [
 			onNoteView("lock", "Lock this note", (m) => m.lockActive()),

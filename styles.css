@@ -295,6 +295,17 @@ button.anvil-color-swatch:focus-visible {
 	color: var(--anvil-faint);
 }
 
+/* A section with nothing for the note: its heading stays, and a line says so. */
+.anvil-sidebar-idle {
+	padding: var(--anvil-space-1) 0 0 var(--anvil-space-5);
+	font-size: var(--anvil-text-small);
+	color: var(--anvil-faint);
+}
+
+.anvil-sidebar-section.is-folded .anvil-sidebar-idle {
+	display: none;
+}
+
 .anvil-sidebar-section {
 	border-top: 1px solid var(--anvil-border);
 	padding-top: var(--anvil-space-3);
@@ -663,4 +674,75 @@ body:not(.at-showing-hidden-properties) .metadata-container.at-all-properties-hi
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 	font-weight: var(--font-semibold);
+}
+
+/* ------------------------------------------------------------- note styles -- */
+
+/*
+ * A note style sets Obsidian's own variables on the note's tab; these rules are for
+ * what has none. Each applies while its class is on the tab.
+ */
+
+/*
+ * Obsidian sets the text's color and font once, for the whole window: a styled note
+ * reads them again, so its own take.
+ */
+.at-note-styled > .view-content {
+	color: var(--text-normal);
+	font-family: var(--font-text);
+}
+
+.at-note-styled .cm-s-obsidian,
+.at-note-styled .markdown-rendered {
+	font-family: var(--font-text);
+}
+
+/* A picture behind the note, faded toward the background color, still as the note scrolls. */
+.at-note-styled.at-ns-image > .view-content {
+	background-image: linear-gradient(
+			color-mix(in srgb, var(--background-primary) var(--at-ns-image-fade, 0%), transparent),
+			color-mix(in srgb, var(--background-primary) var(--at-ns-image-fade, 0%), transparent)
+		),
+		var(--at-ns-image);
+	background-position: center;
+	background-size: auto, var(--at-ns-image-size, cover);
+	background-repeat: no-repeat, var(--at-ns-image-repeat, no-repeat);
+}
+
+.at-note-styled.at-ns-image .markdown-preview-view,
+.at-note-styled.at-ns-image .markdown-source-view,
+.at-note-styled.at-ns-image .cm-scroller,
+.at-note-styled.at-ns-image .cm-editor {
+	background-color: transparent;
+}
+
+/* A page of its own: paper, a border, round corners and a shadow, around the note's column. */
+.at-note-styled.at-ns-page .markdown-preview-sizer,
+.at-note-styled.at-ns-page .cm-sizer {
+	box-sizing: border-box;
+	margin-block: var(--size-4-6, 24px);
+	padding: var(--at-ns-page-padding, 24px) var(--at-ns-page-padding, 32px);
+	border: var(--at-ns-page-border-width, 1px) var(--at-ns-page-border-style, solid) var(--at-ns-page-border-color, transparent);
+	border-radius: var(--at-ns-page-radius, 0);
+	background-color: var(--at-ns-page-color, transparent);
+	box-shadow: var(--at-ns-page-shadow, none);
+}
+
+/* A line under the first two levels of heading. */
+.at-note-styled.at-ns-heading-rule .markdown-rendered h1,
+.at-note-styled.at-ns-heading-rule .markdown-rendered h2,
+.at-note-styled.at-ns-heading-rule .cm-line.HyperMD-header-1,
+.at-note-styled.at-ns-heading-rule .cm-line.HyperMD-header-2 {
+	padding-bottom: 0.2em;
+	border-bottom: 1px solid var(--at-ns-heading-rule);
+}
+
+/* The properties' heading, and a box around them when they have a border color. */
+.at-note-styled.at-ns-props-title-color .metadata-properties-heading,
+.at-note-styled.at-ns-props-title-color .metadata-properties-title {
+	color: var(--at-ns-props-title-color);
+}
+
+.at-note-styled.at-ns-props-border-color .metadata-container {
+	border-style: solid;
 }

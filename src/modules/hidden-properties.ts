@@ -43,11 +43,12 @@ export function parsePropertyNames(text: string): string[] {
  */
 export function toolPropertyNames(data: AnvilToolsData): string[] {
 	const names: string[] = [];
-	if (data.modules["fold-properties"] && data.foldProperties.overrideOn) names.push(data.foldProperties.overrideProperty);
+	if (data.modules["fold-properties"] && data.foldProperties.overrideOn) names.push(data.foldProperties.overrideProperty, ...(data.foldProperties.formerOverrideProperties ?? []));
 	if (data.modules["note-default-view"]) {
-		if (data.noteView.overrideOn) names.push(data.noteView.overrideProperty);
-		if (data.noteView.lockOn) names.push(data.noteView.lockProperty);
+		if (data.noteView.overrideOn) names.push(data.noteView.overrideProperty, ...(data.noteView.formerOverrideProperties ?? []));
+		if (data.noteView.lockOn) names.push(data.noteView.lockProperty, ...(data.noteView.formerLockProperties ?? []));
 	}
+	if (data.modules["note-styles"]) names.push(data.noteStyles.property, ...(data.noteStyles.formerProperties ?? []));
 	return names.map((name) => name.trim().toLowerCase()).filter(Boolean);
 }
 

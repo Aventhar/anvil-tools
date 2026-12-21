@@ -1,3 +1,4 @@
+import { OWNED_KEYS, formerOf, pruneFormer, setPropertyPrefix } from "./src/property-names";
 import type { Extension } from "@codemirror/state";
 import {
 	App,
@@ -115,7 +116,18 @@ export default class AnvilToolsPlugin extends Plugin {
 	}
 
 	async save(): Promise<void> {
+		this.pruneFormerNames();
 		await this.saveData(this.data);
+	}
+
+	/** Lets go of names owned properties had that no note uses any more. */
+	private pruneFormerNames(): void {
+		if (!OWNED_KEYS.some((which) => formerOf(this.data, which).length)) return;
+		const used = new Set<string>();
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			for (const key of Object.keys(this.app.metadataCache.getFileCache(file)?.frontmatter ?? {})) used.add(key.toLowerCase());
+		}
+		pruneFormer(this.data, used);
 	}
 
 	isOn(id: string): boolean {
@@ -269,6 +281,7 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 
 	getControlValue(key: string): unknown {
 		if (key.startsWith("module:")) return this.plugin.isOn(key.slice("module:".length));
+		if (key === "general.propertyPrefix") return this.plugin.data.propertyPrefix;
 		return this.plugin.controlFor(key)?.get(this.plugin.data);
 	}
 
@@ -281,6 +294,12 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 		}
 		if (key === "general.folder") {
 			await this.plugin.setAnvilFolder(value);
+			return;
+		}
+		if (key === "general.propertyPrefix") {
+			setPropertyPrefix(this.plugin.data, value);
+			await this.plugin.save();
+			this.plugin.moduleEvents.trigger("changed");
 			return;
 		}
 		const control = this.plugin.controlFor(key);
@@ -308,6 +327,13 @@ class AnvilToolsSettingTab extends PluginSettingTab {
 						"Backups, Dictionary, Exports, Fonts, Raster, Vectors. Changing it moves them. Files you put elsewhere stay there. " +
 						"Other Anvil plugins use this folder too, unless told not to in their settings, and can change it.",
 					control: { type: "folder", key: "general.folder", placeholder: "Anvil" },
+				},
+				{
+					name: "Property prefix",
+					desc:
+						"What the properties the tools own start with, as in every Anvil plugin: anv- unless you change it. " +
+						"Blank for none. Each property's own name can be changed under its tool; notes that use a name it had still work.",
+					control: { type: "text", key: "general.propertyPrefix", placeholder: "anv-" },
 				},
 			],
 		};

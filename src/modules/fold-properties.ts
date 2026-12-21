@@ -34,6 +34,8 @@ export interface FoldSettings {
 	overrideOn: boolean;
 	/** That property's name. Empty: no note has one. */
 	overrideProperty: string;
+	/** Names it had: still read, until no note uses them. */
+	formerOverrideProperties?: string[];
 	/** Fold only when a note has at least this many properties. */
 	minProperties: number;
 	/** Leave a note made in the last minute open, ready to fill in. */
@@ -148,6 +150,15 @@ export function propertyOf(properties: Record<string, unknown>, name: string): {
 	return undefined;
 }
 
+/** An owned property's value: under its name, or else under a name it had. */
+export function ownedOf(properties: Record<string, unknown>, name: string, former: string[] = []): { value: unknown } | undefined {
+	for (const n of [name, ...former]) {
+		const found = n ? propertyOf(properties, n) : undefined;
+		if (found) return found;
+	}
+	return undefined;
+}
+
 const matchesRule = (properties: Record<string, unknown>, rule: PropertyRule): boolean => {
 	const found = propertyOf(properties, rule.name);
 	if (!found) return false;
@@ -196,7 +207,7 @@ export const hasTag = (noteTags: string[], wanted: string[]): boolean =>
 export function decide(note: NoteFacts, settings: FoldSettings): PropertiesOnOpen | undefined {
 	const overrideName = settings.overrideOn ? settings.overrideProperty.trim() : "";
 	if (overrideName) {
-		const own = readOverride(propertyOf(note.properties, overrideName)?.value);
+		const own = readOverride(ownedOf(note.properties, overrideName, settings.formerOverrideProperties)?.value);
 		if (own !== undefined) return own ? "fold" : "open";
 	}
 	if (note.hasLayout && settings.leaveLayoutsOpen) return "open";
@@ -210,7 +221,8 @@ export function decide(note: NoteFacts, settings: FoldSettings): PropertiesOnOpe
 	if (settings.tags.length > 0 && !hasTag(note.tags, settings.tags)) return undefined;
 	if (settings.properties.length > 0 && !matchesAny(note.properties, settings.properties)) return undefined;
 	// The note's own say isn't one of the properties it is folded for.
-	const count = Object.keys(note.properties).filter((key) => !overrideName || !sameText(key, overrideName)).length;
+	const own = overrideName ? [overrideName, ...(settings.formerOverrideProperties ?? [])] : [];
+	const count = Object.keys(note.properties).filter((key) => !own.some((n) => sameText(key, n))).length;
 	if (count === 0 || count < settings.minProperties) return undefined;
 
 	if (settings.view !== "both" && settings.view !== note.view) return undefined;
@@ -224,7 +236,7 @@ export function decide(note: NoteFacts, settings: FoldSettings): PropertiesOnOpe
 export function foldReason(note: NoteFacts, settings: FoldSettings): string {
 	const overrideName = settings.overrideOn ? settings.overrideProperty.trim() : "";
 	if (overrideName) {
-		const own = readOverride(propertyOf(note.properties, overrideName)?.value);
+		const own = readOverride(ownedOf(note.properties, overrideName, settings.formerOverrideProperties)?.value);
 		if (own !== undefined) return own ? `Its own "${overrideName}" folds them as it opens.` : `Its own "${overrideName}" keeps them open.`;
 	}
 	if (note.hasLayout && settings.leaveLayoutsOpen) return "Kept open as it opens, since it holds a layout.";

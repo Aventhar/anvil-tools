@@ -12,7 +12,7 @@
  */
 
 import { App, Component, MarkdownView, Notice, TFile, WorkspaceLeaf, getAllTags } from "obsidian";
-import { NEW_NOTE_MS, hasTag, inFolders, propertyOf, readOverride, unique } from "./fold-properties";
+import { NEW_NOTE_MS, hasTag, inFolders, ownedOf, readOverride, unique } from "./fold-properties";
 
 /**
  * Where a note opens. "editing" is whichever editing view Obsidian is set to open in;
@@ -33,12 +33,16 @@ export interface NoteViewSettings {
 	overrideOn: boolean;
 	/** That property's name. */
 	overrideProperty: string;
+	/** Names it had: still read, until no note uses them. */
+	formerOverrideProperties?: string[];
 	/** Leave a note made in the last minute in the view it opened in, ready to write in. */
 	leaveNewAlone: boolean;
 	/** Let a property lock a note in Reading view. */
 	lockOn: boolean;
 	/** That property's name. */
 	lockProperty: string;
+	/** Names it had: still read, until no note uses them. */
+	formerLockProperties?: string[];
 }
 
 export const DEFAULT_NOTE_VIEW_SETTINGS: Readonly<NoteViewSettings> = {
@@ -98,7 +102,7 @@ export function readView(value: unknown): NoteView | undefined {
 /** Whether a note is locked: its lock property is true or yes. */
 export function isLocked(properties: Record<string, unknown>, settings: NoteViewSettings): boolean {
 	const name = settings.lockOn ? settings.lockProperty.trim() : "";
-	return name !== "" && readOverride(propertyOf(properties, name)?.value) === true;
+	return name !== "" && readOverride(ownedOf(properties, name, settings.formerLockProperties)?.value) === true;
 }
 
 /**
@@ -117,7 +121,7 @@ export function decideView(note: ViewFacts, settings: NoteViewSettings): ViewDec
 
 	const overrideName = settings.overrideOn ? settings.overrideProperty.trim() : "";
 	if (overrideName) {
-		const own = readView(propertyOf(note.properties, overrideName)?.value);
+		const own = readView(ownedOf(note.properties, overrideName, settings.formerOverrideProperties)?.value);
 		if (own) return { view: own, locked: false };
 	}
 	if (settings.leaveNewAlone && note.ageMs < NEW_NOTE_MS) return undefined;
@@ -233,9 +237,10 @@ export class NoteDefaultViewModule extends Component {
 			new Notice("This note isn't locked.");
 			return;
 		}
-		const name = settings.lockProperty.trim().toLowerCase();
+		// Under its name, and any name it had.
+		const names = [settings.lockProperty, ...(settings.formerLockProperties ?? [])].map((n) => n.trim().toLowerCase());
 		await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
-			for (const key of Object.keys(frontmatter)) if (key.toLowerCase() === name) delete frontmatter[key];
+			for (const key of Object.keys(frontmatter)) if (names.includes(key.toLowerCase())) delete frontmatter[key];
 		});
 		this.heldLocked.delete(view.leaf);
 		this.unlocked.delete(view.leaf);

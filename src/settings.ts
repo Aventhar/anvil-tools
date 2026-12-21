@@ -2,6 +2,8 @@
  * The shape of Anvil-Tools' settings, and bringing an older file up to date.
  */
 
+import { NoteStylesSettings, cleanNoteStyles, defaultNoteStylesSettings } from "./notestyles/model";
+import { SUITE_PREFIX, prefixProblem } from "./property-names";
 import { FoldSettings, defaultFoldSettings } from "./modules/fold-properties";
 import { DictionarySettings, defaultDictionarySettings } from "./modules/spellcheck-dictionary";
 import { TrashSettings, defaultTrashSettings } from "./modules/obsidian-trash";
@@ -38,6 +40,9 @@ export interface AnvilToolsData {
 	tabTidy: TabTidySettings;
 	vaultBackup: VaultBackupSettings;
 	baseStyles: BaseStylesSettings;
+	noteStyles: NoteStylesSettings;
+	/** What the properties Anvil-Tools owns start with, as in every Anvil plugin. */
+	propertyPrefix: string;
 	dataVersion: number;
 }
 
@@ -58,6 +63,8 @@ export function defaultData(): AnvilToolsData {
 		tabTidy: defaultTabTidySettings(),
 		vaultBackup: defaultVaultBackupSettings(),
 		baseStyles: defaultBaseStylesSettings(),
+		noteStyles: defaultNoteStylesSettings(),
+		propertyPrefix: SUITE_PREFIX,
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -99,6 +106,12 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 		if (typeof value !== "string") data.baseStyles[key as keyof BaseStylesSettings] = "";
 	}
 	if (typeof data.folder !== "string" || !data.folder.trim()) data.folder = DEFAULT_ANVIL_FOLDER;
+	data.noteStyles = cleanNoteStyles(saved?.noteStyles);
+	if (typeof data.propertyPrefix !== "string" || prefixProblem(data.propertyPrefix)) data.propertyPrefix = SUITE_PREFIX;
+	const names = (list: unknown): string[] => (Array.isArray(list) ? list.filter((n): n is string => typeof n === "string" && n.trim() !== "") : []);
+	data.foldProperties.formerOverrideProperties = names(data.foldProperties.formerOverrideProperties);
+	data.noteView.formerOverrideProperties = names(data.noteView.formerOverrideProperties);
+	data.noteView.formerLockProperties = names(data.noteView.formerLockProperties);
 	// Settings with no number were saved by version 1.
 	const from = saved ? (saved.dataVersion ?? 1) : DATA_VERSION;
 	if (from < 2) {

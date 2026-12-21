@@ -38,6 +38,10 @@ Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday a
   - [Keep the text or replace it](#keep-the-text-or-replace-it)
   - [Edit or delete a glyph](#edit-or-delete-a-glyph)
   - [Import an icon library](#import-an-icon-library)
+- [Note styles](#note-styles)
+  - [Make a style](#make-a-style)
+  - [Give notes a style](#give-notes-a-style)
+  - [Share styles](#share-styles)
 - [Note view](#note-view)
   - [Open notes in the right view by folder or tag](#open-notes-in-the-right-view-by-folder-or-tag)
   - [Let a note choose its view](#let-a-note-choose-its-view)
@@ -375,6 +379,62 @@ Many icon sets can be downloaded as a zip of pictures. You can bring one into yo
 
 Check an icon set's license before you share a vault that uses it. Some ask to be credited.
 
+## Note styles
+
+Styles you make and name, for notes that don't have an Anvil-Layouts layout: the
+background behind the note, or a picture; a page with paper, a border and a shadow;
+the text, headings, quotes, code, lists and tables; and the properties at the top.
+Anything a style leaves empty keeps your theme's look.
+
+To turn it on: **Settings → Anvil-Tools → Note styles → Turn on**.
+
+### Make a style
+
+1. Open a note to try it on.
+2. Select **New style…** in Note styles' settings, or run **Anvil-Tools: New note style**.
+3. Give it a name, then open a group and set what you like:
+   - **Background**: a color, and a picture from your vault that stays put as the note
+     scrolls. **Picture fade** blends it toward the color so the text stays easy to read.
+   - **Page**: the paper the note is written on, its border's color, width and style
+     (solid, double, dashed and more), its corners, padding, shadow, and how wide it is.
+   - **Text**: the font, size, line height and color, and the color of faint text, links,
+     bold, italic, highlights and tags.
+   - **Headings**: every heading's font, color and weight, a line under the first two
+     levels, the note's title, and each level's size and color.
+   - **Quotes, code and lines**, **Lists**, **Tables** (with stripes for every other row)
+     and **Properties** (their background, a border, corners, padding, heading, names,
+     values, font and size).
+4. Each change shows at once on the note in front. **Save** keeps the style; **Cancel**
+   puts the note back as it was.
+
+To change a style later, select the pencil beside it in settings, or run **Anvil-Tools:
+Edit this note's style** on a note that has it. Renaming a style updates the rules and
+the notes that name it.
+
+### Give notes a style
+
+A note gets the first of these that applies:
+
+1. **Its own property**, `anv-note-style`, naming a style. `none` keeps the theme's look
+   whatever the rules say. Run **Anvil-Tools: Choose this note's style** to set it, or use
+   **Choose…** in the Anvil sidebar.
+2. **By tag**: one line each in settings, a tag, a colon and a style, such as
+   `#recipe: Kitchen`. A tag covers its nested tags.
+3. **By folder**: one line each, such as `History: Parchment`.
+4. **Default style**: for every other note.
+
+With **Leave notes with a layout alone** on (the default), a note holding an Anvil-Layouts
+layout keeps its layout's look unless its own property names a style. The property's name
+can be changed in **Property that names it**.
+
+### Share styles
+
+Select the download button beside a style, or **Export all**, to write the styles to a file
+in your Anvil folder's `Exports` folder. In another vault, select **Import…** and choose
+that file. An imported style whose name you already use comes in as "Name (imported)", so
+none of yours is replaced. A style's picture is named by its place in the vault: copy the
+picture too.
+
 ## Note view
 
 Opens each note in the view that suits it. Reference notes, recipes or a finished archive can open in Reading view; drafts open ready to edit. You can also lock a finished note so you can't edit it by accident.
@@ -572,7 +632,7 @@ with it, one section each:
 - **Layouts** (Anvil-Layouts): which layout the note uses, with **Edit layout**,
   **Fill in…**, and the layout's settings, to change a block's look right there.
 - **Tools (note)** (Anvil-Tools): the note's properties folded or not, hidden properties,
-  Note view's lock, and the inline glyphs the note uses.
+  Note view's lock, the inline glyphs the note uses, and its note style.
 - **Tools (vault)** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
@@ -581,7 +641,7 @@ with it, one section each:
 *The Anvil sidebar with all three plugins installed. Landmarks is folded here; select its heading to open it.*
 
 To open it, select the anvil button in the left ribbon, or run **Show Anvil sidebar**
-from the command palette. A section with nothing for the note you're reading is hidden.
+from the command palette, or select the anvil tab at the top of the right sidebar. A section with nothing for the note you're reading says so under its heading.
 Select a section's heading to fold or unfold it; the panel remembers which are folded.
 
 Each row in **Tools (note)** and **Tools (vault)** shows only while its tool is on:
@@ -592,6 +652,7 @@ Each row in **Tools (note)** and **Tools (vault)** shows only while its tool is 
 | **Hidden properties** | Hidden properties | **Show hidden properties**, or **Hide them again**. |
 | **Note view** | Note view, with **Lock notes with a property** on | **Lock** the note, or **Unlock for now** and **Remove the lock**. |
 | **Inline glyphs** | Inline glyphs | See which of your glyphs the note uses, and how often. Select one to change it. |
+| **Note style** | Note styles | See the note's style and why it has it; **Choose…** another, or **Edit** it. |
 | **Vault backup** | Vault backup (Desktop only) | See when the last backup was, **Back up now**, **Show backups**. |
 | **Trash** | Trash manager | See how many items are in the trash, **Open trash**. |
 | **Spelling list** | Spelling list (Desktop only) | **Open list**. |
@@ -608,6 +669,9 @@ whenever files are deleted or brought back.
 | Setting | What it does | Default |
 |---|---|---|
 | **Anvil folder** | Where the files the tools make are kept, each kind in its own folder inside it: `Backups`, `Dictionary`, `Exports`, `Fonts`, `Raster`, `Vectors`. Changing it moves them. Files you put elsewhere stay there. The other Anvil plugins use this folder too. | `Anvil` |
+| **Property prefix** | What the properties the tools own start with: `anv-fold-properties`, `anv-default-view`, `anv-locked`. Blank for none. A property named with the old prefix takes the new one; one you named yourself keeps its name. | `anv-` |
+
+Renaming a property, by its prefix or under its tool, doesn't leave notes behind: a note that uses a name it had still works, for as long as any note uses that name.
 
 ### Fold properties settings
 
@@ -742,6 +806,9 @@ Open the command palette (Ctrl+P, or Cmd+P on a Mac) and type `Anvil-Tools` to s
 | Import fonts | Anvil-Tools: Export fonts | Pack fonts into a zip for another vault. |
 | Inline glyphs | Anvil-Tools: Add an inline glyph | Opens the **New glyph** window. |
 | Inline glyphs | Anvil-Tools: Import an icon library | Unpack a zip of pictures into your Anvil folder. |
+| Note styles | Anvil-Tools: Choose this note's style | Names a style in the note's property, or takes it off. |
+| Note styles | Anvil-Tools: Edit this note's style | Opens the style the note has, to change it. |
+| Note styles | Anvil-Tools: New note style | Opens a new style's window. |
 | Note view | Anvil-Tools: Lock this note | Locks the open note, and shows it in Reading view. |
 | Note view | Anvil-Tools: Unlock this note until it's closed | Lets you edit a locked note until its tab shows another note or closes. |
 | Note view | Anvil-Tools: Remove this note's lock | Takes the lock off the open note for good. |
