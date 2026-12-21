@@ -642,7 +642,7 @@ export const MODULES: ToolModule[] = sortedByName([
 				set: (data, value) => {
 					// Empty falls back to the default name; switching it off is the toggle's job.
 					const name = typeof value === "string" ? value.trim() : "";
-					data.foldProperties.overrideProperty = name || "fold-properties";
+					data.foldProperties.overrideProperty = name || "anv-fold-properties";
 				},
 			},
 			"fold-properties.minProperties": {
@@ -887,7 +887,7 @@ export const MODULES: ToolModule[] = sortedByName([
 					{
 						name: "Property that decides",
 						desc: "Its name.",
-						control: { type: "text", key: "note-default-view.overrideProperty", placeholder: "default-view" },
+						control: { type: "text", key: "note-default-view.overrideProperty", placeholder: "anv-default-view" },
 					},
 					{
 						name: "Lock notes with a property",
@@ -900,7 +900,7 @@ export const MODULES: ToolModule[] = sortedByName([
 					{
 						name: "Property that locks",
 						desc: "Its name. The value can also be yes.",
-						control: { type: "text", key: "note-default-view.lockProperty", placeholder: "locked" },
+						control: { type: "text", key: "note-default-view.lockProperty", placeholder: "anv-locked" },
 					},
 					{
 						name: "Leave new notes alone",
@@ -917,9 +917,9 @@ export const MODULES: ToolModule[] = sortedByName([
 			"note-default-view.editingTags": viewListControl("editingTags", parseTags),
 			"note-default-view.leaveNewAlone": viewToggle("leaveNewAlone"),
 			"note-default-view.overrideOn": viewToggle("overrideOn"),
-			"note-default-view.overrideProperty": viewPropertyName("overrideProperty", "default-view"),
+			"note-default-view.overrideProperty": viewPropertyName("overrideProperty", "anv-default-view"),
 			"note-default-view.lockOn": viewToggle("lockOn"),
-			"note-default-view.lockProperty": viewPropertyName("lockProperty", "locked"),
+			"note-default-view.lockProperty": viewPropertyName("lockProperty", "anv-locked"),
 		},
 		commands: [
 			onNoteView("lock", "Lock this note", (m) => m.lockActive()),

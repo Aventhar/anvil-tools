@@ -18,7 +18,7 @@ import { VaultBackupSettings, defaultVaultBackupSettings, keepCountFrom } from "
  * Raise it, and add a step to migrateData, whenever a saved setting changes meaning
  * or moves. Adding a setting with a default needs neither.
  */
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 export interface AnvilToolsData {
 	/**
@@ -65,7 +65,7 @@ export function defaultData(): AnvilToolsData {
 /**
  * Settings as saved, over the defaults. One level deep, so a module's settings saved
  * by an older version gain any setting added since. Each migration step runs for a
- * file older than it, as `if (from < 2) { … }`; there are none yet.
+ * file older than it, as `if (from < 2) { … }`.
  */
 export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	// Settings a newer version wrote and this one doesn't know are kept, since the
@@ -99,7 +99,17 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 		if (typeof value !== "string") data.baseStyles[key as keyof BaseStylesSettings] = "";
 	}
 	if (typeof data.folder !== "string" || !data.folder.trim()) data.folder = DEFAULT_ANVIL_FOLDER;
-	const from = saved?.dataVersion ?? DATA_VERSION;
+	// Settings with no number were saved by version 1.
+	const from = saved ? (saved.dataVersion ?? 1) : DATA_VERSION;
+	if (from < 2) {
+		// 1.11.0 gave the property names the suite's anv- prefix. A vault that had Tools
+		// before keeps the names its notes already use, unless it chose its own.
+		const fold = (saved?.foldProperties ?? {}) as Partial<FoldSettings>;
+		const view = (saved?.noteView ?? {}) as Partial<NoteViewSettings>;
+		if (typeof fold.overrideProperty !== "string") data.foldProperties.overrideProperty = "fold-properties";
+		if (typeof view.overrideProperty !== "string") data.noteView.overrideProperty = "default-view";
+		if (typeof view.lockProperty !== "string") data.noteView.lockProperty = "locked";
+	}
 	// A file from a newer version keeps its number, so going back and forward again
 	// does not run steps twice.
 	data.dataVersion = Math.max(from, DATA_VERSION);

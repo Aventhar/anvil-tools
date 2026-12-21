@@ -151,9 +151,9 @@ A note's properties panel starts folded, so the note itself is what you see firs
   the module off, until you unfold it.
 - It works the same in Reading view and Live Preview, and in pop-out windows.
 
-**A note can decide for itself.** Add the property `fold-properties: false` to a note
+**A note can decide for itself.** Add the property `anv-fold-properties: false` to a note
 to have it always open unfolded (if it was folded, it's unfolded), or
-`fold-properties: true` to have it always fold, whatever the settings say. `yes` and
+`anv-fold-properties: true` to have it always fold, whatever the settings say. `yes` and
 `no` work too. The property's name can be changed, or this switched off, in settings.
 
 Settings:
@@ -185,14 +185,14 @@ Settings:
 
 - **Let a note decide with a property.** On by default: the note's own property,
   above, overrules every other setting. Off, it is an ordinary property.
-- **Property that decides.** Its name, `fold-properties` unless you change it.
+- **Property that decides.** Its name, `anv-fold-properties` unless you change it.
 - **Leave new notes open.** On by default. A note made in the last minute opens with
   its properties showing, ready to fill in.
 - **Leave notes with a layout open.** Off by default. On, notes holding an
   [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) layout block open with
   their properties showing.
 
-The rules apply in this order: the note's own `fold-properties`; then *Leave notes
+The rules apply in this order: the note's own `anv-fold-properties`; then *Leave notes
 with a layout open*; then anything that says never (skipped folders, tags and
 properties, new notes); then everything that says only (folders, tags, properties,
 number of properties, view).
@@ -207,8 +207,8 @@ Settings:
 
 - **Properties to hide.** Names, separated by commas. Capitals don't matter.
 - **Hide the properties other tools read.** On by default. While Fold properties and
-  Note view are on, the properties they read from a note (`fold-properties`,
-  `default-view` and `locked`, unless renamed) are hidden too.
+  Note view are on, the properties they read from a note (`anv-fold-properties`,
+  `anv-default-view` and `anv-locked`, unless renamed) are hidden too.
 - **Still show them in the Properties sidebar.** On by default, so a hidden property
   can still be edited in the sidebar's view of the note's properties.
 - **Hide the panel when all its properties are hidden.** On by default. A note whose
@@ -314,7 +314,7 @@ archive can open in Reading view; drafts open ready to edit.
   Reading view. Notes in the Editing folders, or with an Editing tag, open for
   editing; these win, so a `Drafts` folder inside a Reading folder still opens for
   editing. Subfolders and nested tags count too.
-- **By the note itself.** A note with `default-view: reading` (or `editing`, `source`,
+- **By the note itself.** A note with `anv-default-view: reading` (or `editing`, `source`,
   `live preview`) opens that way, whatever the folders and tags say. The property's
   name can be changed.
 - **New notes** made in the last minute are left in the view they opened in, ready to
@@ -323,10 +323,10 @@ archive can open in Reading view; drafts open ready to edit.
 It acts as a note opens. Switch views yourself and the note stays where you put it
 until you open it again.
 
-**Locked notes.** A note with `locked: true` opens in Reading view, and switching it
+**Locked notes.** A note with `anv-locked: true` opens in Reading view, and switching it
 to editing switches it straight back. Three commands go with it:
 
-- **Lock this note** adds `locked: true` and shows the note in Reading view.
+- **Lock this note** adds `anv-locked: true` and shows the note in Reading view.
 - **Unlock this note until it's closed** lets you edit it until its tab shows another
   note or closes.
 - **Remove this note's lock** takes the property off for good.

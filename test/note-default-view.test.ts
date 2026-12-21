@@ -44,30 +44,30 @@ describe("decideView", () => {
 
 	it("follows the note's own property over folders and tags", () => {
 		const s = settings({ readingFolders: ["Reference"] });
-		expect(decideView(note({ path: "Reference/A.md", properties: { "Default-View": "Source" } }), s)?.view).toBe(
+		expect(decideView(note({ path: "Reference/A.md", properties: { "Anv-Default-View": "Source" } }), s)?.view).toBe(
 			"source"
 		);
-		expect(decideView(note({ properties: { "default-view": "live preview" } }), s)?.view).toBe("live");
+		expect(decideView(note({ properties: { "anv-default-view": "live preview" } }), s)?.view).toBe("live");
 		// Not a view's name: the folder decides.
-		expect(decideView(note({ path: "Reference/A.md", properties: { "default-view": "maybe" } }), s)?.view).toBe(
+		expect(decideView(note({ path: "Reference/A.md", properties: { "anv-default-view": "maybe" } }), s)?.view).toBe(
 			"reading"
 		);
 		// Switched off: ignored.
-		expect(decideView(note({ properties: { "default-view": "reading" } }), settings({ overrideOn: false }))).toBeUndefined();
+		expect(decideView(note({ properties: { "anv-default-view": "reading" } }), settings({ overrideOn: false }))).toBeUndefined();
 	});
 
 	it("leaves new notes alone unless asked not to, but still honors their own property", () => {
 		const fresh = note({ path: "Reference/A.md", ageMs: 1000 });
 		expect(decideView(fresh, settings({ readingFolders: ["Reference"] }))).toBeUndefined();
 		expect(decideView(fresh, settings({ readingFolders: ["Reference"], leaveNewAlone: false }))?.view).toBe("reading");
-		expect(decideView({ ...fresh, properties: { "default-view": "reading" } }, settings())?.view).toBe("reading");
+		expect(decideView({ ...fresh, properties: { "anv-default-view": "reading" } }, settings())?.view).toBe("reading");
 	});
 
 	it("keeps a locked note in Reading view above everything else", () => {
-		const locked = note({ path: "Drafts/A.md", ageMs: 0, properties: { locked: true, "default-view": "editing" } });
+		const locked = note({ path: "Drafts/A.md", ageMs: 0, properties: { "anv-locked": true, "anv-default-view": "editing" } });
 		expect(decideView(locked, settings({ editingFolders: ["Drafts"] }))).toEqual({ view: "reading", locked: true });
-		expect(decideView(note({ properties: { Locked: "yes" } }), settings())?.locked).toBe(true);
-		expect(decideView(note({ properties: { locked: false } }), settings())).toBeUndefined();
+		expect(decideView(note({ properties: { "Anv-Locked": "yes" } }), settings())?.locked).toBe(true);
+		expect(decideView(note({ properties: { "anv-locked": false } }), settings())).toBeUndefined();
 		expect(decideView(locked, settings({ lockOn: false }))?.view).toBe("editing");
 	});
 });
@@ -115,7 +115,7 @@ describe("settings", () => {
 		module?.controls["note-default-view.readingTags"].set(data, "#Recipe draft");
 		expect(data.noteView.readingTags).toEqual(["recipe", "draft"]);
 		module?.controls["note-default-view.lockProperty"].set(data, "  ");
-		expect(data.noteView.lockProperty).toBe("locked");
+		expect(data.noteView.lockProperty).toBe("anv-locked");
 		// Every setting shown has a control behind it.
 		for (const section of module?.settings ?? []) {
 			for (const item of section.items) {

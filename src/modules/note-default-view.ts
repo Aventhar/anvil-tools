@@ -47,10 +47,10 @@ export const DEFAULT_NOTE_VIEW_SETTINGS: Readonly<NoteViewSettings> = {
 	editingFolders: [],
 	editingTags: [],
 	overrideOn: true,
-	overrideProperty: "default-view",
+	overrideProperty: "anv-default-view",
 	leaveNewAlone: true,
 	lockOn: true,
-	lockProperty: "locked",
+	lockProperty: "anv-locked",
 };
 
 /** A fresh copy of the defaults, its lists not shared with anything. */
@@ -105,7 +105,7 @@ export function isLocked(properties: Record<string, unknown>, settings: NoteView
  * The view a note opens in, rule by rule:
  *
  * 1. A locked note opens in Reading view, and is kept there.
- * 2. The note's own property (`default-view`, unless renamed) decides, if it names a view.
+ * 2. The note's own property (`anv-default-view`, unless renamed) decides, if it names a view.
  * 3. New notes are left as they opened, if "Leave new notes alone" is on.
  * 4. Editing folders and tags, then Reading ones: a note matching both is edited, so
  *    a Drafts folder inside a Reading folder can still open for editing.

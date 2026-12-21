@@ -201,7 +201,7 @@ When settings disagree, the note's own choice (below) wins first, then the "neve
 
 A single note can overrule every other setting.
 
-1. Open the note, and add a property named `fold-properties`.
+1. Open the note, and add a property named `anv-fold-properties`.
 2. Make it a checkbox, or type a value:
    - checked, `true` or `yes`: the note always opens folded.
    - unchecked, `false` or `no`: the note always opens unfolded.
@@ -209,12 +209,14 @@ A single note can overrule every other setting.
 For example, a note whose properties include:
 
 ```
-fold-properties: false
+anv-fold-properties: false
 ```
 
 always opens with its properties showing.
 
-You can rename this property in **Property that decides**, or turn the whole idea off with **Let a note decide with a property**. Turn on [Hidden properties](#hidden-properties) to keep the `fold-properties` row itself out of sight.
+You can rename this property in **Property that decides**, or turn the whole idea off with **Let a note decide with a property**. Turn on [Hidden properties](#hidden-properties) to keep the `anv-fold-properties` row itself out of sight.
+
+Every property an Anvil plugin reads starts with `anv-`, so it never mixes with your own. A vault that had Anvil-Tools before 1.11.0 keeps the older names, `fold-properties`, `default-view` and `locked`, so its notes work as before; change them in settings whenever you like.
 
 ### Keep new notes and layouts open
 
@@ -233,7 +235,7 @@ Hidden properties are hidden in Reading view and Live Preview. Source mode shows
 
 1. Open **Settings → Anvil-Tools → Hidden properties**.
 2. In **Properties to hide**, type the property names with commas between them, for example `cssclasses, aliases`. Capitals don't matter.
-3. Leave **Hide the properties other tools read** on to also hide `fold-properties`, `default-view` and `locked`, the properties Fold properties and Note view read, while those tools are on.
+3. Leave **Hide the properties other tools read** on to also hide `anv-fold-properties`, `anv-default-view` and `anv-locked`, the properties Fold properties and Note view read, while those tools are on.
 4. Leave **Hide the panel when all its properties are hidden** on, and a note whose every property is hidden shows no properties panel at all.
 
 With **Still show them in the Properties sidebar** on, the **Properties** view in the sidebar still lists every property, so you can edit a hidden one there.
@@ -394,13 +396,13 @@ Subfolders count too. The Editing settings win over the Reading ones, so a `Draf
 
 ### Let a note choose its view
 
-1. Open the note, and add a property named `default-view`.
+1. Open the note, and add a property named `anv-default-view`.
 2. Give it one of these values: `reading`, `editing`, `source` or `live preview`.
 
 For example:
 
 ```
-default-view: reading
+anv-default-view: reading
 ```
 
 The note opens that way, whatever the folder and tag settings say. You can rename the property in **Property that decides**, or turn this off with **Let a note decide with a property**.
@@ -414,7 +416,9 @@ To lock a note:
 1. Open the note.
 2. Run **Anvil-Tools: Lock this note** from the command palette.
 
-This adds the property `locked: true` to the note. You can also add that property yourself; the value `yes` works too.
+This adds the property `anv-locked: true` to the note. You can also add that property yourself; the value `yes` works too.
+
+In a vault that had Anvil-Tools before 1.11.0, the properties are still named `default-view` and `locked` until you rename them in settings.
 
 To edit a locked note for a while, run **Anvil-Tools: Unlock this note until it's closed**. You can edit it until its tab shows another note or closes. To unlock it for good, run **Anvil-Tools: Remove this note's lock**.
 
@@ -623,7 +627,7 @@ See [Fold properties](#fold-properties).
 | **Only with at least this many properties** | Notes with fewer properties stay unfolded. | 1 |
 | *By the note itself* | | |
 | **Let a note decide with a property** | A note's own property overrules every other setting. | On |
-| **Property that decides** | That property's name. | `fold-properties` |
+| **Property that decides** | That property's name. | `anv-fold-properties` |
 | **Leave new notes open** | A note made in the last minute opens unfolded. | On |
 | **Leave notes with a layout open** | Notes with an Anvil-Layouts layout open unfolded. | Off |
 
@@ -634,7 +638,7 @@ See [Hidden properties](#hidden-properties).
 | Setting | What it does | Default |
 |---|---|---|
 | **Properties to hide** | Property names to hide, with commas between them. | Empty |
-| **Hide the properties other tools read** | Also hides `fold-properties`, `default-view` and `locked` while Fold properties and Note view are on. | On |
+| **Hide the properties other tools read** | Also hides `anv-fold-properties`, `anv-default-view` and `anv-locked` while Fold properties and Note view are on. | On |
 | **Still show them in the Properties sidebar** | The sidebar's Properties view still shows every property. | On |
 | **Hide the panel when all its properties are hidden** | A note with nothing left to show has no properties panel. | On |
 | **Show hidden properties** | Button: shows hidden properties, faded, until you press it again. | |
@@ -673,9 +677,9 @@ See [Note view](#note-view).
 | **Editing view with these tags** | Notes with these tags open for editing. | Empty |
 | *By the note itself* | | |
 | **Let a note decide with a property** | A note's own property chooses its view, whatever the other settings say. | On |
-| **Property that decides** | That property's name. | `default-view` |
+| **Property that decides** | That property's name. | `anv-default-view` |
 | **Lock notes with a property** | A note whose lock property is true stays in Reading view. | On |
-| **Property that locks** | That property's name. | `locked` |
+| **Property that locks** | That property's name. | `anv-locked` |
 | **Leave new notes alone** | A note made in the last minute stays in the view it opened in. | On |
 
 ### Spelling list settings
@@ -792,13 +796,13 @@ Anvil-Tools is tested mainly on computers. If something goes wrong on a phone or
 Turn the tool on first: its settings and commands only appear while its **Turn on** switch is on.
 
 **A note's properties don't fold.**
-Check that the note has at least as many properties as **Only with at least this many properties**, and isn't caught by a "Never" setting. A note made in the last minute stays open while **Leave new notes open** is on. The note may also have its own `fold-properties` property set to false. Once you unfold a note, it stays open until you open it again; switching tabs doesn't fold it.
+Check that the note has at least as many properties as **Only with at least this many properties**, and isn't caught by a "Never" setting. A note made in the last minute stays open while **Leave new notes open** is on. The note may also have its own `anv-fold-properties` property set to false. Once you unfold a note, it stays open until you open it again; switching tabs doesn't fold it.
 
 **A note still opens folded after I turned Fold properties off.**
 Obsidian remembers each note's fold itself. Unfold it once and it stays unfolded.
 
 **A note keeps jumping back to Reading view.**
-It's locked: it has a `locked` property set to true. Run **Anvil-Tools: Unlock this note until it's closed** to edit it, or **Anvil-Tools: Remove this note's lock** to unlock it for good.
+It's locked: it has an `anv-locked` property set to true. Run **Anvil-Tools: Unlock this note until it's closed** to edit it, or **Anvil-Tools: Remove this note's lock** to unlock it for good.
 
 **"Turn on Lock notes with a property in Note view's settings first."**
 The lock commands need **Lock notes with a property** turned on in Note view's settings.
@@ -857,7 +861,7 @@ Anvil-Tools changes nothing until you turn a tool on. Here is what each tool wri
 - **Hidden properties** only changes what's on screen. It never changes your notes.
 - **Import fonts** saves font files in `Fonts` and font packages in `Exports`, inside your Anvil folder.
 - **Inline glyphs** only changes what's on screen, unless a glyph is set to **Replace as you type**; then it writes that character into your note as you type. **Import an icon library** saves pictures in `Vectors` or `Raster` inside your Anvil folder.
-- **Note view** only changes which view a note is shown in. Its lock commands add or remove the note's `locked` property.
+- **Note view** only changes which view a note is shown in. Its lock commands add or remove the note's `anv-locked` property.
 - **Spelling list** writes its note (in `Dictionary`) and that note's backups (in `Backups`), and adds words to and removes words from Obsidian's spell-check dictionary. On macOS, Obsidian may also pass words to the system's own spelling list. Backups past the number kept go to the trash.
 - **Tab tidy** moves between tabs and closes duplicate tabs. It never changes files.
 - **Trash manager** moves items out of the vault's `.trash` folder when you restore them, and deletes items there for good only when you ask, or when you set it to empty automatically.

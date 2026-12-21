@@ -20,17 +20,17 @@ describe("hidden property names", () => {
 		expect(toolPropertyNames(data)).toEqual([]);
 		data.modules["fold-properties"] = true;
 		data.modules["note-default-view"] = true;
-		expect(toolPropertyNames(data)).toEqual(["fold-properties", "default-view", "locked"]);
+		expect(toolPropertyNames(data)).toEqual(["anv-fold-properties", "anv-default-view", "anv-locked"]);
 		data.noteView.lockOn = false;
 		data.noteView.overrideProperty = "Open-In";
-		expect(toolPropertyNames(data)).toEqual(["fold-properties", "open-in"]);
+		expect(toolPropertyNames(data)).toEqual(["anv-fold-properties", "open-in"]);
 	});
 
 	it("combine the list with the tools' properties when asked", () => {
 		const data = defaultData();
 		data.modules["note-default-view"] = true;
 		data.hiddenProperties.names = ["cssclasses"];
-		expect([...hiddenNames(data)]).toEqual(["cssclasses", "default-view", "locked"]);
+		expect([...hiddenNames(data)]).toEqual(["cssclasses", "anv-default-view", "anv-locked"]);
 		data.hiddenProperties.hideToolProperties = false;
 		expect([...hiddenNames(data)]).toEqual(["cssclasses"]);
 	});

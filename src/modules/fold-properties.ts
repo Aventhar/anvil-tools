@@ -5,7 +5,7 @@
  * It acts once per note per tab: unfold the panel and it stays open until you open
  * that note again. Obsidian remembers each note's fold, so a note folded once opens
  * folded anyway; the one time this module unfolds is for a note that must open
- * unfolded (its own `fold-properties: false`, or "Leave notes with a layout open").
+ * unfolded (its own `anv-fold-properties: false`, or "Leave notes with a layout open").
  *
  * Which notes fold is decided by `decide`, from facts about the note gathered by
  * `noteFacts`, so the rules can be tested without Obsidian.
@@ -51,7 +51,7 @@ export const DEFAULT_FOLD_SETTINGS: Readonly<FoldSettings> = {
 	properties: [],
 	skipProperties: [],
 	overrideOn: true,
-	overrideProperty: "fold-properties",
+	overrideProperty: "anv-fold-properties",
 	minProperties: 1,
 	leaveNewOpen: true,
 	view: "both",
@@ -183,7 +183,7 @@ export const hasTag = (noteTags: string[], wanted: string[]): boolean =>
 /**
  * What happens to a note's properties as it opens, rule by rule:
  *
- * 1. The note's own property (`fold-properties`, unless renamed) decides, if it has one.
+ * 1. The note's own property (`anv-fold-properties`, unless renamed) decides, if it has one.
  * 2. Notes with a layout stay open, if "Leave notes with a layout open" is on.
  * 3. Skipped folders, tags and properties, and new notes, are left alone.
  * 4. Then the note must be in the folders, have the tags, match the properties and

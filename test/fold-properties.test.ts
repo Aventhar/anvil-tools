@@ -99,15 +99,15 @@ describe("which notes open folded", () => {
 
 	it("lets a note's own fold-properties overrule everything", () => {
 		const strict = settings({ folders: ["X"], minProperties: 9, view: "reading", leaveLayoutsOpen: true });
-		expect(decide(note({ properties: { a: 1, "fold-properties": true }, hasLayout: true }), strict)).toBe("fold");
-		expect(decide(note({ properties: { a: 1, "fold-properties": false } }), settings())).toBe("open");
-		expect(decide(note({ properties: { a: 1, "fold-properties": "no" }, ageMs: 0 }), settings())).toBe("open");
+		expect(decide(note({ properties: { a: 1, "anv-fold-properties": true }, hasLayout: true }), strict)).toBe("fold");
+		expect(decide(note({ properties: { a: 1, "anv-fold-properties": false } }), settings())).toBe("open");
+		expect(decide(note({ properties: { a: 1, "anv-fold-properties": "no" }, ageMs: 0 }), settings())).toBe("open");
 	});
 });
 
 describe("a note's own say", () => {
 	it("can be switched off, and then is an ordinary property", () => {
-		const own = note({ properties: { "fold-properties": false } });
+		const own = note({ properties: { "anv-fold-properties": false } });
 		expect(decide(own, settings())).toBe("open");
 		expect(decide(own, settings({ overrideOn: false }))).toBe("fold");
 	});
@@ -115,13 +115,13 @@ describe("a note's own say", () => {
 	it("goes by the name chosen, in any case", () => {
 		const s = settings({ overrideProperty: "Collapse" });
 		expect(decide(note({ properties: { a: 1, collapse: "false" } }), s)).toBe("open");
-		expect(decide(note({ properties: { a: 1, "fold-properties": false } }), s)).toBe("fold");
+		expect(decide(note({ properties: { a: 1, "anv-fold-properties": false } }), s)).toBe("fold");
 	});
 
 	it("isn't counted among the properties", () => {
 		const s = settings({ minProperties: 2 });
-		expect(decide(note({ properties: { a: 1, "fold-properties": "maybe" } }), s)).toBeUndefined();
-		expect(decide(note({ properties: { a: 1, "fold-properties": "maybe" } }), settings({ minProperties: 2, overrideOn: false }))).toBe("fold");
+		expect(decide(note({ properties: { a: 1, "anv-fold-properties": "maybe" } }), s)).toBeUndefined();
+		expect(decide(note({ properties: { a: 1, "anv-fold-properties": "maybe" } }), settings({ minProperties: 2, overrideOn: false }))).toBe("fold");
 	});
 });
 
@@ -206,9 +206,19 @@ describe("settings", () => {
 			future: 1,
 		} as never);
 		expect(data.modules["fold-properties"]).toBe(true);
-		expect(data.foldProperties).toEqual({ ...defaultFoldSettings(), folders: ["A"] });
+		// Saved by version 1, before the anv- prefix: the old name its notes use is kept.
+		expect(data.foldProperties).toEqual({ ...defaultFoldSettings(), folders: ["A"], overrideProperty: "fold-properties" });
 		expect((data as unknown as { future: number }).future).toBe(1);
 		expect(data.dataVersion).toBe(DATA_VERSION);
+	});
+
+	it("give a new vault the anv- property names, and keep an older vault's", () => {
+		expect(loadSettings(null).foldProperties.overrideProperty).toBe("anv-fold-properties");
+		expect(loadSettings(null).noteView).toMatchObject({ overrideProperty: "anv-default-view", lockProperty: "anv-locked" });
+		const old = loadSettings({ dataVersion: 1, noteView: { lockProperty: "frozen" } as never });
+		expect(old.noteView).toMatchObject({ overrideProperty: "default-view", lockProperty: "frozen" });
+		expect(old.foldProperties.overrideProperty).toBe("fold-properties");
+		expect(loadSettings({ dataVersion: 2 }).foldProperties.overrideProperty).toBe("anv-fold-properties");
 	});
 
 	it("keep a newer version's number", () => {
@@ -249,7 +259,7 @@ describe("module settings", () => {
 			overrideProperty: "collapse",
 		});
 		fold.controls["fold-properties.overrideProperty"].set(data, "  ");
-		expect(data.foldProperties.overrideProperty).toBe("fold-properties");
+		expect(data.foldProperties.overrideProperty).toBe("anv-fold-properties");
 		expect(fold.controls["fold-properties.folders"].get(data)).toBe("Projects, Notes");
 	});
 
@@ -283,15 +293,15 @@ describe("module settings", () => {
 
 describe("why a note folds, for the Anvil sidebar", () => {
 	it("names the note's own property first, then a layout, then the rules", () => {
-		expect(foldReason(note({ properties: { a: 1, "fold-properties": true } }), settings())).toBe('Its own "fold-properties" folds them as it opens.');
-		expect(foldReason(note({ properties: { a: 1, "fold-properties": "no" } }), settings())).toBe('Its own "fold-properties" keeps them open.');
+		expect(foldReason(note({ properties: { a: 1, "anv-fold-properties": true } }), settings())).toBe('Its own "anv-fold-properties" folds them as it opens.');
+		expect(foldReason(note({ properties: { a: 1, "anv-fold-properties": "no" } }), settings())).toBe('Its own "anv-fold-properties" keeps them open.');
 		expect(foldReason(note({ hasLayout: true }), settings({ leaveLayoutsOpen: true }))).toBe("Kept open as it opens, since it holds a layout.");
 		expect(foldReason(note(), settings())).toBe("Your rules fold them as it opens.");
 		expect(foldReason(note({ properties: props(0) }), settings())).toBe("Your rules leave them as they open.");
 	});
 
 	it("agrees with what decide does", () => {
-		for (const facts of [note(), note({ hasLayout: true }), note({ properties: { a: 1, "fold-properties": false } }), note({ path: "Skip/N.md" })]) {
+		for (const facts of [note(), note({ hasLayout: true }), note({ properties: { a: 1, "anv-fold-properties": false } }), note({ path: "Skip/N.md" })]) {
 			const s = settings({ leaveLayoutsOpen: true, skipFolders: ["Skip"] });
 			const folds = /folds? them as it opens/.test(foldReason(facts, s));
 			expect(folds).toBe(decide(facts, s) === "fold");
