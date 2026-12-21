@@ -1,11 +1,11 @@
 /**
  * Anvil-Tools' sections of the Anvil sidebar (src/kit/sidebar.ts):
  *
- * - This note: the tools that act on the note in front. Its properties folded or not
+ * - Tools (note): the tools that act on the note in front. Its properties folded or not
  *   (and why, as it opens; told again however they're folded), hidden properties shown
  *   or not, Note view's lock, and the inline glyphs the note uses, each opening its own
  *   settings.
- * - Vault: the tools for the whole vault. The last backup and Back up now, the
+ * - Tools (vault): the tools for the whole vault. The last backup and Back up now, the
  *   trash, and the spelling list. Folded at first. The backup's time is told again
  *   each minute, and the trash counted again when files are deleted or come back.
  *
@@ -74,7 +74,7 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 	return {
 		id: NOTE_SECTION_ID,
 		plugin: "anvil-tools",
-		title: "This note",
+		title: "Tools (note)",
 		order: SIDEBAR_ORDER.note,
 		open(el, panel) {
 			const { app } = host;
@@ -212,7 +212,7 @@ function vaultSection(host: ToolsSectionHost): SidebarSection {
 	return {
 		id: VAULT_SECTION_ID,
 		plugin: "anvil-tools",
-		title: "Vault",
+		title: "Tools (vault)",
 		order: SIDEBAR_ORDER.vault,
 		foldedAtFirst: true,
 		open(el, panel) {
