@@ -17,6 +17,8 @@ Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday a
   - [Turn a tool on](#turn-a-tool-on)
   - [Try Fold properties](#try-fold-properties)
   - [Try Inline glyphs](#try-inline-glyphs)
+- [Base styles](#base-styles)
+  - [Style your base tables](#style-your-base-tables)
 - [Fold properties](#fold-properties)
   - [Choose which notes fold](#choose-which-notes-fold)
   - [Let a note decide for itself](#let-a-note-decide-for-itself)
@@ -144,6 +146,23 @@ Inline glyphs shows short text you type as a symbol. Here you make `:fire:` show
 7. Close settings, and type `:fire:` in any note. It shows as the emoji. Move the cursor onto it and you see the text again, so you can edit it.
 
 Your note still holds the text `:fire:`. Turn the tool off and you see that text again.
+
+## Base styles
+
+Gives the table view of every base in your vault the look you choose: the header row, the rows, and every other row, each with its own font, size and colors. Anything you leave empty keeps your theme's look.
+
+To turn it on: **Settings → Anvil-Tools → Base styles → Turn on**.
+
+### Style your base tables
+
+1. Open **Settings → Anvil-Tools → Base styles**.
+2. Under **Header row**, set the column names' **Font**, **Size**, **Text color** and **Background**.
+3. Under **Rows**, set the **Font**, **Size**, **Row height**, **Text color** and **Background** of every row.
+4. Under **Every other row**, set a **Text color** or **Background** for the second row, the fourth, and so on. Stripes make a wide table easier to follow.
+
+Each box takes any CSS value. A size or height that's just a number is in pixels, so `14` means 14 pixels; `1.1em` works too. Next to each color, select the palette button to pick one, or one of your saved Anvil colors. Next to each font, select the font button to choose from your fonts, including those you imported with Import fonts.
+
+Your bases look the same in a PDF export. A base embedded in an Anvil-Layouts block with its own **Tables** settings takes that block's header colors and line color instead.
 
 ## Fold properties
 
@@ -833,6 +852,7 @@ You use a newer Anvil-Tools on another device. Update the plugin here too, under
 
 Anvil-Tools changes nothing until you turn a tool on. Here is what each tool writes:
 
+- **Base styles** only changes what's on screen. It never changes your bases or notes.
 - **Fold properties** only changes what's on screen. It folds the properties panel as you would, and Obsidian remembers the fold. It never changes your notes.
 - **Hidden properties** only changes what's on screen. It never changes your notes.
 - **Import fonts** saves font files in `Fonts` and font packages in `Exports`, inside your Anvil folder.

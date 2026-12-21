@@ -575,6 +575,44 @@ body:not(.at-showing-hidden-properties) .metadata-container.at-all-properties-hi
 	opacity: 0.55;
 }
 
+/* --------------------------------------------------------- base styles -- */
+
+/* The Base styles tool's looks, each on while its class is on the body. Obsidian's own
+   Bases variables (header colors, font size, row height) are set on the body itself. */
+.at-base-header-font .bases-thead {
+	font-family: var(--at-base-header-font);
+}
+
+.at-base-header-size .bases-thead {
+	--bases-table-font-size: var(--at-base-header-size);
+	font-size: var(--at-base-header-size);
+}
+
+.at-base-row-font .bases-tbody {
+	font-family: var(--at-base-row-font);
+}
+
+.at-base-row-color .bases-tbody .bases-tr {
+	color: var(--at-base-row-color);
+}
+
+.at-base-row-background .bases-tbody .bases-tr:not(:hover) {
+	background-color: var(--at-base-row-background);
+}
+
+/* Every other row, marked by the tool from its place in the table. A PDF export draws
+   every row, in order, in a window of its own the tool doesn't watch: there, every
+   even row is one. */
+.at-base-alt-color .bases-tbody .bases-tr.at-base-alt,
+.at-base-alt-color .print .bases-tbody > .bases-tr:nth-child(even) {
+	color: var(--at-base-alt-color);
+}
+
+.at-base-alt-background .bases-tbody .bases-tr.at-base-alt:not(:hover),
+.at-base-alt-background .print .bases-tbody > .bases-tr:nth-child(even) {
+	background-color: var(--at-base-alt-background);
+}
+
 /* "Desktop only", before the description of a tool that can't work on mobile. */
 .at-desktop-only {
 	display: inline-block;

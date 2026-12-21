@@ -11,6 +11,7 @@ import { DEFAULT_ANVIL_FOLDER } from "./modules/context";
 import { NoteViewSettings, defaultNoteViewSettings } from "./modules/note-default-view";
 import { HiddenPropertiesSettings, defaultHiddenPropertiesSettings } from "./modules/hidden-properties";
 import { TabTidySettings, defaultTabTidySettings } from "./modules/tab-tidy";
+import { BaseStylesSettings, defaultBaseStylesSettings } from "./modules/base-styles";
 import { VaultBackupSettings, defaultVaultBackupSettings, keepCountFrom } from "./backup/rules";
 
 /**
@@ -36,6 +37,7 @@ export interface AnvilToolsData {
 	hiddenProperties: HiddenPropertiesSettings;
 	tabTidy: TabTidySettings;
 	vaultBackup: VaultBackupSettings;
+	baseStyles: BaseStylesSettings;
 	dataVersion: number;
 }
 
@@ -55,6 +57,7 @@ export function defaultData(): AnvilToolsData {
 		hiddenProperties: defaultHiddenPropertiesSettings(),
 		tabTidy: defaultTabTidySettings(),
 		vaultBackup: defaultVaultBackupSettings(),
+		baseStyles: defaultBaseStylesSettings(),
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -91,6 +94,10 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	data.vaultBackup = { ...fresh.vaultBackup, ...saved?.vaultBackup };
 	if (!Array.isArray(data.vaultBackup.skipFolders)) data.vaultBackup.skipFolders = [];
 	data.vaultBackup.keep = keepCountFrom(data.vaultBackup.keep);
+	data.baseStyles = { ...fresh.baseStyles, ...saved?.baseStyles };
+	for (const [key, value] of Object.entries(data.baseStyles)) {
+		if (typeof value !== "string") data.baseStyles[key as keyof BaseStylesSettings] = "";
+	}
 	if (typeof data.folder !== "string" || !data.folder.trim()) data.folder = DEFAULT_ANVIL_FOLDER;
 	const from = saved?.dataVersion ?? DATA_VERSION;
 	// A file from a newer version keeps its number, so going back and forward again

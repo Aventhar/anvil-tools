@@ -4,6 +4,8 @@ This is the detailed reference for Anvil-Tools: every tool in depth, and notes f
 
 A small toolbox of everyday helpers for Obsidian. Every tool is off until you switch it on, so you only get what you want, and switching one off undoes it straight away.
 
+**Base styles.** Give every base's table view your own look: a header row, rows and every other row, each with its own font, size and colors.
+
 **Fold properties.** Notes open with their properties tucked away, so your writing is the first thing you see. Choose which notes by folder, tag or property, leave brand-new notes open for filling in, or let a note decide for itself.
 
 **Hidden properties.** Tuck away the properties you never need to look at, such as `cssclasses` or the ones other tools read, without removing them from your notes. A note with nothing left to show has no properties panel at all.
@@ -51,7 +53,7 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 1.3.** Nine modules so far: Fold properties, Hidden properties, Import
+> **Status: 1.3.** Ten modules so far: Base styles, Fold properties, Hidden properties, Import
 > fonts, Inline glyphs, Note view, Spelling list, Tab tidy, Trash manager, and Vault
 > backup. Tools that can't work on phones and tablets say **Desktop only** in
 > settings: Spelling list and Vault backup. More are planned; see
@@ -66,6 +68,7 @@ and where two of them could do the same job, one leaves it to the other. See
 
 - [Installing](#installing)
 - [Modules](#modules)
+  - [Base styles](#base-styles)
   - [Fold properties](#fold-properties)
   - [Hidden properties](#hidden-properties)
   - [Import fonts](#import-fonts)
@@ -115,6 +118,28 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 ---
 
 ## Modules
+
+### Base styles
+
+Styles the table view of every base in the vault. Each setting left empty keeps the
+theme's look; each box takes any CSS value, and a bare number is pixels.
+
+Settings:
+
+- **Header row:** Font, Size, Text color, Background.
+- **Rows:** Font, Size, Row height, Text color, Background.
+- **Every other row:** Text color, Background: the second row, the fourth, and so on.
+
+Colors have a picker that offers the suite's palette; fonts have the suite's font
+picker, which lists imported fonts first.
+
+Where Obsidian has a Bases variable (header background and color, font size, row
+height), the tool sets it on each window's body; the rest are the tool's own `--at-base-*`
+variables, read by its stylesheet while a matching body class is on. Anything nearer
+wins: a callout, or an Anvil-Layouts block with Tables settings. Bases draws only the
+rows in view and reuses them as you scroll, so the tool marks every other row from its
+place in the table. A PDF export draws every row in order, and there every even row
+is striped by the stylesheet alone.
 
 ### Fold properties
 
@@ -527,6 +552,9 @@ settings are in `.obsidian/plugins/anvil-tools/data.json`.
 Fold properties changes only what's on screen: it clicks the properties
 header as you would, and Obsidian remembers that fold as it would yours. It reads
 your notes' properties, tags and text, and changes none of them.
+
+Base styles changes only what's on screen: it sets variables and classes on each
+window's body, and marks every other row of a base's table with a class.
 
 Hidden properties changes only what's on screen: it marks the rows to hide with a
 class, and its stylesheet hides them. It reads no notes, and changes none.

@@ -43,6 +43,8 @@ import { TabTidyModule } from "./tab-tidy";
 import { VaultBackupModule } from "./vault-backup";
 import { BackupSchedule, MAX_KEPT, VaultBackupSettings, keepCountFrom, parseSkipFolders } from "../backup/rules";
 import { HiddenPropertiesModule, HiddenPropertiesSettings, parsePropertyNames } from "./hidden-properties";
+import { BaseStylesModule } from "./base-styles";
+import { baseStyleRows } from "./base-styles-rows";
 import { renderSymbol } from "../symbols/display";
 import { emojiName, iconName } from "../kit";
 import { SymbolRuleModal } from "../symbols/rule-modal";
@@ -726,6 +728,17 @@ export const MODULES: ToolModule[] = sortedByName([
 				},
 			},
 		],
+	},
+	{
+		id: "base-styles",
+		name: "Base styles",
+		description:
+			"Styles the table view of every base: the header row, the rows, and every other row, each " +
+			"with its own font, size and colors. Anything left empty keeps the theme's look.",
+		create: (ctx) => new BaseStylesModule(ctx),
+		settings: [],
+		controls: {},
+		rows: baseStyleRows,
 	},
 	{
 		id: "spellcheck-dictionary",
