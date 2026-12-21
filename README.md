@@ -544,10 +544,10 @@ The Anvil sidebar is one panel in Obsidian's right sidebar, shared by every Anvi
 you have installed. It follows the note you're reading and shows what each plugin can do
 with it, one section each:
 
-- **Scene** (Anvil-Landmarks): the scene in the note: its views, layers, measuring,
-  study, tours and landmarks.
-- **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout** and
-  **Fill in…**.
+- **Scene** (Anvil-Landmarks): the scene in the note: its views, layers and overlays
+  (with settings each view can have its own), measuring, study, tours and landmarks.
+- **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout**,
+  **Fill in…**, and the layout's settings, to change a block's look right there.
 - **This note** (Anvil-Tools): the note's properties folded or not, hidden properties,
   Note view's lock, and the inline glyphs the note uses.
 - **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
