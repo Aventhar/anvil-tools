@@ -17,6 +17,8 @@ import {
 	mayBeTransparent,
 } from "../kit";
 import { ResourceUrl, renderSymbol } from "./display";
+import { sameValue } from "../kit/same";
+import { guardUnsaved, UnsavedGuard } from "../kit/ui/unsaved";
 import {
 	MAX_SIZE,
 	MIN_SIZE,
@@ -48,6 +50,7 @@ export class SymbolRuleModal extends Modal {
 	private previewEl: HTMLElement | null = null;
 	/** The name of the character last picked, if the font gave it one. */
 	private pickedName = "";
+	private guard: UnsavedGuard;
 
 	constructor(
 		private host: RuleModalHost,
@@ -56,6 +59,12 @@ export class SymbolRuleModal extends Modal {
 	) {
 		super(host.app);
 		this.draft = structuredClone(rule);
+		const start = structuredClone(rule);
+		this.guard = guardUnsaved(this, {
+			changed: () => !sameValue(this.draft, start),
+			save: () => this.save(),
+			message: isNew ? "This new glyph isn't saved." : "This glyph has changes that aren't saved.",
+		});
 	}
 
 	onOpen(): void {
@@ -254,7 +263,12 @@ export class SymbolRuleModal extends Modal {
 		}
 
 		new Setting(contentEl)
-			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((b) =>
+				b.setButtonText("Cancel").onClick(() => {
+					this.guard.leave();
+					this.close();
+				})
+			)
 			.addButton((b) =>
 				b
 					.setButtonText(this.isNew ? "Add" : "Save")
@@ -337,6 +351,7 @@ export class SymbolRuleModal extends Modal {
 			return;
 		}
 		await this.host.saveRule(rule);
+		this.guard.leave();
 		this.close();
 	}
 }

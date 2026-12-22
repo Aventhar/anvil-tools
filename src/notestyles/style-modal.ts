@@ -7,6 +7,8 @@
 import { App, ButtonComponent, FuzzySuggestModal, MarkdownView, Modal, Notice, Setting, TFile } from "obsidian";
 import { ColorPickerModal, FontPickerModal } from "../kit";
 import { isPicture } from "../kit/pictures";
+import { sameValue } from "../kit/same";
+import { guardUnsaved, UnsavedGuard } from "../kit/ui/unsaved";
 import { familiesOf } from "../modules/fonts";
 import type { NoteStylesModule } from "../modules/note-styles";
 import { NoteStyle, STYLE_GROUPS, StyleField, StyleValues, cleanValues, findStyle, freeName, renameStyle } from "./model";
@@ -17,6 +19,7 @@ export class NoteStyleModal extends Modal {
 	private name: string;
 	private draft: StyleValues;
 	private saved = false;
+	private guard: UnsavedGuard;
 	/** Groups unfolded, kept while the window draws again. */
 	private unfolded = new Set<string>([STYLE_GROUPS[0].id]);
 
@@ -29,6 +32,13 @@ export class NoteStyleModal extends Modal {
 		super(module.ctx.app);
 		this.name = style?.name ?? freeName(module.settings(), "New style");
 		this.draft = { ...(style?.values ?? {}) };
+		const startName = this.name;
+		const startValues = cleanValues(this.draft);
+		this.guard = guardUnsaved(this, {
+			changed: () => this.name !== startName || !sameValue(cleanValues(this.draft), startValues),
+			save: () => this.save(),
+			message: style ? `The note style ${style.name} has changes that aren't saved.` : "This new note style isn't saved.",
+		});
 	}
 
 	onOpen(): void {
@@ -93,7 +103,10 @@ export class NoteStyleModal extends Modal {
 			this.show();
 			this.draw();
 		});
-		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => this.close());
+		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => {
+			this.guard.leave();
+			this.close();
+		});
 		new ButtonComponent(buttons)
 			.setButtonText("Save")
 			.setCta()
@@ -179,6 +192,7 @@ export class NoteStyleModal extends Modal {
 		this.module.preview(from ?? name, null);
 		await this.module.ctx.save();
 		this.module.ctx.settingsChanged();
+		this.guard.leave();
 		this.close();
 		if (from && from !== name) await this.renameInNotes(from, name);
 	}

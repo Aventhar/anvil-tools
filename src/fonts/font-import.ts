@@ -3,6 +3,8 @@
  * Moved here from Anvil-Layouts with the rest of font import.
  */
 
+import { sameValue } from "../kit/same";
+import { guardUnsaved, UnsavedGuard } from "../kit/ui/unsaved";
 import { App, Modal, Notice, Setting } from "obsidian";
 import type { FontsModule } from "../modules/fonts";
 import {
@@ -264,6 +266,7 @@ export class FontImportModal extends Modal {
 export class FontEditModal extends Modal {
 	private previews: FontFace[] = [];
 	private edits: Array<{ path: string; info: FontInfo }>;
+	private guard: UnsavedGuard;
 
 	constructor(
 		app: App,
@@ -281,6 +284,12 @@ export class FontEditModal extends Modal {
 				embedding: face.embedding,
 			},
 		}));
+		const start = structuredClone(this.edits);
+		this.guard = guardUnsaved(this, {
+			changed: () => !sameValue(this.edits, start),
+			save: () => this.save(),
+			message: `${this.edits[0]?.info.family ?? "This font"} has changes that aren't saved.`,
+		});
 	}
 
 	onOpen(): void {
@@ -327,7 +336,12 @@ export class FontEditModal extends Modal {
 		}
 
 		new Setting(contentEl)
-			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((b) =>
+				b.setButtonText("Cancel").onClick(() => {
+					this.guard.leave();
+					this.close();
+				})
+			)
 			.addButton((b) =>
 				b
 					.setButtonText("Save")
@@ -348,6 +362,7 @@ export class FontEditModal extends Modal {
 				? `Saved. ${renamed.map(([from, to]) => `${from} is now ${to}`).join("; ")}.`
 				: "Saved."
 		);
+		this.guard.leave();
 		this.close();
 		this.onDone();
 	}
