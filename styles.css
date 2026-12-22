@@ -741,6 +741,7 @@ button.anvil-swatch.is-unset {
 
 /* Settings: each imported font's name, drawn in that font and a little larger. */
 .at-font-family-name {
+	font-family: var(--at-font-family, inherit);
 	font-size: 1.2em;
 }
 

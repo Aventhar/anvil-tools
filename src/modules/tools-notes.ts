@@ -72,7 +72,8 @@ function fontRows(component: Component): SettingDefinition[] {
 			}),
 			render: (setting: Setting) => {
 				setting.nameEl.addClass("at-font-family-name");
-				setting.nameEl.setCssProps({ "font-family": `"${family}"` });
+				// The font by a variable the stylesheet reads, as the suite sets every style.
+				setting.nameEl.setCssProps({ "--at-font-family": `"${family}"` });
 				addRowActions(setting, {
 					edit: () => new FontEditModal(fonts.app, fonts, faces, () => {}).open(),
 					delete: {
