@@ -1,5 +1,5 @@
 /**
- * Note styles, running: gives each note's tab its style's look, as the note opens and
+ * Note styles, running: gives each note's tab its style, as the note opens and
  * whenever its properties, its tags or the styles change. The look is CSS variables
  * and classes on the tab, so it reaches the note in Reading view and while editing,
  * its properties included, and nothing outside it.
@@ -8,11 +8,12 @@
  * uses it; closing the window puts the saved one back.
  */
 
-import { Component, MarkdownView, Notice, TFile, WorkspaceLeaf, getAllTags, normalizePath } from "obsidian";
-import { anvilFolder, anvilSubfolder, type ToolContext } from "./context";
-import { PaletteStore } from "../kit/palette-store";
+import { Component, MarkdownView, TFile, WorkspaceLeaf, getAllTags, normalizePath } from "obsidian";
+import { anvilSubfolder, type ToolContext } from "./context";
+import { exportAs } from "../kit/ui/exchange";
+import type { PaletteStore } from "../kit/palette-store";
 import { holdsLayout, ownedOf } from "./fold-properties";
-import { NoteStyle, NoteStylesSettings, StyleChoice, StyleLook, StyleValues, chooseStyle, packStyles, styleLook } from "../notestyles/model";
+import { NOTE_STYLES_EXCHANGE, NoteStyle, NoteStylesSettings, StyleChoice, StyleLook, StyleValues, chooseStyle, cleanValues, styleLook } from "../notestyles/model";
 
 export class NoteStylesModule extends Component {
 	/** What's set on each tab now, to take off again. */
@@ -23,12 +24,12 @@ export class NoteStylesModule extends Component {
 	private tryOn: { leaf: WorkspaceLeaf; values: StyleValues } | null = null;
 	/** Whether a note holds a layout, by path, as of its last change. */
 	private layouts = new Map<string, { mtime: number; has: boolean }>();
-	/** The suite's palette, offered by the color pickers. */
+	/** The suite's palette, offered by the color pickers: the plugin's, shared by every tool. */
 	readonly palette: PaletteStore;
 
 	constructor(readonly ctx: ToolContext) {
 		super();
-		this.palette = this.addChild(new PaletteStore(ctx.app, { folder: () => anvilFolder(ctx.data()) }));
+		this.palette = ctx.palette;
 	}
 
 	settings(): NoteStylesSettings {
@@ -159,13 +160,7 @@ export class NoteStylesModule extends Component {
 
 	/** Writes styles to a file in the Exports folder, and says where. */
 	async exportStyles(styles: NoteStyle[], fileName: string): Promise<void> {
-		const { vault } = this.ctx.app;
-		const folder = anvilSubfolder(this.ctx.data(), "exports");
-		if (!vault.getFolderByPath(folder)) await vault.createFolder(folder);
-		const safe = fileName.replace(/[\\/:*?"<>|#^[\]]/g, "").trim() || "Note styles";
-		let path = normalizePath(`${folder}/${safe}.json`);
-		for (let n = 2; vault.getAbstractFileByPath(path); n++) path = normalizePath(`${folder}/${safe} ${n}.json`);
-		await vault.create(path, packStyles(styles));
-		new Notice(`Exported to ${path}.`);
+		const body = { styles: styles.map((s) => ({ name: s.name, values: cleanValues(s.values) })) };
+		await exportAs(this.ctx.app, anvilSubfolder(this.ctx.data(), "exports"), fileName, NOTE_STYLES_EXCHANGE, body);
 	}
 }

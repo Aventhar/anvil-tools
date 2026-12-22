@@ -1,28 +1,17 @@
 /**
- * Writing files into the vault without ever writing over one.
+ * Writing font files and pictures into the vault without ever writing over one: the
+ * same bytes already there are reused. Making folders and free paths are the kit's.
  */
 
 import { App, TFile, normalizePath } from "obsidian";
-import { sameBytes } from "./fonts/font-files";
+import { freePath as freePathOf } from "./kit/paths";
+import { ensureFolder, sameBytes } from "./kit/vault-files";
 
-/** Makes a folder and any folders above it that are missing. */
-export async function ensureFolder(app: App, folder: string): Promise<void> {
-	let path = "";
-	for (const part of folder.split("/").filter(Boolean)) {
-		path = path ? `${path}/${part}` : part;
-		if (!app.vault.getAbstractFileByPath(path)) await app.vault.createFolder(path);
-	}
-}
+export { ensureFolder };
 
 /** The path, or "name 2", "name 3"… if something is there already. */
 export function freePath(app: App, path: string): string {
-	const slash = path.lastIndexOf("/");
-	const dot = path.lastIndexOf(".");
-	const stem = dot > slash + 1 ? path.slice(0, dot) : path;
-	const ext = dot > slash + 1 ? path.slice(dot) : "";
-	let candidate = path;
-	for (let n = 2; app.vault.getAbstractFileByPath(candidate); n++) candidate = `${stem} ${n}${ext}`;
-	return candidate;
+	return freePathOf(path, (p) => app.vault.getAbstractFileByPath(p) !== null);
 }
 
 /**

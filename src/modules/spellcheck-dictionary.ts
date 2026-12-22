@@ -13,8 +13,10 @@
  */
 
 import { App, Component, Notice, Platform, TFile, normalizePath } from "obsidian";
+import { plural } from "../kit/text";
 import { ANVIL_SUBFOLDERS } from "./context";
 import { processNote } from "../kit";
+import { ensureFolder } from "../kit/vault-files";
 
 export interface DictionarySettings {
 	/**
@@ -324,7 +326,7 @@ export class SpellcheckDictionaryModule extends Component {
 				if (!note) return;
 				if (this.app.vault.getAbstractFileByPath(to)) {
 					new Notice(
-						`Anvil-Tools: there's already a note at ${to}, so it is now the spelling list, and its ` +
+						`There's already a note at ${to}, so it's now the spelling list, and its ` +
 							`words are merged with the dictionary. The old one is still at ${from}.`
 					);
 					return;
@@ -388,18 +390,18 @@ export class SpellcheckDictionaryModule extends Component {
 			this.saveBase(merge.words);
 			if (merge.kept.length > 0) {
 				new Notice(
-					`Anvil-Tools: the spelling list lost ${merge.kept.length} words at once, so they were ` +
-						"kept and written back. To remove them, delete fewer at a time."
+					`Anvil-Tools: the spelling list lost ${plural(merge.kept.length, "word")} at once, so they were ` +
+						"kept and written back. To delete them, delete fewer at a time."
 				);
 			}
 			if (tell) {
 				const parts = [
-					merge.addToApp.length ? `${merge.addToApp.length} added to the dictionary` : "",
-					merge.removeFromApp.length ? `${merge.removeFromApp.length} removed from it` : "",
+					merge.addToApp.length ? `${plural(merge.addToApp.length, "word")} added to it` : "",
+					merge.removeFromApp.length ? `${plural(merge.removeFromApp.length, "word")} deleted from it` : "",
 				].filter(Boolean);
 				new Notice(
-					`Anvil-Tools: the dictionary holds ${merge.words.length} words` +
-						(parts.length ? `; ${parts.join(", ")}.` : ", the same as the note.")
+					`The dictionary holds ${plural(merge.words.length, "word")}` +
+						(parts.length ? `; ${parts.join(", ")}.` : ", the same as the spelling list.")
 				);
 			}
 		});
@@ -411,7 +413,7 @@ export class SpellcheckDictionaryModule extends Component {
 			const words = await dictionary.list();
 			await this.writeNote(words);
 			this.saveBase(words);
-			new Notice(`Anvil-Tools: ${words.length} words saved to ${this.notePath()}.`);
+			new Notice(`${plural(words.length, "word")} saved to ${this.notePath()}.`);
 		});
 	}
 
@@ -420,7 +422,7 @@ export class SpellcheckDictionaryModule extends Component {
 		return this.enqueue(async (dictionary) => {
 			const note = this.app.vault.getFileByPath(this.notePath());
 			if (!note) {
-				new Notice(`Anvil-Tools: there's no note at ${this.notePath()} to add words from.`);
+				new Notice(`Nothing to add: there's no spelling list at ${this.notePath()}. Open the spelling list to make one.`);
 				return;
 			}
 			const have = new Set(await dictionary.list());
@@ -428,10 +430,35 @@ export class SpellcheckDictionaryModule extends Component {
 			for (const word of adding) dictionary.add(word);
 			new Notice(
 				adding.length
-					? `Anvil-Tools: ${adding.length} words added to the dictionary.`
-					: "Anvil-Tools: the dictionary already has every word in the spelling list."
+					? `${plural(adding.length, "word")} added to the dictionary.`
+					: "Nothing to add: the dictionary has every word in the spelling list already."
 			);
 		});
+	}
+
+	/** The dictionary's words, for an export; null where it can't be reached. */
+	async words(): Promise<string[] | null> {
+		let words: string[] | null = null;
+		await this.enqueue(async (dictionary) => {
+			words = await dictionary.list();
+		});
+		return words;
+	}
+
+	/** Adds words to the dictionary, then brings the note into step. Removes nothing. Returns how many were new. */
+	async addWords(words: string[]): Promise<number> {
+		let added = 0;
+		await this.enqueue(async (dictionary) => {
+			const have = new Set(await dictionary.list());
+			for (const word of words) {
+				if (have.has(word) || /\s/.test(word)) continue;
+				dictionary.add(word);
+				have.add(word);
+				added++;
+			}
+		});
+		await this.sync();
+		return added;
 	}
 
 	async openNote(): Promise<void> {
@@ -478,7 +505,7 @@ export class SpellcheckDictionaryModule extends Component {
 	/** Makes the folder a note at this path goes in, if it isn't there. */
 	private async ensureFolder(path: string): Promise<void> {
 		const { folder } = splitNotePath(path);
-		if (folder && !this.app.vault.getFolderByPath(folder)) await this.app.vault.createFolder(folder);
+		if (folder) await ensureFolder(this.app, folder);
 	}
 
 	/**

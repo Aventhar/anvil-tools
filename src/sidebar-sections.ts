@@ -22,6 +22,7 @@ import { SymbolRuleModal } from "./symbols/rule-modal";
 import { renderSymbol } from "./symbols/display";
 import { FoldPropertiesModule } from "./modules/fold-properties";
 import { TOOLS_MODULES } from "./kit";
+import { plural } from "./kit/text";
 import { VaultBackupModule } from "./modules/vault-backup";
 import { ObsidianTrashModule, TrashModal } from "./modules/obsidian-trash";
 import { SpellcheckDictionaryModule } from "./modules/spellcheck-dictionary";
@@ -66,7 +67,7 @@ export function sinceText(at: number, now: number): string {
 
 /** The trash's size in words. */
 export function trashText(count: number): string {
-	return count === 0 ? "Empty." : count === 1 ? "1 item." : `${count} items.`;
+	return count === 0 ? "Empty." : `${plural(count, "item")}.`;
 }
 
 export function toolsSections(host: ToolsSectionHost): SidebarSection[] {
@@ -137,8 +138,8 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 						.setName("Note view")
 						.setDesc(locked ? "Locked: it opens in Reading view." : "Not locked.");
 					if (locked) {
-						setting.addButton((b) => b.setButtonText("Unlock for now").onClick(() => viewModule.unlockActive(view)));
-						setting.addButton((b) => b.setButtonText("Remove the lock").onClick(() => void viewModule.removeLockActive(view)));
+						setting.addButton((b) => b.setButtonText("Unlock until closed").onClick(() => viewModule.unlockActive(view)));
+						setting.addButton((b) => b.setButtonText("Delete lock").onClick(() => void viewModule.removeLockActive(view)));
 					} else {
 						setting.addButton((b) => b.setButtonText("Lock").onClick(() => void viewModule.lockActive(view)));
 					}
@@ -149,7 +150,7 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 					const setting = new Setting(el).setName("Note style").setDesc("Looking…");
 					void styleModule.choiceFor(file).then((choice) => {
 						if (file !== shown) return;
-						setting.setDesc(choice ? `${choice.style.name}. ${choice.why}` : "None: the theme's look.");
+						setting.setDesc(choice ? `${choice.style.name}. ${choice.why}` : "None: the theme's style.");
 						setting.addButton((b) =>
 							b.setButtonText("Choose…").onClick(() => chooseNoteStyle(styleModule, file))
 						);
@@ -277,14 +278,14 @@ function vaultSection(host: ToolsSectionHost): SidebarSection {
 						.setName("Trash")
 						.setDesc("")
 						.addButton((b) => {
-							b.setButtonText("Open trash").onClick(() => new TrashModal(trashModule, () => countTrash(trashModule)).open());
+							b.setButtonText("Open…").onClick(() => new TrashModal(trashModule, () => countTrash(trashModule)).open());
 						});
 					countTrash(trashModule);
 				}
 				const spellingModule = spelling();
 				if (spellingModule) {
 					new Setting(el).setName("Spelling list").addButton((b) => {
-						b.setButtonText("Open list").onClick(() => void spellingModule.openNote());
+						b.setButtonText("Open").onClick(() => void spellingModule.openNote());
 					});
 				}
 			};

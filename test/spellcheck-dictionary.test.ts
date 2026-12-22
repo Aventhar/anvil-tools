@@ -192,5 +192,6 @@ describe("dictionary settings", () => {
 
 	it("offer their commands under module-prefixed ids", () => {
 		expect(dictionary.commands?.map((c) => c.id)).toEqual(["sync", "save", "add", "open"]);
+		expect([dictionary.exchange?.export.id, dictionary.exchange?.import.id]).toEqual(["export", "import"]);
 	});
 });

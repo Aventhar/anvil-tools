@@ -9,7 +9,11 @@ outgrown Anvil-Tools and becomes its own Anvil plugin.
 
 ## Modules
 
-A module is an entry in `src/modules/index.ts`:
+A module is an entry in `MODULES` (`src/modules/index.ts`), which gathers them from one
+file per job: `tools-notes.ts`, `tools-properties.ts`, `tools-opening.ts` and
+`tools-vault.ts`. What an entry holds, and the small helpers that build controls and
+commands (`onModule`, `toggleControl`, `listControl`, `choiceControl`), are in
+`src/modules/types.ts`. An entry has:
 
 - `id`, `name` and `description`, shown in settings. The name can change freely; the
   id can't, since saved settings, setting keys and command ids (and so the user's
@@ -18,8 +22,14 @@ A module is an entry in `src/modules/index.ts`:
   list `spellcheck-dictionary` and Trash manager `obsidian-trash`;
 - `create(app, data)`, which returns an Obsidian `Component` holding everything the
   module does: its events, timers and DOM;
+- `job`, the group the settings list it in (`TOOL_JOBS`: Styling notes, Properties,
+  Opening notes, Vault care), in the order `MODULES` gives;
 - `settings`, the module's declarative setting definitions, and `controls`, which read
-  and write them in the plugin's data.
+  and write them in the plugin's data. A control marked `takenOnLeave` is drawn as the
+  kit's `addCommitText`, taken when the field is left: Obsidian's own text control
+  saves at every letter typed, which for a name that moves a file means a move per letter;
+- `exchange`, its Export and Import: two commands, and one "Export and import …" row
+  last in its card, each file made with the kit's `exportAs` and read with `importAs`.
 
 The plugin keeps one running component per switched-on module, added as a child of
 the plugin. Switching a module off removes the child, so Obsidian unloads its events
@@ -44,8 +54,31 @@ Rules every module keeps:
 survives an older one, which also says so with a notice. Settings sync from another
 device through `onExternalSettingsChange`, which restarts modules as needed.
 
-The settings tab uses Obsidian's declarative settings: one group per module, a
-**Turn on** toggle, and the module's settings shown only while it's on.
+The settings tab (`src/settings-tab.ts`) uses Obsidian's declarative settings, in the
+suite's order: the tools, under a heading for each job, then, under Shared settings,
+Colors (the kit's `paletteListDefinition`), Note properties (the prefix and each owned
+property's name), Samples and Files (the Anvil folder). A job's heading is a group with
+no rows (`at-job`), styled as a section heading rather than a card.
+Each tool is a card (`asCards`): its **Turn on** toggle, then its buttons, its
+settings and lists, and its Export and import row, shown only while it's on.
+
+The suite's palette is one `PaletteStore` for the plugin, given to every tool through
+`ToolContext.palette`. When the Anvil folder moves, Anvil-Tools moves the palette file
+with it (`moveFolder`); a follower that gets there first has moved it already.
+When a color is deleted from the palette, here or anywhere, the plugin writes its value
+in place of every reference to it in base styles, note styles and glyph rules
+(`src/palette-colors.ts`), as Anvil-Layouts and Anvil-Landmarks do with their own data,
+so nothing changes how it looks. Settings redraw when the palette's list changes, not at
+each step of a color being picked. Base styles and the note style window draw each
+color as a text field with the kit's swatch beside it (`src/color-field.ts`).
+
+The samples (`src/samples.ts`, installed by `installSamples` through `SamplesModal`)
+are a handful of notes written from code, with the user's property names, into
+`Samples/Anvil-Tools Examples` in the Anvil folder or a folder the user picks. They
+add the sample note style and glyphs only where the vault has none of that name or
+text, never replace a file, and move with the Anvil folder (only that folder: other
+plugins move their own samples). The base among them lists its own folder
+(`file.folder == this.file.folder`), so it keeps working wherever the folder goes.
 
 ## One owner per job
 

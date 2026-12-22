@@ -430,13 +430,7 @@ export async function isUsableFont(bytes: ArrayBuffer): Promise<boolean> {
 
 // ---------------------------------------------------------------------- bytes --
 
-export function sameBytes(a: ArrayBuffer, b: ArrayBuffer): boolean {
-	if (a.byteLength !== b.byteLength) return false;
-	const x = new Uint8Array(a);
-	const y = new Uint8Array(b);
-	for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
-	return true;
-}
+export { sameBytes } from "../kit/vault-files";
 
 // ------------------------------------------------------------------- registering --
 

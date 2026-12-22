@@ -4,11 +4,13 @@ import {
 	chooseStyle,
 	cleanNoteStyles,
 	defaultNoteStylesSettings,
+	freeName,
 	packStyles,
 	parseRules,
 	readStylesFile,
 	renameStyle,
 	styleLook,
+	styleNameProblem,
 } from "../src/notestyles/model";
 import { loadSettings } from "../src/settings";
 import { setPropertyPrefix } from "../src/property-names";
@@ -78,10 +80,35 @@ describe("saving, importing and exporting styles", () => {
 		const s = settings();
 		const read = readStylesFile(packStyles(s.styles));
 		expect("styles" in read && read.styles.map((x) => x.name)).toEqual(["Parchment", "Kitchen", "Plain"]);
-		const names = addImported(s, "styles" in read ? read.styles.slice(0, 1) : []);
-		expect(names).toEqual(["Parchment (imported)"]);
-		expect(readStylesFile("{}")).toEqual({ problem: "This file isn't a note styles file." });
+		// The same style again is skipped; one of the same name that differs comes in renamed.
+		expect(addImported(s, "styles" in read ? read.styles.slice(0, 1) : [])).toEqual({ added: [], same: 1 });
+		const other = { name: "parchment", values: { background: "#000" } };
+		expect(addImported(s, [other, other])).toEqual({ added: ["parchment (imported)", "parchment (imported 2)"], same: 0 });
+		expect(readStylesFile("{}")).toEqual({ problem: "This file isn't an export of note styles." });
 		expect(readStylesFile("nope")).toHaveProperty("problem");
+	});
+
+	it("still reads an export made before the kit's shape", () => {
+		const old = JSON.stringify({ kind: "anvil-note-styles", formatVersion: 1, styles: [{ name: "Old", values: { background: "red" } }] });
+		expect(readStylesFile(old)).toEqual({ styles: [{ name: "Old", values: { background: "red" } }] });
+		expect((JSON.parse(packStyles([])) as { kind: string }).kind).toBe("anvil-tools/note-styles");
+		const newer = JSON.stringify({ kind: "anvil-tools/note-styles", formatVersion: 99, styles: [] });
+		expect(readStylesFile(newer)).toHaveProperty("problem", expect.stringMatching(/newer/));
+	});
+
+	it("never names a style none, which a note's property keeps for the theme's own (T26)", () => {
+		const s = settings();
+		expect(styleNameProblem(s, "None")).toMatch(/kept for the theme/);
+		expect(renameStyle(s, "Kitchen", "none")).toMatch(/kept for the theme/);
+		expect(freeName(s, "none")).toBe("none 2");
+		expect(addImported(s, [{ name: "None", values: {} }]).added).toEqual(["None (imported)"]);
+		// Saved before it was refused: renamed on load, its rules and default following it.
+		const loaded = cleanNoteStyles({ styles: [{ name: "none", values: { background: "red" } }], defaultStyle: "none", tagRules: [{ match: "#a", style: "none" }] });
+		expect(loaded.styles.map((x) => x.name)).toEqual(["none 2"]);
+		expect(loaded.defaultStyle).toBe("none 2");
+		expect(loaded.tagRules[0].style).toBe("none 2");
+		expect(chooseStyle({ path: "a.md", tags: ["a"], own: "none 2", hasLayout: false }, loaded)?.style.name).toBe("none 2");
+		expect(chooseStyle({ path: "a.md", tags: ["a"], own: "none", hasLayout: false }, loaded)).toBeNull();
 	});
 
 	it("renames a style in the rules and the default", () => {

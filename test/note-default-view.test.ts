@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { renameProperty } from "../src/property-names";
 import { NEW_NOTE_MS } from "../src/modules/fold-properties";
 import {
 	NoteViewSettings,
@@ -114,7 +115,7 @@ describe("settings", () => {
 		expect(data.noteView.readingFolders).toEqual(["Reference", "Archive"]);
 		module?.controls["note-default-view.readingTags"].set(data, "#Recipe draft");
 		expect(data.noteView.readingTags).toEqual(["recipe", "draft"]);
-		module?.controls["note-default-view.lockProperty"].set(data, "  ");
+		renameProperty(data, "lock", "  ");
 		expect(data.noteView.lockProperty).toBe("anv-locked");
 		// Every setting shown has a control behind it.
 		for (const section of module?.settings ?? []) {

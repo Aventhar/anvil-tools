@@ -1,19 +1,21 @@
 /**
  * A note style's window: its name, then each group of its settings, folded but for
  * the first. Every change shows at once on the note in front and on the notes that
- * use the style; Save keeps it, Cancel puts them back as they were.
+ * use the style; Save keeps it, Cancel puts them back as they were. A name that can't
+ * be used is said under it, once it's been changed or Save pressed.
  */
 
-import { App, ButtonComponent, FuzzySuggestModal, MarkdownView, Modal, Notice, Setting, TFile } from "obsidian";
-import { ColorPickerModal, FontPickerModal } from "../kit";
-import { isPicture } from "../kit/pictures";
+import { ButtonComponent, MarkdownView, Modal, Notice, Setting } from "obsidian";
+import { addColorField } from "../color-field";
+import { plural } from "../kit/text";
 import { sameValue } from "../kit/same";
+import { addFontButton, addPictureButton, descriptionsAsHelp } from "../kit/ui/fields";
 import { guardUnsaved, UnsavedGuard } from "../kit/ui/unsaved";
 import { familiesOf } from "../modules/fonts";
 import type { NoteStylesModule } from "../modules/note-styles";
-import { NoteStyle, STYLE_GROUPS, StyleField, StyleValues, cleanValues, findStyle, freeName, renameStyle } from "./model";
+import { NoteStyle, STYLE_GROUPS, StyleField, StyleValues, cleanValues, freeName, renameStyle, styleNameProblem } from "./model";
 
-const COLOR_DESC = "Any CSS color, or pick one.";
+const COLOR_DESC = "Any CSS color, or pick one with the swatch.";
 
 export class NoteStyleModal extends Modal {
 	private name: string;
@@ -22,6 +24,11 @@ export class NoteStyleModal extends Modal {
 	private guard: UnsavedGuard;
 	/** Groups unfolded, kept while the window draws again. */
 	private unfolded = new Set<string>([STYLE_GROUPS[0].id]);
+	/** Whether to say what's wrong with the name: after it's changed, or Save pressed. */
+	private tellProblems = false;
+	private problemEl: HTMLElement | null = null;
+	/** Focus starts on the name the first time the window draws, not when it draws again. */
+	private focused = false;
 
 	/** `style` null: a new one. */
 	constructor(
@@ -43,7 +50,9 @@ export class NoteStyleModal extends Modal {
 
 	onOpen(): void {
 		this.modalEl.addClass("at-note-style-modal");
-		this.titleEl.setText(this.style ? `Note style: ${this.style.name}` : "New note style");
+		// Explanations sit in a "?" beside each name, so the window reads as a list of names.
+		descriptionsAsHelp(this.contentEl);
+		this.titleEl.setText(this.style ? `Edit ${this.style.name}` : "New note style");
 		this.draw();
 		this.show();
 	}
@@ -77,12 +86,40 @@ export class NoteStyleModal extends Modal {
 		el.empty();
 		el.createDiv({
 			cls: "setting-item-description at-note-style-intro",
-			text: "Changes show at once on the note in front, and on every note with this style. Anything left empty keeps the theme's look.",
+			text: "Changes show at once on the note in front, and on every note with this style. Anything left empty keeps the theme's style.",
 		});
-		new Setting(el)
+		const name = new Setting(el)
 			.setName("Name")
 			.setDesc("What a note's property names to have this style.")
-			.addText((text) => text.setValue(this.name).onChange((v) => (this.name = v)));
+			.addText((text) => {
+				text.setValue(this.name).onChange((v) => {
+					this.name = v;
+					this.tellProblems = true;
+					this.showProblem();
+				});
+				// Enter saves, from the name; the fields below keep theirs for what they hold.
+				text.inputEl.addEventListener("keydown", (evt) => {
+					if (evt.key !== "Enter" || evt.isComposing) return;
+					evt.preventDefault();
+					void this.save();
+				});
+				if (!this.focused) {
+					this.focused = true;
+					this.modalEl.win.setTimeout(() => text.inputEl.focus(), 0);
+				}
+			});
+		this.problemEl = name.descEl.createDiv({ cls: "anvil-field-problem" });
+		this.showProblem();
+		new Setting(el)
+			.setName("Clear all")
+			.setDesc("Empties every field below, so the theme's style shows through. Nothing is kept until you save.")
+			.addButton((b) =>
+				b.setButtonText("Clear all").onClick(() => {
+					this.draft = {};
+					this.show();
+					this.draw();
+				})
+			);
 
 		for (const group of STYLE_GROUPS) {
 			const details = el.createEl("details", { cls: "at-note-style-group" });
@@ -98,11 +135,6 @@ export class NoteStyleModal extends Modal {
 		}
 
 		const buttons = el.createDiv({ cls: "modal-button-container" });
-		new ButtonComponent(buttons).setButtonText("Clear all").onClick(() => {
-			this.draft = {};
-			this.show();
-			this.draw();
-		});
 		new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => {
 			this.guard.leave();
 			this.close();
@@ -126,6 +158,17 @@ export class NoteStyleModal extends Modal {
 			});
 			return;
 		}
+		if (field.kind === "color") {
+			addColorField(setting, {
+				app: this.app,
+				title: `${heading}: ${field.name.toLowerCase()}`,
+				value,
+				placeholder: field.placeholder ?? "Theme's",
+				palette: this.module.palette,
+				set: (v) => this.set(field.key, v),
+			});
+			return;
+		}
 		setting.addText((text) => {
 			text.setPlaceholder(field.placeholder ?? (field.kind === "image" ? "Pictures/parchment.jpg" : "Theme's"))
 				.setValue(value)
@@ -134,50 +177,27 @@ export class NoteStyleModal extends Modal {
 				text.setValue(picked);
 				this.set(field.key, picked);
 			};
-			if (field.kind === "color") {
-				setting.addExtraButton((b) =>
-					b
-						.setIcon("palette")
-						.setTooltip("Pick a color")
-						.onClick(() =>
-							new ColorPickerModal(this.app, `${heading}: ${field.name.toLowerCase()}`, this.draft[field.key] || null, pick, {
-								palette: this.module.palette,
-								paletteHome: "the Anvil sidebar or Anvil-Layouts",
-							}).open()
-						)
-				);
-			}
 			if (field.kind === "font") {
-				setting.addExtraButton((b) =>
-					b
-						.setIcon("type")
-						.setTooltip("Choose a font")
-						.onClick(() =>
-							new FontPickerModal(this.app, () => familiesOf(this.module.ctx.data().fonts.entries).map((f) => f.family), pick, this.draft[field.key] ?? "").open()
-						)
-				);
+				const families = (): string[] => familiesOf(this.module.ctx.data().fonts.entries).map((f) => f.family);
+				addFontButton(setting, this.app, families, this.draft[field.key] ?? "", pick);
 			}
-			if (field.kind === "image") {
-				setting.addExtraButton((b) =>
-					b
-						.setIcon("image")
-						.setTooltip("Choose a picture")
-						.onClick(() => new PicturePickerModal(this.app, (file) => pick(file.path)).open())
-				);
-			}
+			if (field.kind === "image") addPictureButton(setting, this.app, (file) => pick(file.path));
 		});
+	}
+
+	/** Says what's wrong with the name, once there's reason to. */
+	private showProblem(): void {
+		const problem = this.tellProblems ? styleNameProblem(this.module.settings(), this.name, this.style) : null;
+		this.problemEl?.setText(problem ?? "");
+		this.problemEl?.toggleClass("anvil-hidden", !problem);
 	}
 
 	private async save(): Promise<void> {
 		const settings = this.module.settings();
 		const name = this.name.trim();
-		if (!name) {
-			new Notice("A style needs a name.");
-			return;
-		}
-		const taken = findStyle(settings, name);
-		if (taken && taken !== this.style) {
-			new Notice(`There's already a style named ${name}.`);
+		if (styleNameProblem(settings, name, this.style)) {
+			this.tellProblems = true;
+			this.showProblem();
 			return;
 		}
 		const values = cleanValues(this.draft);
@@ -206,29 +226,6 @@ export class NoteStyleModal extends Modal {
 			return Object.entries(fm).some(([k, v]) => names.includes(k.toLowerCase()) && typeof v === "string" && v.trim().toLowerCase() === from.toLowerCase());
 		});
 		for (const file of files) await this.module.setNoteStyle(file, to);
-		if (files.length) new Notice(`${files.length === 1 ? "1 note now names" : `${files.length} notes now name`} the style ${to}.`);
-	}
-}
-
-/** The vault's pictures, to choose one. */
-export class PicturePickerModal extends FuzzySuggestModal<TFile> {
-	constructor(
-		app: App,
-		private onPick: (file: TFile) => void
-	) {
-		super(app);
-		this.setPlaceholder("Find a picture in this vault");
-	}
-
-	getItems(): TFile[] {
-		return this.app.vault.getFiles().filter((f) => isPicture(f.path));
-	}
-
-	getItemText(file: TFile): string {
-		return file.path;
-	}
-
-	onChooseItem(file: TFile): void {
-		this.onPick(file);
+		if (files.length) new Notice(`${plural(files.length, "note")} now ${files.length === 1 ? "names" : "name"} the style ${to}.`);
 	}
 }

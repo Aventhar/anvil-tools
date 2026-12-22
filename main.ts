@@ -1,27 +1,27 @@
-import { OWNED_KEYS, formerOf, pruneFormer, setPropertyPrefix } from "./src/property-names";
 import type { Extension } from "@codemirror/state";
-import {
-	App,
-	Component,
-	Events,
-	Notice,
-	Plugin,
-	PluginSettingTab,
-	Setting,
-	SettingDefinitionItem,
-} from "obsidian";
-import { forgetGlyphLists, glyphsOfFont } from "./src/symbols/font-source";
+import { Component, Events, Plugin, normalizePath } from "obsidian";
 import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_MODULES, TOOLS_PLUGIN_ID, publishApi } from "./src/kit";
-import { GENERAL_CONTROLS, MODULES, ModuleControl, ToolModule, followsAnvilFolder } from "./src/modules";
-import { ToolContext, anvilFolder } from "./src/modules/context";
-import { FoldPropertiesModule } from "./src/modules/fold-properties";
-import { toolsSections } from "./src/sidebar-sections";
+import type { PaletteColor } from "./src/kit/palette";
+import { PaletteStore } from "./src/kit/palette-store";
 import { addSidebarSection } from "./src/kit/sidebar";
+import { warnIfNewer } from "./src/kit/ui/settings";
 import { setUpAnvilSidebar } from "./src/kit/ui/sidebar-view";
+import { ensureFolder } from "./src/kit/vault-files";
+import { GENERAL_CONTROLS, MODULES, ModuleCommand, ModuleControl, followsAnvilFolder } from "./src/modules";
+import { ANVIL_SUBFOLDERS, ToolContext, anvilFolder, anvilSubfolder } from "./src/modules/context";
+import { FoldPropertiesModule } from "./src/modules/fold-properties";
 import { FontsModule } from "./src/modules/fonts";
+import { StyledSymbolsModule } from "./src/modules/styled-symbols";
+import { Baked, bakeDeleted } from "./src/palette-colors";
+import { OWNED_KEYS, formerOf, nameOf, pruneFormer } from "./src/property-names";
+import { SAMPLES_ROOT, cleanFolder, sampleFiles, samplesToAdd } from "./src/samples";
+import { SampleInstaller, SampleReport } from "./src/samples-modal";
 import { AnvilToolsData, DATA_VERSION, SavedData, defaultData, loadSettings } from "./src/settings";
+import { AnvilToolsSettingTab } from "./src/settings-tab";
+import { toolsSections } from "./src/sidebar-sections";
+import { forgetGlyphLists, glyphsOfFont } from "./src/symbols/font-source";
 
-export default class AnvilToolsPlugin extends Plugin {
+export default class AnvilToolsPlugin extends Plugin implements SampleInstaller {
 	data: AnvilToolsData = defaultData();
 
 	/** Fires "changed" when a module is switched, or its settings change. */
@@ -33,8 +33,15 @@ export default class AnvilToolsPlugin extends Plugin {
 	/** Fires "changed" with the renamed families when the installed fonts change. */
 	readonly fontEvents = new Events();
 
+	/**
+	 * The suite's palette: named colors every color picker offers, kept in the Anvil
+	 * folder and shared with every Anvil plugin (anvil-kit's PaletteStore). Listed under
+	 * Colors in settings, and moved with the Anvil folder.
+	 */
+	readonly palette = new PaletteStore(this.app, { folder: () => anvilFolder(this.data) });
+
 	/** What each module is given. */
-	private readonly context: ToolContext = {
+	readonly context: ToolContext = {
 		app: this.app,
 		data: () => this.data,
 		save: () => this.save(),
@@ -56,6 +63,7 @@ export default class AnvilToolsPlugin extends Plugin {
 		settingsChanged: () => {
 			if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 		},
+		palette: this.palette,
 	};
 
 	/** Every module's editor extensions, registered once as one array. */
@@ -70,19 +78,18 @@ export default class AnvilToolsPlugin extends Plugin {
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as SavedData | null;
 		this.data = loadSettings(saved);
-		if (this.data.dataVersion > DATA_VERSION) {
-			new Notice(
-				"Anvil-Tools: these settings were saved by a newer version of the plugin. " +
-					"Update it to be sure everything they hold is understood."
-			);
-		}
+		warnIfNewer("Anvil-Tools", this.data.dataVersion, DATA_VERSION);
+
+		// Before the tools and the settings tab, which use it from the start.
+		this.addChild(this.palette);
+		this.register(this.palette.onChange((colors) => this.paletteChanged(colors)));
 
 		this.registerEditorExtension(this.editorExtensions);
 		this.addSettingTab(this.settingsTab);
 		this.addModuleCommands();
 		this.syncModules();
 
-		// This note and Vault, in the Anvil sidebar the Anvil plugins share: whichever
+		// Tools (note) and Tools (vault), in the Anvil sidebar the Anvil plugins share: whichever
 		// loads first hosts it.
 		setUpAnvilSidebar(this);
 		for (const section of toolsSections({
@@ -109,7 +116,11 @@ export default class AnvilToolsPlugin extends Plugin {
 		this.data = loadSettings((await this.loadData()) as SavedData | null);
 		// The files came by Sync with the setting, or will: nothing is moved here.
 		const folder = anvilFolder(this.data);
-		if (folder !== before) this.folderEvents.trigger("changed", folder, before, false);
+		if (folder !== before) {
+			// The palette came by Sync with the setting, or will: it's read from there.
+			void this.palette.reload();
+			this.folderEvents.trigger("changed", folder, before, false);
+		}
 		this.syncModules();
 		this.moduleEvents.trigger("changed");
 		if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
@@ -148,17 +159,18 @@ export default class AnvilToolsPlugin extends Plugin {
 		return this.running.get(id);
 	}
 
-	/** Each module's commands, offered only while it is on. */
+	/** Each module's commands, its Export and Import included, offered only while it is on. */
 	private addModuleCommands(): void {
 		for (const module of MODULES) {
-			for (const command of module.commands ?? []) {
+			const exchange = module.exchange ? [module.exchange.export, module.exchange.import] : [];
+			for (const command of [...(module.commands ?? []), ...exchange]) {
 				this.addCommand({
 					id: `${module.id}-${command.id}`,
 					name: command.name,
 					checkCallback: (checking) => {
 						const running = this.running.get(module.id);
 						if (!running) return false;
-						if (!checking) command.run(running);
+						if (!checking) command.run(running, this.context);
 						return true;
 					},
 				});
@@ -240,10 +252,112 @@ export default class AnvilToolsPlugin extends Plugin {
 	 * keeps there.
 	 */
 	anvilFolderMoved(fromRoot: string): void {
-		if (fromRoot === anvilFolder(this.data)) return;
+		const to = anvilFolder(this.data);
+		if (fromRoot === to) return;
+		// The palette is every Anvil plugin's: whichever notices first moves it, and the
+		// others find it there. With Anvil-Tools alone, it's Anvil-Tools.
+		this.palette.moveFolder(fromRoot, to).catch((error: unknown) => console.error("Anvil-Tools: moving the palette failed", error));
 		for (const running of this.running.values()) {
 			if (followsAnvilFolder(running)) running.anvilFolderMoved(fromRoot);
 		}
+		this.moveSamples(fromRoot).catch((error: unknown) => console.error("Anvil-Tools: moving the samples failed", error));
+	}
+
+	/** The palette as last seen, to tell what a change changed. Null until it's first read. */
+	private knownColors: PaletteColor[] | null = null;
+
+	/**
+	 * The palette changed, here, in another plugin or on another device. A color
+	 * deleted is written into the tools' own data wherever it was used, so nothing
+	 * changes how it looks (SUITE.md, Data). Settings redraw when the list itself
+	 * changed, not at every step of a color being picked.
+	 */
+	private paletteChanged(colors: PaletteColor[]): void {
+		const before = this.knownColors;
+		this.knownColors = colors;
+		// No file is a palette not there yet (Sync, a folder moving), not one emptied.
+		if (before && this.app.vault.getFileByPath(this.palette.path)) {
+			const baked = bakeDeleted(this.data, before, colors);
+			if (baked.baseStyles || baked.noteStyles || baked.glyphs) void this.toolDataChanged(baked);
+		}
+		const list = (cs: PaletteColor[]): string => JSON.stringify(cs.map((c) => [c.id, c.name]));
+		if (list(before ?? []) !== list(colors) && this.settingsTab.containerEl.isShown()) this.settingsTab.update();
+	}
+
+	/** After the tools' styles or glyphs changed from outside their own settings: saved, and drawn again. */
+	private async toolDataChanged(what: Pick<Baked, "glyphs">): Promise<void> {
+		await this.save();
+		// Note styles and base styles draw again when they hear this.
+		this.moduleEvents.trigger("changed");
+		const glyphs = this.running.get("styled-symbols");
+		if (what.glyphs && glyphs instanceof StyledSymbolsModule) glyphs.redraw();
+		if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
+	}
+
+	/** Where the samples are offered to go: a folder of their own in the Anvil folder's Samples. */
+	samplesFolder(): string {
+		return normalizePath(`${anvilSubfolder(this.data, "samples")}/${SAMPLES_ROOT}`);
+	}
+
+	/**
+	 * Writes the samples into a folder, keeping any file already there, after adding the
+	 * note style and glyphs they show where the vault doesn't have them.
+	 */
+	async installSamples(folder: string): Promise<SampleReport> {
+		const to = cleanFolder(folder);
+		const files = sampleFiles(to, {
+			style: nameOf(this.data, "style"),
+			fold: nameOf(this.data, "fold"),
+			view: nameOf(this.data, "view"),
+			lock: nameOf(this.data, "lock"),
+		});
+		if (!files.length) throw new Error("that isn't a folder name.");
+		const report: SampleReport = { written: 0, kept: [], styleAdded: null, glyphsAdded: [] };
+		const stamp = Date.now().toString(36);
+		const { style, glyphs } = samplesToAdd(this.data.noteStyles, this.data.symbols.rules, (i) => `rule-${stamp}-sample-${i}`);
+		if (style) {
+			this.data.noteStyles.styles.push(style);
+			report.styleAdded = style.name;
+		}
+		if (glyphs.length) {
+			this.data.symbols.rules.push(...glyphs);
+			report.glyphsAdded = glyphs.map((g) => g.match);
+		}
+		if (style || glyphs.length) await this.toolDataChanged({ glyphs: glyphs.length > 0 });
+		const { vault } = this.app;
+		for (const file of files) {
+			const path = normalizePath(file.path);
+			if (vault.getAbstractFileByPath(path)) {
+				report.kept.push(path);
+				continue;
+			}
+			await ensureFolder(this.app, path.slice(0, path.lastIndexOf("/")));
+			await vault.create(path, file.text);
+			report.written++;
+		}
+		return report;
+	}
+
+	/**
+	 * The Anvil folder moved: Anvil-Tools' samples go with it, and only they, unless
+	 * something is already in their place. Other plugins move their own.
+	 */
+	private async moveSamples(fromRoot: string): Promise<void> {
+		const from = normalizePath(`${fromRoot}/${ANVIL_SUBFOLDERS.samples}/${SAMPLES_ROOT}`);
+		const to = this.samplesFolder();
+		const folder = this.app.vault.getFolderByPath(from);
+		if (!folder || from === to || this.app.vault.getAbstractFileByPath(to)) return;
+		await ensureFolder(this.app, to.slice(0, to.lastIndexOf("/")));
+		await this.app.fileManager.renameFile(folder, to);
+		// The old Samples folder goes, if that left it empty.
+		const old = this.app.vault.getFolderByPath(from.slice(0, from.lastIndexOf("/")));
+		if (old && old.children.length === 0) await this.app.fileManager.trashFile(old);
+	}
+
+	/** Runs one of a module's commands on it, while it's on. */
+	runCommand(id: string, command: ModuleCommand): void {
+		const running = this.running.get(id);
+		if (running) command.run(running, this.context);
 	}
 
 	/** The control a namespaced setting key belongs to, as "fold-properties.folders". */
@@ -255,151 +369,4 @@ export default class AnvilToolsPlugin extends Plugin {
 		}
 		return undefined;
 	}
-}
-
-/** A module's description, marked "Desktop only" when it can't work on phones and tablets. */
-function moduleDesc(module: ToolModule): string | DocumentFragment {
-	if (!module.desktopOnly) return module.description;
-	return createFragment((frag) => {
-		frag.createSpan({ cls: "at-desktop-only", text: "Desktop only" });
-		frag.appendText(module.description);
-	});
-}
-
-/** The key a module's on/off switch is stored under in the settings tab. */
-const switchKey = (id: string): string => `module:${id}`;
-
-/**
- * Settings, described as definitions so that Obsidian draws them and finds them in
- * its settings search. One group per module: its switch first, and its own settings
- * beneath, shown while it is on.
- */
-class AnvilToolsSettingTab extends PluginSettingTab {
-	constructor(app: App, private plugin: AnvilToolsPlugin) {
-		super(app, plugin);
-	}
-
-	getControlValue(key: string): unknown {
-		if (key.startsWith("module:")) return this.plugin.isOn(key.slice("module:".length));
-		if (key === "general.propertyPrefix") return this.plugin.data.propertyPrefix;
-		return this.plugin.controlFor(key)?.get(this.plugin.data);
-	}
-
-	async setControlValue(key: string, value: unknown): Promise<void> {
-		if (key.startsWith("module:")) {
-			await this.plugin.setModule(key.slice("module:".length), value === true);
-			// The module's own settings appear or go with it.
-			this.update();
-			return;
-		}
-		if (key === "general.folder") {
-			await this.plugin.setAnvilFolder(value);
-			return;
-		}
-		if (key === "general.propertyPrefix") {
-			setPropertyPrefix(this.plugin.data, value);
-			await this.plugin.save();
-			this.plugin.moduleEvents.trigger("changed");
-			return;
-		}
-		const control = this.plugin.controlFor(key);
-		if (!control) return;
-		const before = structuredClone(this.plugin.data);
-		control.set(this.plugin.data, value);
-		await this.plugin.save();
-		const module = MODULES.find((m) => key in m.controls);
-		const running = module && this.plugin.runningModule(module.id);
-		if (running) control.changed?.(running, before);
-		this.plugin.moduleEvents.trigger("changed");
-	}
-
-	getSettingDefinitions(): SettingDefinitionItem[] {
-		const general: SettingDefinitionItem = {
-			type: "group",
-			id: "general",
-			heading: "Files",
-			cls: "at-module",
-			items: [
-				{
-					name: "Anvil folder",
-					desc:
-						"Where the files the tools make are kept, each kind in its own folder inside it: " +
-						"Backups, Dictionary, Exports, Fonts, Raster, Vectors. Changing it moves them. Files you put elsewhere stay there. " +
-						"Other Anvil plugins use this folder too, unless told not to in their settings, and can change it.",
-					control: { type: "folder", key: "general.folder", placeholder: "Anvil" },
-				},
-				{
-					name: "Property prefix",
-					desc:
-						"What the properties the tools own start with, as in every Anvil plugin: anv- unless you change it. " +
-						"Blank for none. Each property's own name can be changed under its tool; notes that use a name it had still work.",
-					control: { type: "text", key: "general.propertyPrefix", placeholder: "anv-" },
-				},
-			],
-		};
-		return [general, ...this.moduleGroups()];
-	}
-
-	private moduleGroups(): SettingDefinitionItem[] {
-		return MODULES.map((module) => {
-			const visible = (): boolean => this.plugin.isOn(module.id);
-			const [first, ...rest] = module.settings;
-			const headed = first?.heading ? module.settings : rest;
-			return {
-				type: "group" as const,
-				id: module.id,
-				heading: module.name,
-				// One card per tool, its sections inside it, so tools are told apart at a glance.
-				cls: "at-module",
-				items: [
-					{
-						name: "Turn on",
-						id: `${module.id}-on`,
-						desc: moduleDesc(module),
-						control: { type: "toggle" as const, key: switchKey(module.id) },
-					},
-					// Rows the module puts first, such as where its files go.
-					...(() => {
-						const running = this.plugin.runningModule(module.id);
-						return running && module.leadRows ? module.leadRows(running).map((item) => ({ ...item, visible })) : [];
-					})(),
-					// A first section with no heading of its own sits under the switch.
-					...(first && !first.heading ? first.items.map((item) => ({ ...item, visible })) : []),
-					// Commands that are also buttons, run on the module while it is on.
-					...(module.commands ?? [])
-						.filter((command) => command.button)
-						.map((command) => ({
-							name: command.button?.name ?? command.name,
-							id: `${module.id}-${command.id}`,
-							desc: command.button?.desc,
-							visible,
-							action: () => {
-								const running = this.plugin.runningModule(module.id);
-								if (running) command.run(running);
-							},
-						})),
-					// Rows that list what the module holds, while it is running.
-					...(() => {
-						const running = this.plugin.runningModule(module.id);
-						return running && module.rows ? module.rows(running).map((item) => ({ ...item, visible })) : [];
-					})(),
-					// Each further section: a heading row inside the card, then its settings.
-					...headed.flatMap((section) => [
-						{
-							name: section.heading ?? "",
-							id: `${module.id}-${section.heading ?? ""}`,
-							visible,
-							searchable: false,
-							render: (setting: Setting) => {
-								setting.setHeading();
-								setting.settingEl.addClass("at-module-section");
-							},
-						},
-						...section.items.map((item) => ({ ...item, visible })),
-					]),
-				],
-			};
-		});
-	}
-
 }

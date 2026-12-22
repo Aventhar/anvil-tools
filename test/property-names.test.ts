@@ -46,4 +46,15 @@ describe("owned property names", () => {
 		expect(again.noteView.lockProperty).toBe("locked");
 		expect(again.noteView.formerLockProperties).toEqual(["anv-locked"]);
 	});
+
+	it("say why a name or prefix can't be one, and keep what they had (T5)", () => {
+		const data = loadSettings(null);
+		expect(setPropertyPrefix(data, "a b")).toMatch(/can't start a property name/);
+		expect(data.propertyPrefix).toBe("anv-");
+		expect(renameProperty(data, "style", "note: style")).toMatch(/can't be a property name/);
+		expect(data.noteStyles.property).toBe("anv-note-style");
+		expect(data.noteStyles.formerProperties).toEqual([]);
+		expect(renameProperty(data, "style", "look")).toBeNull();
+		expect(data.noteStyles.property).toBe("look");
+	});
 });

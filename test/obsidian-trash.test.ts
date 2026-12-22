@@ -116,8 +116,8 @@ describe("trash settings", () => {
 
 	it("offer open and empty, as commands and buttons", () => {
 		expect(trash.commands?.map((c) => [c.id, c.button?.name])).toEqual([
-			["open", "Open trash"],
-			["empty", "Empty now"],
+			["open", "Open trash…"],
+			["empty", "Empty trash…"],
 		]);
 	});
 });

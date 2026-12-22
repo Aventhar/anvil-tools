@@ -44,7 +44,7 @@ export function chooseNoteStyle(module: NoteStylesModule, given?: TFile): void {
 	}
 	const picks: Pick[] = [
 		...module.settings().styles.map((s) => ({ label: s.name, value: s.name })),
-		{ label: "None: the theme's look, whatever the rules say", value: "none" },
+		{ label: "None: the theme's style, whatever the rules say", value: "none" },
 		{ label: "As the rules say: take its property off", value: null },
 	];
 	new StylePickModal(module, picks, (pick) => void module.setNoteStyle(file, pick.value)).open();

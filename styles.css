@@ -307,6 +307,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-sidebar-section {
+	position: relative;
 	border-top: 1px solid var(--anvil-border);
 	padding-top: var(--anvil-space-3);
 	margin-bottom: var(--anvil-space-4);
@@ -347,10 +348,6 @@ button.anvil-color-swatch:focus-visible {
 }
 
 /* Dragging a section by its heading: where it will go, a line above or below another. */
-.anvil-sidebar-section {
-	position: relative;
-}
-
 .anvil-sidebar-section.is-dragging {
 	opacity: 0.5;
 }
@@ -421,6 +418,205 @@ button.anvil-color-swatch:focus-visible {
 .anvil-reorder-item.is-drop-after {
 	box-shadow: inset -2px 0 0 var(--interactive-accent);
 }
+
+/* ------------------------------------------------------------ shared parts -- */
+
+/* Hidden until it's needed: a reset button with nothing to reset, a problem line with no problem. */
+.anvil-hidden {
+	display: none;
+}
+
+/* Settings (src/ui/settings.ts): each group a bordered card. */
+.setting-group.anvil-settings-card .setting-items,
+.setting-group.anvil-settings-card-joined .setting-items,
+.setting-group.anvil-settings-card-continued .setting-items {
+	border: 1px solid var(--anvil-border);
+}
+
+.setting-group.anvil-settings-card + .setting-group.anvil-settings-card,
+.setting-group.anvil-settings-card + .setting-group.anvil-settings-card-joined,
+.setting-group.anvil-settings-card-continued + .setting-group.anvil-settings-card,
+.setting-group.anvil-settings-card-continued + .setting-group.anvil-settings-card-joined {
+	margin-top: var(--anvil-space-7);
+}
+
+/*
+ * A group continuing the one above joins it as one card: no gap, square corners where
+ * they meet, one border line between. The card above is marked as joined when the
+ * settings are described, since the review discourages selectors that look ahead.
+ */
+.setting-group.anvil-settings-card-joined + .setting-group.anvil-settings-card-continued {
+	margin-top: 0;
+}
+
+.setting-group.anvil-settings-card-joined .setting-items {
+	border-bottom-width: 0;
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+	margin-bottom: 0;
+	padding-bottom: 0;
+}
+
+.setting-group.anvil-settings-card-continued .setting-items {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+	margin-top: 0;
+}
+
+/* A setting that can't be used now, such as following Anvil-Tools while it's off. */
+.anvil-setting-unavailable .setting-item-name {
+	color: var(--anvil-faint);
+}
+
+/* A setting whose description says what's wrong with it. */
+.anvil-setting-problem .setting-item-description {
+	color: var(--anvil-error);
+}
+
+/* Why what was typed can't be taken (src/ui/fields.ts, src/ui/pickers.ts). */
+.anvil-field-problem {
+	margin-top: var(--anvil-space-2);
+	color: var(--anvil-error);
+	font-size: var(--anvil-text-small);
+}
+
+/* "Desktop only", before the name of a setting for what can't work on mobile. */
+.anvil-desktop-only {
+	display: inline-block;
+	margin-inline-end: var(--anvil-space-2);
+	padding: 0 var(--anvil-space-2);
+	border-radius: var(--anvil-radius-s);
+	background-color: var(--anvil-hover);
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	font-weight: var(--font-semibold);
+	vertical-align: middle;
+}
+
+/* A color field's swatch (src/ui/fields.ts), on a checkerboard so a see-through color reads as see-through. */
+button.anvil-swatch {
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-s);
+	box-shadow: none;
+	cursor: pointer;
+	background-color: transparent;
+	background-image:
+		linear-gradient(45deg, var(--anvil-border) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--anvil-border) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--anvil-border) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--anvil-border) 75%);
+	background-size: 10px 10px;
+	background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+button.anvil-swatch:hover,
+button.anvil-swatch:focus-visible {
+	border-color: var(--anvil-accent);
+}
+
+/* Unset: what it falls back to, under a dashed edge. */
+button.anvil-swatch.is-unset {
+	border-style: dashed;
+}
+
+.anvil-swatch-fill {
+	width: 100%;
+	height: 100%;
+}
+
+/* Per-field help (src/ui/fields.ts): a quiet "?" beside the field name, lit on hover. */
+.anvil-help-icon {
+	display: inline-flex;
+	margin-inline-start: var(--anvil-space-3);
+	color: var(--anvil-faint);
+	cursor: help;
+	vertical-align: middle;
+}
+
+.anvil-help-icon:hover,
+.anvil-help-icon:focus-visible {
+	color: var(--text-accent);
+}
+
+.anvil-help-icon .svg-icon {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
+/* An editor's descriptions, moved into the "?" beside each name (descriptionsAsHelp). */
+.anvil-desc-hinted > .setting-item-info > .setting-item-description {
+	display: none;
+}
+
+.anvil-help-css {
+	font-family: var(--font-monospace);
+	font-size: var(--anvil-text-smaller);
+	color: var(--anvil-faint);
+}
+
+.anvil-help-detail,
+.anvil-help-note {
+	color: var(--anvil-muted);
+}
+
+.anvil-help-examples-title {
+	margin-bottom: var(--anvil-space-2);
+	font-size: var(--anvil-text-small);
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	color: var(--anvil-faint);
+}
+
+.anvil-help-examples {
+	margin: 0;
+	padding-inline-start: 19px;
+}
+
+.anvil-help-examples li {
+	margin: var(--anvil-space-2) 0;
+}
+
+/* A viewer's toolbar button (src/ui/toolbar.ts): an icon, words beside it when it shows a choice. */
+.anvil-tool {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--anvil-space-1);
+}
+
+.anvil-tool.has-text {
+	width: auto;
+	padding-inline: var(--anvil-space-2);
+	color: inherit;
+	font-size: var(--anvil-text-small);
+}
+
+.anvil-tool.is-active {
+	background-color: var(--anvil-hover);
+	color: var(--text-accent);
+}
+
+.anvil-tool-icon {
+	display: inline-flex;
+}
+
+/* PDF exports: a viewer's toolbar buttons are for the screen only. */
+.print .anvil-tool {
+	display: none;
+}
+
+/* Touch screens have no hover: what's shown on hover elsewhere shows always, and targets are a finger wide. */
+@media (hover: none) {
+	.anvil-tool,
+	button.anvil-swatch {
+		min-width: 36px;
+		min-height: 36px;
+	}
+}
 /* anvil-kit:tokens:end */
 
 /* Obsidian trash */
@@ -434,7 +630,7 @@ button.anvil-color-swatch:focus-visible {
 .at-trash-modal .at-trash-icon {
 	display: inline-flex;
 	vertical-align: text-bottom;
-	margin-right: var(--anvil-space-3);
+	margin-inline-end: var(--anvil-space-3);
 	color: var(--anvil-muted);
 }
 
@@ -444,19 +640,83 @@ button.anvil-color-swatch:focus-visible {
 	font-size: var(--anvil-text-small);
 }
 
-/* Settings: one card per module */
+/*
+ * Settings: a heading for each job (Styling notes, Properties…, Shared settings),
+ * then one card per tool, the kit's anvil-settings-card. A job's heading is a group
+ * with no rows, drawn as a section heading: larger, a rule under it, room above, so
+ * it reads as the start of a section and not as an empty card.
+ */
 
-.setting-group.at-module .setting-items {
-	border: 1px solid var(--anvil-border);
+.setting-group.at-job {
+	margin-top: calc(var(--anvil-space-7) * 2);
+	margin-bottom: 0;
 }
 
-.setting-group.at-module + .setting-group.at-module {
-	margin-top: var(--anvil-space-7);
+.setting-group.at-job:first-child {
+	margin-top: 0;
 }
 
+.setting-group.at-job .setting-item-heading {
+	padding-bottom: var(--anvil-space-3);
+	border-bottom: 2px solid var(--anvil-border);
+}
+
+.setting-group.at-job .setting-item-heading .setting-item-name {
+	color: var(--text-normal);
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-bold);
+}
+
+.setting-group.at-job .setting-items {
+	display: none;
+}
+
+/* A heading inside a tool's card, above a few of its settings: quieter than the card's own. */
 .setting-group.at-module .at-module-section .setting-item-name {
 	color: var(--anvil-muted);
 	font-size: var(--anvil-text-small);
+	font-weight: var(--font-semibold);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+/* A list with nothing in it yet: "No fonts imported yet." */
+.at-list-empty .setting-item-name {
+	color: var(--anvil-muted);
+}
+
+/* The note style window: a line saying how it works, then each group of fields folded under its name. */
+.at-note-style-modal .at-note-style-intro {
+	margin-bottom: var(--anvil-space-5);
+}
+
+.at-note-style-modal .at-note-style-group {
+	border-top: 1px solid var(--anvil-border);
+}
+
+.at-note-style-modal .at-note-style-group:last-of-type {
+	border-bottom: 1px solid var(--anvil-border);
+}
+
+.at-note-style-modal .at-note-style-group > summary {
+	padding: var(--anvil-space-4) 0;
+	font-size: var(--anvil-text-medium);
+	font-weight: var(--font-semibold);
+	cursor: pointer;
+}
+
+.at-note-style-modal .at-note-style-group > summary:hover {
+	color: var(--text-accent);
+}
+
+.at-note-style-modal .at-note-style-count {
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-small);
+	font-weight: var(--font-normal);
+}
+
+.at-note-style-modal .modal-button-container {
+	margin-top: var(--anvil-space-6);
 }
 
 /* ----------------------------------------------------------------- fonts -- */
@@ -464,28 +724,24 @@ button.anvil-color-swatch:focus-visible {
 /* A line of text in the font being imported, so the file can be recognized. */
 .at-font-sample {
 	display: block;
-	margin-top: 4px;
+	margin-top: var(--anvil-space-2);
 	font-size: 1.3em;
 	color: var(--text-normal);
 	line-height: 1.3;
 }
 
 .at-font-license {
-	padding: 0 0 12px;
+	padding: 0 0 var(--anvil-space-5);
 }
 
 .at-font-license.mod-warning,
 .at-font-warning {
-	color: var(--text-error);
+	color: var(--anvil-error);
 }
 
 /* Settings: each imported font's name, drawn in that font and a little larger. */
 .at-font-family-name {
 	font-size: 1.2em;
-}
-
-.at-font-empty .setting-item-name {
-	color: var(--text-muted);
 }
 
 /* -------------------------------------------------------- styled symbols -- */
@@ -551,7 +807,7 @@ button.anvil-color-swatch:focus-visible {
 
 /* Its picture is gone: the text, marked. */
 .at-symbol-missing {
-	border-bottom: 1px dashed var(--text-error);
+	border-bottom: 1px dashed var(--anvil-error);
 }
 
 /* The rule form's preview: the text typed, then the line as it will read. */
@@ -561,19 +817,19 @@ button.anvil-color-swatch:focus-visible {
 	gap: var(--anvil-space-5);
 	padding: var(--anvil-space-5);
 	margin-bottom: var(--anvil-space-5);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--anvil-border);
 	border-radius: var(--anvil-radius-m);
 	font-size: 1.2em;
 }
 
 .at-symbol-preview-typed {
 	font-family: var(--font-monospace);
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 }
 
 .at-symbol-preview-arrow,
 .at-symbol-preview-empty {
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 }
 
 .at-symbol-rule-match {
@@ -582,7 +838,7 @@ button.anvil-color-swatch:focus-visible {
 
 .at-symbol-rule-preview {
 	font-size: 1.4em;
-	margin-right: var(--anvil-space-5);
+	margin-inline-end: var(--anvil-space-5);
 }
 
 /* The Anvil sidebar's Inline glyphs row: each glyph the note uses, with its count,
@@ -604,7 +860,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .at-sidebar-glyph-count {
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 	font-size: var(--anvil-text-small);
 }
 
@@ -662,18 +918,6 @@ body:not(.at-showing-hidden-properties) .metadata-container.at-all-properties-hi
 .at-base-alt-background .bases-tbody .bases-tr.at-base-alt:not(:hover),
 .at-base-alt-background .print .bases-tbody > .bases-tr:nth-child(even) {
 	background-color: var(--at-base-alt-background);
-}
-
-/* "Desktop only", before the description of a tool that can't work on mobile. */
-.at-desktop-only {
-	display: inline-block;
-	margin-inline-end: var(--anvil-space-2);
-	padding: 0 var(--anvil-space-2);
-	border-radius: var(--radius-s);
-	background-color: var(--background-modifier-hover);
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
-	font-weight: var(--font-semibold);
 }
 
 /* ------------------------------------------------------------- note styles -- */

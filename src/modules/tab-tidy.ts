@@ -8,6 +8,7 @@
  */
 
 import { App, Component, Notice, TFile, WorkspaceLeaf } from "obsidian";
+import { plural } from "../kit/text";
 
 export interface TabTidySettings {
 	/**
@@ -110,9 +111,7 @@ export class TabTidyModule extends Component {
 		);
 		for (const leaf of tabs) if (close.has(this.idOf(leaf))) leaf.detach();
 		new Notice(
-			close.size === 0
-				? "No duplicate tabs."
-				: `Closed ${close.size} duplicate ${close.size === 1 ? "tab" : "tabs"}.`
+			close.size === 0 ? "Nothing to close: no tab shows a note another tab shows." : `Closed ${plural(close.size, "duplicate tab")}.`
 		);
 	}
 

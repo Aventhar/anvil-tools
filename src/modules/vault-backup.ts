@@ -8,6 +8,7 @@
  */
 
 import { App, Component, FileSystemAdapter, Notice, Platform } from "obsidian";
+import { plural } from "../kit/text";
 import { NodeFs, NodePath, NodeZlib } from "../backup/node";
 import { ZipStreamWriter } from "../backup/zip-stream";
 import {
@@ -175,7 +176,7 @@ export class VaultBackupModule extends Component {
 			return;
 		}
 		if (this.running) {
-			new Notice("A backup is already being made.");
+			new Notice("A backup is already being made. Try again when it's done.");
 			return;
 		}
 		this.running = true;
@@ -220,13 +221,13 @@ export class VaultBackupModule extends Component {
 			const size = (await fs.promises.stat(target)).size;
 			if (!scheduled) {
 				new Notice(
-					`Backed up ${files.length} files (${formatSize(size)}) to ${target}.` +
-						(removed > 0 ? ` ${removed} older ${removed === 1 ? "backup" : "backups"} moved to the system trash.` : "")
+					`Backed up ${plural(files.length, "file")} (${formatSize(size)}) to ${target}.` +
+						(removed > 0 ? ` ${plural(removed, "older backup")} moved to the system trash.` : "")
 				);
 			}
 		} catch (error) {
 			console.error("Anvil-Tools: the vault backup failed", error);
-			new Notice(`Anvil-Tools: vault backup failed: ${error instanceof Error ? error.message : String(error)}`);
+			new Notice(`Anvil-Tools: couldn't back up the vault: ${error instanceof Error ? error.message : String(error)}`);
 		} finally {
 			progress?.hide();
 			if (part) await fs.promises.rm(part, { force: true }).catch(() => undefined);

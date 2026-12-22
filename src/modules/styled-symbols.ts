@@ -17,6 +17,7 @@ import { glyphsOfFont } from "../symbols/font-source";
 import { symbolsExtension } from "../symbols/live-preview";
 import { symbolsPostProcessor } from "../symbols/reading";
 import { RuleModalHost } from "../symbols/rule-modal";
+import type { PaletteStore } from "../kit/palette-store";
 import { SymbolRule, cleanRule } from "../symbols/rules";
 
 const EXTENSION_ID = "styled-symbols";
@@ -36,6 +37,11 @@ export class StyledSymbolsModule extends Component implements RuleModalHost {
 
 	rules(): SymbolRule[] {
 		return this.ctx.data().symbols.rules;
+	}
+
+	/** The suite's palette, offered by the glyph window's color fields. */
+	get palette(): PaletteStore {
+		return this.ctx.palette;
 	}
 
 	readonly resourceUrl: ResourceUrl = (path) => {
@@ -90,6 +96,14 @@ export class StyledSymbolsModule extends Component implements RuleModalHost {
 		const index = rules.findIndex((r) => r.id === rule.id);
 		if (index === -1) rules.push(clean);
 		else rules[index] = clean;
+		await this.ctx.save();
+		this.redraw();
+		this.ctx.settingsChanged();
+	}
+
+	/** Adds rules, already made clean and given ids of their own. */
+	async addRules(rules: SymbolRule[]): Promise<void> {
+		this.rules().push(...rules);
 		await this.ctx.save();
 		this.redraw();
 		this.ctx.settingsChanged();

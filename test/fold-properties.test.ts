@@ -13,7 +13,8 @@ import {
 	parseTags,
 	readOverride,
 } from "../src/modules/fold-properties";
-import { MODULES } from "../src/modules";
+import { MODULES, TOOL_JOBS } from "../src/modules";
+import { renameProperty } from "../src/property-names";
 import { DATA_VERSION, defaultData, loadSettings } from "../src/settings";
 
 const note = (facts: Partial<NoteFacts> = {}): NoteFacts => ({
@@ -245,7 +246,7 @@ describe("module settings", () => {
 		fold.controls["fold-properties.leaveLayoutsOpen"].set(data, true);
 		fold.controls["fold-properties.skipProperties"].set(data, "status: draft");
 		fold.controls["fold-properties.overrideOn"].set(data, false);
-		fold.controls["fold-properties.overrideProperty"].set(data, " collapse ");
+		expect(renameProperty(data, "fold", " collapse ")).toBeNull();
 		expect(data.foldProperties).toEqual({
 			...defaultFoldSettings(),
 			folders: ["Projects", "Notes"],
@@ -259,7 +260,8 @@ describe("module settings", () => {
 			overrideProperty: "collapse",
 			formerOverrideProperties: ["anv-fold-properties"],
 		});
-		fold.controls["fold-properties.overrideProperty"].set(data, "  ");
+		expect(renameProperty(data, "fold", "fold: yes")).toMatch(/can't be a property name/);
+		renameProperty(data, "fold", "  ");
 		expect(data.foldProperties.overrideProperty).toBe("anv-fold-properties");
 		expect(fold.controls["fold-properties.folders"].get(data)).toBe("Projects, Notes");
 	});
@@ -276,10 +278,41 @@ describe("module settings", () => {
 		expect(data.foldProperties.minProperties).toBe(1);
 	});
 
-	it("are listed in alphabetical order", () => {
-		const names = MODULES.map((m) => m.name);
-		expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-		expect(names[0]).toBe("Base styles");
+	it("are listed by what they're for, each job's tools together", () => {
+		const jobs = MODULES.map((m) => m.job);
+		expect(jobs).toEqual([...jobs].sort((a, b) => TOOL_JOBS.findIndex((j) => j.job === a) - TOOL_JOBS.findIndex((j) => j.job === b)));
+		expect(MODULES.map((m) => m.name)).toEqual([
+			"Note styles",
+			"Base styles",
+			"Inline glyphs",
+			"Import fonts",
+			"Fold properties",
+			"Hidden properties",
+			"Note view",
+			"Tab tidy",
+			"Vault backup",
+			"Trash manager",
+			"Spelling list",
+		]);
+	});
+
+	it("export and import under their old command ids", () => {
+		const ids = (id: string): string[] => {
+			const exchange = MODULES.find((m) => m.id === id)?.exchange;
+			return exchange ? [exchange.export.id, exchange.import.id] : [];
+		};
+		expect(ids("styled-symbols")).toEqual(["export", "import"]);
+		expect(ids("fonts")).toEqual(["export", "import-package"]);
+		expect(MODULES.filter((m) => m.exchange).map((m) => m.id)).toEqual([
+			"note-styles",
+			"base-styles",
+			"styled-symbols",
+			"fonts",
+			"fold-properties",
+			"hidden-properties",
+			"note-default-view",
+			"spellcheck-dictionary",
+		]);
 	});
 
 	it("have a control for every setting shown", () => {

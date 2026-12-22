@@ -5,6 +5,7 @@
 import type { Extension } from "@codemirror/state";
 import { App, Component, normalizePath } from "obsidian";
 import type { AnvilToolsData } from "../settings";
+import type { PaletteStore } from "../kit/palette-store";
 import { AnvilSubfolder, anvilSubfolderOf, cleanAnvilFolder } from "../kit/folders";
 
 export interface ToolContext {
@@ -21,7 +22,12 @@ export interface ToolContext {
 	settingsChanged(): void;
 	/** Calls back, while `owner` is loaded, when any module is switched or any setting changes. */
 	onSettingsChanged(owner: Component, callback: () => void): void;
+	/** The suite's palette, offered by every color picker; listed under Colors in settings. */
+	palette: PaletteStore;
 }
+
+/** Where the palette is kept, for the color picker's hint. */
+export const PALETTE_HOME = "Settings → Anvil-Tools → Colors";
 
 export { ANVIL_SUBFOLDERS, DEFAULT_ANVIL_FOLDER } from "../kit/folders";
 

@@ -11,6 +11,9 @@
  */
 
 import { App, Component, FuzzySuggestModal, Modal, Setting, TFolder, setIcon } from "obsidian";
+import { freePath } from "../kit/paths";
+import { plural } from "../kit/text";
+import { askConfirm, confirmDelete } from "../kit/ui/confirm";
 
 export interface TrashSettings {
 	/** Empty items that have been in the trash this many days. 0: never. */
@@ -70,19 +73,8 @@ export function deletedPathFor(entryName: string, deleted: string[]): string | u
 	return [...loose].sort((a, b) => a.split("/").length - b.split("/").length)[0];
 }
 
-/** "Folder/Note.md" taken → "Folder/Note 2.md", then 3, and on. */
-export function freePath(path: string, taken: (path: string) => boolean): string {
-	if (!taken(path)) return path;
-	const folder = parentOf(path);
-	const name = baseName(path);
-	const dot = name.lastIndexOf(".");
-	const stem = dot > 0 ? name.slice(0, dot) : name;
-	const ext = dot > 0 ? name.slice(dot) : "";
-	for (let n = 2; ; n++) {
-		const candidate = `${folder ? `${folder}/` : ""}${stem} ${n}${ext}`;
-		if (!taken(candidate)) return candidate;
-	}
-}
+/** "Folder/Note.md" taken → "Folder/Note 2.md", then 3, and on: the kit's. */
+export { freePath };
 
 /** Entries that have been in the trash at least `days` days. None when days is 0. */
 export function expired(entries: TrashEntry[], now: number, days: number): TrashEntry[] {
@@ -321,37 +313,14 @@ export class ObsidianTrashModule extends Component {
 	}
 }
 
-/** Asks before something that can't be undone. */
-export class ConfirmModal extends Modal {
-	constructor(
-		app: App,
-		private title: string,
-		private body: string,
-		private confirm: string,
-		private onConfirm: () => Promise<unknown>
-	) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.titleEl.setText(this.title);
-		this.contentEl.createEl("p", { text: this.body });
-		new Setting(this.contentEl)
-			.addButton((btn) => btn.setButtonText("Cancel").onClick(() => this.close()))
-			.addButton((btn) =>
-				btn
-					.setButtonText(this.confirm)
-					.setDestructive()
-					.onClick(async () => {
-						this.close();
-						await this.onConfirm();
-					})
-			);
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-	}
+/** Asks before emptying the trash; `what` says how much goes. */
+export function askEmpty(app: App, what: string): Promise<boolean> {
+	return askConfirm(app, {
+		title: "Empty the trash?",
+		message: `${what} It can't be restored afterward.`,
+		confirm: "Empty trash",
+		destructive: true,
+	});
 }
 
 /** Picks a folder in the vault, its root included. */
@@ -388,7 +357,7 @@ export class TrashModal extends Modal {
 	}
 
 	onOpen(): void {
-		this.titleEl.setText("Trash manager");
+		this.titleEl.setText("Obsidian's trash");
 		this.modalEl.addClass("at-trash-modal");
 		void this.draw();
 	}
@@ -420,7 +389,7 @@ export class TrashModal extends Modal {
 
 		const total = entries.reduce((sum, entry) => sum + entry.size, 0);
 		contentEl.createEl("p", {
-			text: `${entries.length} ${entries.length === 1 ? "item" : "items"}, ${formatSize(total)}.`,
+			text: `${plural(entries.length, "item")}, ${formatSize(total)}.`,
 		});
 
 		const list = contentEl.createDiv({ cls: "at-trash-list" });
@@ -451,18 +420,11 @@ export class TrashModal extends Modal {
 				btn
 					.setIcon("trash-2")
 					.setTooltip("Delete for good")
-					.onClick(() =>
-						new ConfirmModal(
-							this.app,
-							`Delete "${entry.name}" for good?`,
-							"It can't be restored afterward.",
-							"Delete",
-							async () => {
-								await this.module.remove(entry);
-								await this.draw();
-							}
-						).open()
-					)
+					.onClick(async () => {
+						if (!(await confirmDelete(this.app, `"${entry.name}" for good`, "It can't be restored afterward."))) return;
+						await this.module.remove(entry);
+						await this.draw();
+					})
 			);
 		}
 
@@ -470,18 +432,11 @@ export class TrashModal extends Modal {
 			btn
 				.setButtonText("Empty trash")
 				.setDestructive()
-				.onClick(() =>
-					new ConfirmModal(
-						this.app,
-						"Empty the trash?",
-						`${entries.length} ${entries.length === 1 ? "item is" : "items are"} deleted for good. They can't be restored afterward.`,
-						"Empty trash",
-						async () => {
-							await this.module.empty();
-							await this.draw();
-						}
-					).open()
-				)
+				.onClick(async () => {
+					if (!(await askEmpty(this.app, `${plural(entries.length, "item")} ${entries.length === 1 ? "is" : "are"} deleted for good.`))) return;
+					await this.module.empty();
+					await this.draw();
+				})
 		);
 	}
 

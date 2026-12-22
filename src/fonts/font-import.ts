@@ -6,6 +6,7 @@
 import { sameValue } from "../kit/same";
 import { guardUnsaved, UnsavedGuard } from "../kit/ui/unsaved";
 import { App, Modal, Notice, Setting } from "obsidian";
+import { plural } from "../kit/text";
 import type { FontsModule } from "../modules/fonts";
 import {
 	FONT_EXTENSIONS,
@@ -172,6 +173,8 @@ function removePreviews(container: HTMLElement, previews: FontFace[]): void {
 export class FontImportModal extends Modal {
 	/** Registered for the samples while the dialog is open. */
 	private previews: FontFace[] = [];
+	/** What stops the import, said above the buttons once Import is pressed. */
+	private problemEl: HTMLElement | null = null;
 
 	constructor(
 		app: App,
@@ -207,6 +210,7 @@ export class FontImportModal extends Modal {
 		}
 
 		const usable = this.candidates.filter((c) => c.usable);
+		this.problemEl = contentEl.createDiv({ cls: "anvil-field-problem anvil-hidden" });
 		new Setting(contentEl)
 			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
 			.addButton((b) =>
@@ -220,10 +224,9 @@ export class FontImportModal extends Modal {
 
 	private async importAll(candidates: Candidate[]): Promise<void> {
 		const unnamed = candidates.find((c) => !c.info.family);
-		if (unnamed) {
-			new Notice(`Give ${unnamed.name} a family name first.`);
-			return;
-		}
+		this.problemEl?.setText(unnamed ? `Give ${unnamed.name} a family name first.` : "");
+		this.problemEl?.toggleClass("anvil-hidden", !unnamed);
+		if (unnamed) return;
 
 		const families = new Set<string>();
 		let replaced = 0;
@@ -234,7 +237,7 @@ export class FontImportModal extends Modal {
 				if (result.replaced) replaced++;
 			}
 		} catch (err) {
-			new Notice(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+			new Notice(`Couldn't import the fonts: ${err instanceof Error ? err.message : String(err)}`);
 			return;
 		}
 		await this.fonts.afterChange();
@@ -243,7 +246,7 @@ export class FontImportModal extends Modal {
 		new Notice(
 			`Imported ${names}.` +
 				(replaced > 0
-					? ` ${replaced} replaced a style you already had; the old file is still in the folder.`
+					? ` ${plural(replaced, "file")} replaced a style you already had; the old ${replaced === 1 ? "file is" : "files are"} still in the Fonts folder.`
 					: "")
 		);
 		this.close();
@@ -266,6 +269,8 @@ export class FontImportModal extends Modal {
 export class FontEditModal extends Modal {
 	private previews: FontFace[] = [];
 	private edits: Array<{ path: string; info: FontInfo }>;
+	/** What stops saving, said above the buttons once Save is pressed. */
+	private problemEl: HTMLElement | null = null;
 	private guard: UnsavedGuard;
 
 	constructor(
@@ -335,6 +340,7 @@ export class FontEditModal extends Modal {
 			);
 		}
 
+		this.problemEl = contentEl.createDiv({ cls: "anvil-field-problem anvil-hidden" });
 		new Setting(contentEl)
 			.addButton((b) =>
 				b.setButtonText("Cancel").onClick(() => {
@@ -352,10 +358,9 @@ export class FontEditModal extends Modal {
 
 	private async save(): Promise<void> {
 		const unnamed = this.edits.find((e) => !e.info.family);
-		if (unnamed) {
-			new Notice(`Give ${fileName(unnamed.path)} a family name first.`);
-			return;
-		}
+		this.problemEl?.setText(unnamed ? `Give ${fileName(unnamed.path)} a family name first.` : "");
+		this.problemEl?.toggleClass("anvil-hidden", !unnamed);
+		if (unnamed) return;
 		const renamed = Object.entries(await this.fonts.updateFonts(this.edits));
 		new Notice(
 			renamed.length > 0

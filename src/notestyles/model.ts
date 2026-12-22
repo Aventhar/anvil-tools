@@ -1,5 +1,5 @@
 /**
- * Note styles: named looks for notes, mostly those without an Anvil-Layouts layout.
+ * Note styles: named styles for notes, mostly those without an Anvil-Layouts layout.
  * A style is a set of values, each one CSS variable or rule: the page around the
  * note and the page itself, its text, headings, lists, tables and properties. Anything
  * a style leaves empty keeps the theme's look.
@@ -10,7 +10,9 @@
  * Plain code, no Obsidian, so it's tested on its own.
  */
 
+import { ExchangeKind, importedName, packExchange, readExchange } from "../kit/exchange";
 import { fontFamilyCss } from "../kit/glyphs";
+import { sameValue } from "../kit/same";
 
 export type FieldKind = "color" | "font" | "size" | "number" | "image" | "choice" | "text";
 
@@ -243,7 +245,24 @@ export function cleanNoteStyles(saved: unknown): NoteStylesSettings {
 	if (typeof s.leaveLayouts === "boolean") data.leaveLayouts = s.leaveLayouts;
 	if (typeof s.property === "string" && s.property.trim()) data.property = s.property.trim();
 	if (Array.isArray(s.formerProperties)) data.formerProperties = s.formerProperties.filter((n): n is string => typeof n === "string" && n.trim() !== "");
+	// A style named "none" could never be chosen: a note's "none" means the theme's own.
+	// Saved before that was refused, it takes a free name, and its rules follow it.
+	for (const style of data.styles.filter((st) => isReservedName(st.name))) renameStyle(data, style.name, freeName(data, `${style.name} 2`));
 	return data;
+}
+
+/** "none", which a note's property gives for the theme's own style, can't name a style. */
+export function isReservedName(name: string): boolean {
+	return name.trim().toLowerCase() === "none";
+}
+
+/** Why a style can't have this name, or null. `self` is the style being renamed, if any. */
+export function styleNameProblem(settings: NoteStylesSettings, name: string, self?: NoteStyle | null): string | null {
+	const clean = name.trim();
+	if (!clean) return "A style needs a name.";
+	if (isReservedName(clean)) return `"${clean}" is kept for the theme's own style: choose another name.`;
+	const taken = findStyle(settings, clean);
+	return taken && taken !== self ? `There's already a style named ${clean}.` : null;
 }
 
 function readStyle(raw: unknown): NoteStyle | null {
@@ -413,57 +432,59 @@ export function styleLook(values: StyleValues, image: (path: string) => string |
 /** A name not yet taken: the one given, or it with a number after. */
 export function freeName(settings: NoteStylesSettings, wanted: string): string {
 	const base = wanted.trim() || "New style";
-	if (!findStyle(settings, base)) return base;
+	const taken = (name: string): boolean => isReservedName(name) || findStyle(settings, name) !== undefined;
+	if (!taken(base)) return base;
 	for (let n = 2; ; n++) {
 		const name = `${base} ${n}`;
-		if (!findStyle(settings, name)) return name;
+		if (!taken(name)) return name;
 	}
 }
 
 // ------------------------------------------------------------------ exchange
 
-export const NOTE_STYLES_KIND = "anvil-note-styles";
-export const NOTE_STYLES_FORMAT = 1;
+/** Note styles as an export, in the kit's shape. */
+export const NOTE_STYLES_EXCHANGE: ExchangeKind = { kind: "anvil-tools/note-styles", format: 1, what: "note styles", plugin: "Anvil-Tools" };
 
-export interface NoteStylesFile {
-	kind: typeof NOTE_STYLES_KIND;
-	formatVersion: number;
-	styles: NoteStyle[];
-}
+/** What note style exports said they held before they took the kit's shape: still read. */
+export const OLD_NOTE_STYLES_KIND = "anvil-note-styles";
 
 /** Styles as a file's text. */
 export function packStyles(styles: NoteStyle[]): string {
-	const file: NoteStylesFile = { kind: NOTE_STYLES_KIND, formatVersion: NOTE_STYLES_FORMAT, styles: styles.map((s) => ({ name: s.name, values: cleanValues(s.values) })) };
-	return JSON.stringify(file, null, "\t");
+	return packExchange(NOTE_STYLES_EXCHANGE, { styles: styles.map((s) => ({ name: s.name, values: cleanValues(s.values) })) });
 }
 
-/** A file's styles, or why it can't be read. */
+/** A file's styles, or why it can't be read. Older exports are read too. */
 export function readStylesFile(text: string): { styles: NoteStyle[] } | { problem: string } {
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch {
-		return { problem: "This file isn't a note styles file: it can't be read." };
+	let read = readExchange(text, NOTE_STYLES_EXCHANGE);
+	if ("problem" in read) {
+		const old = readExchange(text, { ...NOTE_STYLES_EXCHANGE, kind: OLD_NOTE_STYLES_KIND });
+		if ("problem" in old) return read;
+		read = old;
 	}
-	const p = parsed as Partial<NoteStylesFile>;
-	if (typeof p !== "object" || p === null || p.kind !== NOTE_STYLES_KIND) return { problem: "This file isn't a note styles file." };
-	if (typeof p.formatVersion === "number" && p.formatVersion > NOTE_STYLES_FORMAT) return { problem: "This file was made by a newer Anvil-Tools: update it to import these styles." };
-	const styles = (Array.isArray(p.styles) ? p.styles : []).map(readStyle).filter((s): s is NoteStyle => s !== null);
+	const styles = (Array.isArray(read.body.styles) ? read.body.styles : []).map(readStyle).filter((s): s is NoteStyle => s !== null);
 	return styles.length ? { styles } : { problem: "This file has no styles in it." };
 }
 
 /**
- * Adds imported styles. One with a name already taken comes in under a name of its
- * own, so none of yours is replaced. Returns the names they came in under.
+ * Adds imported styles. One you have already, the same, is skipped; one with a name
+ * already taken comes in as "Name (imported)", so none of yours is replaced. Returns
+ * the names they came in under, and how many were skipped.
  */
-export function addImported(settings: NoteStylesSettings, styles: NoteStyle[]): string[] {
-	const names: string[] = [];
+export function addImported(settings: NoteStylesSettings, styles: NoteStyle[]): { added: string[]; same: number } {
+	const added: string[] = [];
+	let same = 0;
 	for (const style of styles) {
-		const name = findStyle(settings, style.name) ? freeName(settings, `${style.name} (imported)`) : style.name;
-		settings.styles.push({ name, values: cleanValues(style.values) });
-		names.push(name);
+		const values = cleanValues(style.values);
+		const mine = findStyle(settings, style.name);
+		if (mine && sameValue(cleanValues(mine.values), values)) {
+			same++;
+			continue;
+		}
+		const name = importedName(style.name.trim(), (n) => isReservedName(n) || findStyle(settings, n) !== undefined);
+		settings.styles.push({ name, values });
+		added.push(name);
 	}
-	return names;
+	return { added, same };
 }
 
 /**
@@ -474,9 +495,8 @@ export function renameStyle(settings: NoteStylesSettings, from: string, to: stri
 	const style = findStyle(settings, from);
 	const name = to.trim();
 	if (!style) return `There's no style named ${from}.`;
-	if (!name) return "A style needs a name.";
-	const taken = findStyle(settings, name);
-	if (taken && taken !== style) return `There's already a style named ${name}.`;
+	const problem = styleNameProblem(settings, name, style);
+	if (problem) return problem;
 	const same = (n: string): boolean => n.toLowerCase() === style.name.toLowerCase();
 	for (const rule of [...settings.folderRules, ...settings.tagRules]) if (same(rule.style)) rule.style = name;
 	if (same(settings.defaultStyle)) settings.defaultStyle = name;

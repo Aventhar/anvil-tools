@@ -13,9 +13,9 @@
  */
 
 import { Component } from "obsidian";
-import { anvilFolder, type ToolContext } from "./context";
+import type { ToolContext } from "./context";
 import { fontFamilyCss } from "../kit/glyphs";
-import { PaletteStore } from "../kit/palette-store";
+import type { PaletteStore } from "../kit/palette-store";
 
 export interface BaseStylesSettings {
 	headerFont: string;
@@ -121,12 +121,12 @@ export class BaseStylesModule extends Component {
 	/** Each table body's watcher for its rows moving. */
 	private bodyWatchers = new Map<HTMLElement, MutationObserver>();
 
-	/** The suite's palette, offered by the color pickers. */
+	/** The suite's palette, offered by the color pickers: the plugin's, shared by every tool. */
 	readonly palette: PaletteStore;
 
 	constructor(readonly ctx: ToolContext) {
 		super();
-		this.palette = this.addChild(new PaletteStore(ctx.app, { folder: () => anvilFolder(ctx.data()) }));
+		this.palette = ctx.palette;
 	}
 
 	onload(): void {

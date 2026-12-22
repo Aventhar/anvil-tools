@@ -1,12 +1,14 @@
 /**
  * Base styles' settings: a group each for the header row, the rows, and every other
- * row. Colors and fonts have a picker beside their box; any CSS value can be typed.
+ * row. Colors have a swatch beside their box, fonts a picker; any CSS value can be typed.
  */
 
 import { Component, Setting, SettingDefinition } from "obsidian";
-import { ColorPickerModal, FontPickerModal } from "../kit";
+import { addColorField } from "../color-field";
+import { addFontButton } from "../kit/ui/fields";
 import { BaseStylesModule, BaseStylesSettings } from "./base-styles";
 import { familiesOf } from "./fonts";
+import { sectionRow } from "./types";
 
 type Kind = "color" | "font" | "size";
 
@@ -66,61 +68,31 @@ export function baseStyleRows(component: Component): SettingDefinition[] {
 		desc: field.desc || (field.kind === "color" ? COLOR_DESC : ""),
 		aliases: [`${heading} ${field.name}`, "bases", "table"],
 		render: (setting: Setting) => {
+			if (field.kind === "color") {
+				addColorField(setting, {
+					app,
+					title: `${heading}: ${field.name.toLowerCase()}`,
+					value: value(field.key),
+					placeholder: field.placeholder,
+					palette: module.palette,
+					set: (next) => void set(field.key, next),
+				});
+				return;
+			}
 			setting.addText((text) => {
 				text.setPlaceholder(field.placeholder)
 					.setValue(value(field.key))
 					.onChange((next) => void set(field.key, next));
-				if (field.kind === "color") {
-					setting.addExtraButton((btn) =>
-						btn
-							.setIcon("palette")
-							.setTooltip("Pick a color")
-							.onClick(() =>
-								new ColorPickerModal(
-									app,
-									`${heading}: ${field.name.toLowerCase()}`,
-									value(field.key) || null,
-									(picked) => {
-										text.setValue(picked);
-										void set(field.key, picked);
-									},
-									{ palette: module.palette, paletteHome: "the Anvil sidebar or Anvil-Layouts" }
-								).open()
-							)
-					);
-				}
 				if (field.kind === "font") {
-					setting.addExtraButton((btn) =>
-						btn
-							.setIcon("type")
-							.setTooltip("Choose a font")
-							.onClick(() =>
-								new FontPickerModal(
-									app,
-									() => familiesOf(module.ctx.data().fonts.entries).map((f) => f.family),
-									(picked) => {
-										text.setValue(picked);
-										void set(field.key, picked);
-									},
-									value(field.key)
-								).open()
-							)
-					);
+					const families = (): string[] => familiesOf(module.ctx.data().fonts.entries).map((f) => f.family);
+					addFontButton(setting, app, families, value(field.key), (picked) => {
+						text.setValue(picked);
+						void set(field.key, picked);
+					});
 				}
 			});
 		},
 	});
 
-	return SECTIONS.flatMap(({ heading, fields }) => [
-		{
-			name: heading,
-			id: `base-styles-${heading}`,
-			searchable: false,
-			render: (setting: Setting) => {
-				setting.setHeading();
-				setting.settingEl.addClass("at-module-section");
-			},
-		},
-		...fields.map((field) => row(field, heading)),
-	]);
+	return SECTIONS.flatMap(({ heading, fields }) => [sectionRow(`base-styles-${heading}`, heading), ...fields.map((field) => row(field, heading))]);
 }

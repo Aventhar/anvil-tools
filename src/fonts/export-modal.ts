@@ -67,7 +67,7 @@ export class FontExportModal extends Modal {
 							return;
 						}
 						const path = await this.fonts.exportPackage([...this.chosen]);
-						new Notice(`Saved ${path}.`);
+						new Notice(`Exported the fonts to ${path}.`);
 						this.close();
 					})
 			);

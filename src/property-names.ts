@@ -5,10 +5,10 @@
  * behind; former names no note uses are let go.
  */
 
+import { SUITE_PREFIX, prefixProblem, propertyNameProblem } from "./kit/properties";
 import type { AnvilToolsData } from "./settings";
 
-/** The prefix the suite starts every property it owns with. */
-export const SUITE_PREFIX = "anv-";
+export { SUITE_PREFIX, prefixProblem };
 
 /** Each owned property: where its name lives in the settings, and its name after the prefix. */
 export const OWNED_PROPERTIES = {
@@ -49,30 +49,38 @@ export function byPrefix(data: AnvilToolsData, which: OwnedProperty): string {
 	return data.propertyPrefix + OWNED_PROPERTIES[which].end;
 }
 
-/** Renames a property, keeping the name it had; blank gives it back the prefix and its name. */
-export function renameProperty(data: AnvilToolsData, which: OwnedProperty, given: unknown): void {
-	const name = (typeof given === "string" ? given.trim() : "") || byPrefix(data, which);
+/**
+ * Renames a property, keeping the name it had; blank gives it back the prefix and its
+ * name. Returns why the name can't be one, leaving it as it was, or null.
+ */
+export function renameProperty(data: AnvilToolsData, which: OwnedProperty, given: unknown): string | null {
+	const typed = typeof given === "string" ? given.trim() : "";
+	const problem = propertyNameProblem(typed);
+	if (problem) return problem;
+	const name = typed || byPrefix(data, which);
 	const was = nameOf(data, which);
-	if (name === was) return;
+	if (name === was) return null;
 	const former = formerOf(data, which);
 	const kept = former.filter((n) => n.toLowerCase() !== name.toLowerCase());
 	if (!kept.some((n) => n.toLowerCase() === was.toLowerCase())) kept.push(was);
 	former.splice(0, former.length, ...kept);
 	setName(data, which, name);
+	return null;
 }
 
-/** Why text can't start every property's name, or null when it can. Blank is allowed. */
-export function prefixProblem(prefix: string): string | null {
-	return /[:#[\]{},"'\s]/.test(prefix) || prefix.startsWith("-") ? `"${prefix}" can't start a property name.` : null;
-}
-
-/** Changes the prefix: each property named by the old one takes the new one. */
-export function setPropertyPrefix(data: AnvilToolsData, given: unknown): void {
+/**
+ * Changes the prefix: each property named by the old one takes the new one. Returns
+ * why the prefix can't be one, leaving it as it was, or null.
+ */
+export function setPropertyPrefix(data: AnvilToolsData, given: unknown): string | null {
 	const prefix = typeof given === "string" ? given.trim() : "";
-	if (prefix === data.propertyPrefix || prefixProblem(prefix)) return;
+	const problem = prefixProblem(prefix);
+	if (problem) return problem;
+	if (prefix === data.propertyPrefix) return null;
 	const byOld = OWNED_KEYS.filter((which) => nameOf(data, which) === byPrefix(data, which));
 	data.propertyPrefix = prefix;
 	for (const which of byOld) renameProperty(data, which, byPrefix(data, which));
+	return null;
 }
 
 /** Lets go of former names no note uses. `used` holds the vault's property names, lowercased. */

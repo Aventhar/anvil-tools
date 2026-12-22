@@ -122,7 +122,7 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 ### Base styles
 
 Styles the table view of every base in the vault. Each setting left empty keeps the
-theme's look; each box takes any CSS value, and a bare number is pixels.
+theme's style; each box takes any CSS value, and a bare number is pixels.
 
 Settings:
 
@@ -130,7 +130,7 @@ Settings:
 - **Rows:** Font, Size, Row height, Text color, Background.
 - **Every other row:** Text color, Background: the second row, the fourth, and so on.
 
-Colors have a picker that offers the suite's palette; fonts have the suite's font
+Colors have a swatch beside their box that opens the suite's picker, with its palette; fonts have the suite's font
 picker, which lists imported fonts first.
 
 Where Obsidian has a Bases variable (header background and color, font size, row
@@ -214,7 +214,7 @@ Settings:
 - **Hide the panel when all its properties are hidden.** On by default. A note whose
   every property is hidden shows no properties panel at all.
 
-**Show hidden properties** (a button in settings, and the command *Show or hide hidden
+**Show or hide hidden properties** (a button in settings, and the command *Show or hide hidden
 properties*) shows them, faded, until you run it again: handy for editing one.
 
 ### Import fonts
@@ -232,7 +232,7 @@ window as it opens.
 - **Export fonts** packs the families you check into a zip, a *font package*, saved in
   the `Exports` folder: the font files and a `fonts.json` saying what each one is. A
   font whose license says it must not be passed on starts unchecked, with a warning.
-- **Import a font package** brings such a zip into another vault. Fonts already there
+- **Import font package** brings such a zip into another vault. Fonts already there
   are skipped, and a different font under a name already in use is reported and left
   out, never written over. Any zip of font files works too.
 
@@ -298,7 +298,7 @@ A glyph's color paints its picture as a shape: the parts that aren't see-through
 take the color. That suits SVG icons and PNG icons with a transparent background; a
 JPEG or BMP has no see-through parts, so leave its color unset to show it as it is.
 
-**Import an icon library** takes a zip of pictures, such as an icon set downloaded
+**Import icon library** takes a zip of pictures, such as an icon set downloaded
 from its site, and unpacks it into a folder of its own under the Anvil folder, with
 its license and readme beside it: in `Vectors` for SVG files, in `Raster` for PNG and
 other raster pictures. A set that has both keeps only its SVG files, since they're
@@ -329,7 +329,7 @@ to editing switches it straight back. Three commands go with it:
 - **Lock this note** adds `anv-locked: true` and shows the note in Reading view.
 - **Unlock this note until it's closed** lets you edit it until its tab shows another
   note or closes.
-- **Remove this note's lock** takes the property off for good.
+- **Delete this note's lock** takes the property off for good.
 
 A lock guards against slips, not changes: the file can still be changed by other
 plugins, sync or another app.
@@ -358,8 +358,8 @@ Settings:
 
 - **Keep in step automatically.** On by default. Off, nothing happens until you
   press a button or run a command.
-- **Save to the spelling list.** Writes the dictionary's words to the note, replacing its list.
-- **Add from the spelling list.** Adds the note's words to the dictionary. Removes nothing.
+- **Save the dictionary to the spelling list.** Writes the dictionary's words to the note, replacing its list.
+- **Add the spelling list's words to the dictionary.** Adds the note's words to the dictionary. Deletes nothing.
 
 *The note*
 
@@ -376,7 +376,7 @@ Settings:
 
 Commands, while the module is on:
 
-- **Bring the spell-check dictionary and the spelling list into step.** What the automatic
+- **Sync the spelling list and the dictionary.** What the automatic
   setting does, on demand, with a notice saying what changed.
 - **Save the spell-check dictionary to the spelling list.** The same as **Save to the spelling list**.
 - **Add the words in the spelling list to the spell-check dictionary.** The same
@@ -416,7 +416,7 @@ When Settings → Files and links → **Deleted files** is *Move to Obsidian tra
 deleted files go to a hidden `.trash` folder in the vault, which Obsidian doesn't
 show. This module does.
 
-**Open trash** (a button in settings, and a command) lists everything there: name,
+**Open trash…** (a button in settings, and the command *Open Obsidian's trash*) lists everything there: name,
 where it came from, when it was deleted, and its size. For each item:
 
 - **Restore** puts it back in the folder it came from, making the folder again if
@@ -424,7 +424,7 @@ where it came from, when it was deleted, and its size. For each item:
 - **Restore to…** puts it in a folder you pick.
 - **Delete for good**, after asking.
 
-**Empty trash**, at the bottom of the list (or **Empty now** in settings, or the
+**Empty trash**, at the bottom of the list (or **Empty trash…** in settings, or the
 command), deletes everything there for good, after asking. A restore never
 overwrites a file: if the name is taken, it becomes `Note 2.md`.
 
@@ -526,15 +526,21 @@ With Anvil-Tools in particular:
 
 ## Settings
 
-Settings → Anvil-Tools starts with **Files**, then lists one group per module: a
-**Turn on** switch, and the module's own settings beneath it once it's on. Turning a
-module off stops it at once; nothing needs reloading.
+Settings → Anvil-Tools lists the tools under a heading for each job (Styling notes,
+Properties, Opening notes, Vault care), one card per tool: a **Turn on** switch, and the
+tool's own settings beneath it once it's on. Turning a tool off stops it at once;
+nothing needs reloading. Then, under **Shared settings**, come **Colors**, **Note
+properties**, **Samples** and **Files**.
 
+- **Install samples**: a few small notes in `Samples/Anvil-Tools Examples` (or a folder
+  you choose), each showing a tool: a note style, inline glyphs, a base for base styles,
+  folded properties, a note that opens in Reading view and a locked note. It adds the
+  note style Parchment and three glyphs where you don't have them, and never replaces a file.
 - **Anvil folder** (`Anvil` unless set): where the files the tools make are kept,
   each kind in its own folder inside it: `Backups`, `Dictionary`, `Exports`, `Fonts`,
-  `Raster`, `Vectors`.
-  Changing it moves what's in those folders; files you placed elsewhere stay where
-  they are.
+  `Palettes`, `Raster`, `Samples`, `Vectors`.
+  Changing it moves what's in those folders, Anvil-Tools' samples included; files you
+  placed elsewhere stay where they are.
 
   This is the suite's Anvil folder. Other Anvil plugins, such as
   [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts), use it unless you turn

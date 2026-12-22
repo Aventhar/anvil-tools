@@ -1,8 +1,9 @@
 /**
- * Making or changing one styled-symbol rule, with a preview that follows each change.
+ * Making or changing one inline glyph, with a preview that follows each change. What
+ * stops it being saved is said in the window, once something has been changed.
  */
 
-import { App, Modal, Notice, Setting } from "obsidian";
+import { App, Modal, Setting } from "obsidian";
 import {
 	FontPickerModal,
 	GlyphPick,
@@ -19,6 +20,9 @@ import {
 import { ResourceUrl, renderSymbol } from "./display";
 import { sameValue } from "../kit/same";
 import { guardUnsaved, UnsavedGuard } from "../kit/ui/unsaved";
+import { addColorSwatch, addResetButton, colorName, descriptionsAsHelp, KEEP_DESCRIPTION } from "../kit/ui/fields";
+import type { PaletteStore } from "../kit/palette-store";
+import { PALETTE_HOME } from "../modules/context";
 import {
 	MAX_SIZE,
 	MIN_SIZE,
@@ -35,6 +39,8 @@ export interface RuleModalHost extends GlyphPickerHost {
 	rules(): SymbolRule[];
 	saveRule(rule: SymbolRule): Promise<void>;
 	resourceUrl: ResourceUrl;
+	/** The suite's palette, for the color fields. */
+	palette: PaletteStore | null;
 }
 
 const SOURCE_CHOICES: Record<SymbolSource, string> = {
@@ -51,6 +57,9 @@ export class SymbolRuleModal extends Modal {
 	/** The name of the character last picked, if the font gave it one. */
 	private pickedName = "";
 	private guard: UnsavedGuard;
+	/** Whether to say what stops it being saved: after the first change, or a press of Save. */
+	private tellProblems = false;
+	private problemEl: HTMLElement | null = null;
 
 	constructor(
 		private host: RuleModalHost,
@@ -68,9 +77,20 @@ export class SymbolRuleModal extends Modal {
 	}
 
 	onOpen(): void {
-		this.titleEl.setText(this.isNew ? "New glyph" : "Edit glyph");
+		// Explanations sit in a "?" beside each name; a chosen font, icon or picture stays in view.
+		descriptionsAsHelp(this.contentEl);
+		this.titleEl.setText(this.isNew ? "New inline glyph" : `Edit ${this.draft.match}`);
 		this.modalEl.addClass("at-symbol-modal");
 		this.draw();
+		// Enter saves, from any of its fields; a button or a dropdown keeps its own Enter.
+		this.scope.register([], "Enter", (evt) => {
+			const target = evt.target;
+			if (evt.isComposing || !(target instanceof HTMLInputElement) || target.type !== "text") return;
+			evt.preventDefault();
+			void this.save();
+			return false;
+		});
+		this.modalEl.win.setTimeout(() => this.contentEl.querySelector<HTMLInputElement>("input[type=text]")?.focus(), 0);
 	}
 
 	onClose(): void {
@@ -95,7 +115,7 @@ export class SymbolRuleModal extends Modal {
 					.setValue(rule.match)
 					.onChange((value) => {
 						rule.match = value;
-						this.updatePreview();
+						this.changed();
 					})
 			);
 
@@ -116,6 +136,7 @@ export class SymbolRuleModal extends Modal {
 		if (rule.source === "character" || rule.source === "text") {
 			const font = new Setting(contentEl)
 				.setName("Font")
+				.then((row) => row.settingEl.toggleClass(KEEP_DESCRIPTION, !!rule.font))
 				.setDesc(rule.font ? fontLabel(rule.font) : "The note's own font.")
 				.addButton((btn) =>
 					btn.setButtonText("Choose…").onClick(() =>
@@ -141,6 +162,7 @@ export class SymbolRuleModal extends Modal {
 		if (rule.source === "character") {
 			const character = new Setting(contentEl)
 				.setName("Character")
+				.then((row) => row.settingEl.toggleClass(KEEP_DESCRIPTION, !!rule.show))
 				.setDesc(
 					rule.show
 						? `${characterCode(rule.show)}${this.pickedName ? ` · ${this.pickedName}` : ""}. Pick it from the font, or type or paste it or its code, such as U+E001.`
@@ -157,7 +179,7 @@ export class SymbolRuleModal extends Modal {
 						.onChange((value) => {
 							rule.show = parseCharacter(value);
 							this.pickedName = "";
-							this.updatePreview();
+							this.changed();
 						});
 				});
 			character.addButton((btn) => btn.setButtonText("Pick…").setCta().onClick(() => this.openPicker("character")));
@@ -166,6 +188,7 @@ export class SymbolRuleModal extends Modal {
 			const name = rule.show ? emojiName(rule.show) : "";
 			const emoji = new Setting(contentEl)
 				.setName("Emoji")
+				.then((row) => row.settingEl.toggleClass(KEEP_DESCRIPTION, !!rule.show))
 				.setDesc(
 					rule.show
 						? `${name ? `${name} · ` : ""}${characterCode(rule.show)}. Pick it, or paste it in.`
@@ -178,7 +201,7 @@ export class SymbolRuleModal extends Modal {
 						.setValue(rule.show)
 						.onChange((value) => {
 							rule.show = parseCharacter(value);
-							this.updatePreview();
+							this.changed();
 						});
 				});
 			emoji.addButton((btn) => btn.setButtonText("Pick…").setCta().onClick(() => this.openPicker("emoji")));
@@ -186,6 +209,7 @@ export class SymbolRuleModal extends Modal {
 		if (rule.source === "icon") {
 			new Setting(contentEl)
 				.setName("Icon")
+				.then((row) => row.settingEl.toggleClass(KEEP_DESCRIPTION, !!rule.show))
 				.setDesc(rule.show ? iconName(rule.show) : "One of the icons Obsidian comes with.")
 				.addButton((btn) =>
 					btn.setButtonText(rule.show ? "Change…" : "Choose…").onClick(() => this.openPicker("icon"))
@@ -194,6 +218,7 @@ export class SymbolRuleModal extends Modal {
 		if (rule.source === "svg") {
 			new Setting(contentEl)
 				.setName("Picture")
+				.then((row) => row.settingEl.toggleClass(KEEP_DESCRIPTION, !!rule.show))
 				.setDesc(
 					rule.show ||
 						`An SVG, PNG, JPEG, GIF, WebP, AVIF or BMP file in the vault. Keep SVG files in ` +
@@ -262,6 +287,7 @@ export class SymbolRuleModal extends Modal {
 				);
 		}
 
+		this.problemEl = contentEl.createDiv({ cls: "anvil-field-problem" });
 		new Setting(contentEl)
 			.addButton((b) =>
 				b.setButtonText("Cancel").onClick(() => {
@@ -275,6 +301,35 @@ export class SymbolRuleModal extends Modal {
 					.setCta()
 					.onClick(() => void this.save())
 			);
+		this.showProblem();
+	}
+
+	/** After a change: the preview follows, and what stops saving is said from now on. */
+	private changed(): void {
+		this.tellProblems = true;
+		this.updatePreview();
+		this.showProblem();
+	}
+
+	/** Why the glyph can't be saved as it is, or null. */
+	private problem(): string | null {
+		const rule = this.draft;
+		if (!rule.match) return "Type the text to match.";
+		if (!isComplete(rule)) {
+			return rule.source === "character"
+				? "Type or paste the character to show."
+				: rule.source === "emoji"
+					? "Pick or paste the emoji to show."
+					: "Choose what to show.";
+		}
+		const clash = this.host.rules().find((r) => r.id !== rule.id && r.match === rule.match);
+		return clash ? `Another glyph already matches ${rule.match}.` : null;
+	}
+
+	private showProblem(): void {
+		const problem = this.tellProblems ? this.problem() : null;
+		this.problemEl?.setText(problem ?? "");
+		this.problemEl?.toggleClass("anvil-hidden", !problem);
 	}
 
 	/** The glyph picker, on a tab; what's picked can change the glyph's source too. */
@@ -287,31 +342,33 @@ export class SymbolRuleModal extends Modal {
 			rule.show = pick.show;
 			if (pick.source === "character") rule.font = pick.font;
 			this.pickedName = name;
+			this.tellProblems = true;
 			this.draw();
 		}).open();
 	}
 
+	/** A color, picked with the suite's picker and its palette; unset, it says what shows instead. */
 	private colorSetting(name: string, unset: string, field: "color" | "background"): void {
 		const rule = this.draft;
-		const setting = new Setting(this.contentEl)
-			.setName(name)
-			.setDesc(rule[field] ? rule[field] : unset)
-			.addColorPicker((picker) =>
-				picker.setValue(rule[field] || "#000000").onChange((value) => {
-					rule[field] = value;
-					setting.setDesc(value);
-					this.updatePreview();
-				})
-			);
-		setting.addExtraButton((btn) =>
-			btn
-				.setIcon("rotate-ccw")
-				.setTooltip("Unset")
-				.onClick(() => {
-					rule[field] = "";
-					this.draw();
-				})
-		);
+		const setting = new Setting(this.contentEl).setName(name).setDesc(rule[field] ? colorName(rule[field], this.host.palette) : unset);
+		addResetButton(setting, "Unset", !!rule[field], () => {
+			rule[field] = "";
+			this.tellProblems = true;
+			this.draw();
+		});
+		addColorSwatch(setting, {
+			app: this.app,
+			title: name,
+			value: rule[field],
+			unset: "transparent",
+			palette: this.host.palette,
+			paletteHome: PALETTE_HOME,
+			pick: (value) => {
+				rule[field] = value;
+				this.tellProblems = true;
+				this.draw();
+			},
+		});
 	}
 
 	private updatePreview(): void {
@@ -331,23 +388,9 @@ export class SymbolRuleModal extends Modal {
 
 	private async save(): Promise<void> {
 		const rule = this.draft;
-		if (!rule.match) {
-			new Notice("Type the text to match.");
-			return;
-		}
-		if (!isComplete(rule)) {
-			new Notice(
-				rule.source === "character"
-					? "Type or paste the character to show."
-					: rule.source === "emoji"
-						? "Pick or paste the emoji to show."
-						: "Choose what to show."
-			);
-			return;
-		}
-		const clash = this.host.rules().find((r) => r.id !== rule.id && r.match === rule.match);
-		if (clash) {
-			new Notice(`Another glyph already matches ${rule.match}.`);
+		if (this.problem()) {
+			this.tellProblems = true;
+			this.showProblem();
 			return;
 		}
 		await this.host.saveRule(rule);
