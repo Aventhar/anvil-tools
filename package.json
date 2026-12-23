@@ -1,6 +1,6 @@
 {
 	"name": "anvil-tools",
-	"version": "1.14.2",
+	"version": "1.15.0",
 	"description": "Small quality-of-life utilities for Obsidian, part of the Anvil suite.",
 	"main": "main.js",
 	"scripts": {

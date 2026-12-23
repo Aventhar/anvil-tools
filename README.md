@@ -682,7 +682,7 @@ with it, one section each:
 
 To open it, select the anvil button in the left ribbon, or run **Show Anvil sidebar**
 from the command palette, or select the anvil tab at the top of the right sidebar. A section with nothing for the note you're reading says so under its heading.
-Select a section's heading to fold or unfold it; the panel remembers which are folded.
+Select a section's heading to fold or unfold it; the panel remembers which are folded. The gear at the right of a heading opens that plugin's settings.
 
 Each row in **Tools (note)** and **Tools (vault)** shows only while its tool is on:
 
