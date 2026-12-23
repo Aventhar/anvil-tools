@@ -14,7 +14,7 @@ import { FontsModule } from "./src/modules/fonts";
 import { StyledSymbolsModule } from "./src/modules/styled-symbols";
 import { Baked, bakeDeleted } from "./src/palette-colors";
 import { OWNED_KEYS, formerOf, nameOf, pruneFormer } from "./src/property-names";
-import { SAMPLES_ROOT, cleanFolder, sampleFiles, samplesToAdd } from "./src/samples";
+import { SAMPLES_FOLDER, SAMPLES_ROOT, cleanFolder, sampleFiles, samplesToAdd } from "./src/samples";
 import { SampleInstaller, SampleReport } from "./src/samples-modal";
 import { AnvilToolsData, DATA_VERSION, SavedData, defaultData, loadSettings } from "./src/settings";
 import { AnvilToolsSettingTab } from "./src/settings-tab";
@@ -296,7 +296,7 @@ export default class AnvilToolsPlugin extends Plugin implements SampleInstaller 
 
 	/** Where the samples are offered to go: a folder of their own in the Anvil folder's Samples. */
 	samplesFolder(): string {
-		return normalizePath(`${anvilSubfolder(this.data, "samples")}/${SAMPLES_ROOT}`);
+		return normalizePath(`${anvilSubfolder(this.data, "samples")}/${SAMPLES_FOLDER}`);
 	}
 
 	/**
@@ -343,15 +343,18 @@ export default class AnvilToolsPlugin extends Plugin implements SampleInstaller 
 	 * something is already in their place. Other plugins move their own.
 	 */
 	private async moveSamples(fromRoot: string): Promise<void> {
-		const from = normalizePath(`${fromRoot}/${ANVIL_SUBFOLDERS.samples}/${SAMPLES_ROOT}`);
-		const to = this.samplesFolder();
-		const folder = this.app.vault.getFolderByPath(from);
-		if (!folder || from === to || this.app.vault.getAbstractFileByPath(to)) return;
-		await ensureFolder(this.app, to.slice(0, to.lastIndexOf("/")));
-		await this.app.fileManager.renameFile(folder, to);
-		// The old Samples folder goes, if that left it empty.
-		const old = this.app.vault.getFolderByPath(from.slice(0, from.lastIndexOf("/")));
-		if (old && old.children.length === 0) await this.app.fileManager.trashFile(old);
+		// Samples/Tools, and Samples/Anvil-Tools Examples from before 1.16.
+		for (const name of [SAMPLES_FOLDER, SAMPLES_ROOT]) {
+			const from = normalizePath(`${fromRoot}/${ANVIL_SUBFOLDERS.samples}/${name}`);
+			const to = normalizePath(`${anvilSubfolder(this.data, "samples")}/${name}`);
+			const folder = this.app.vault.getFolderByPath(from);
+			if (!folder || from === to || this.app.vault.getAbstractFileByPath(to)) continue;
+			await ensureFolder(this.app, to.slice(0, to.lastIndexOf("/")));
+			await this.app.fileManager.renameFile(folder, to);
+			// The old Samples folder goes, if that left it empty.
+			const old = this.app.vault.getFolderByPath(from.slice(0, from.lastIndexOf("/")));
+			if (old && old.children.length === 0) await this.app.fileManager.trashFile(old);
+		}
 	}
 
 	/** Runs one of a module's commands on it, while it's on. */

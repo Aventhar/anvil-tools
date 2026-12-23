@@ -26,11 +26,11 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 Everything the tools create is kept tidily in one Anvil folder of your choosing.
 
-![A note with Inline glyphs: action symbols from an icon font, colored icons and status markers, with its properties folded away](inline-glyphs.png)
+![A character's note with Inline glyphs: action diamonds, colored sword, shield, heart and coin icons, and READY, TO DO and DONE badges, with its properties folded away](inline-glyphs.jpg)
 
-*Inline glyphs in Reading view. The note says `=1=`, `:sword:` and `TODO`; the reader
-sees symbols from an icon font, colored icons and status markers. Its properties are
-folded away by Fold properties.*
+*Inline glyphs in Reading view, in a note from the samples. The note says
+`:two-actions:`, `:shield:` and `:ready:`; the reader sees action symbols, colored icons
+and status badges. Its properties are folded away.*
 
 <table>
 <tr>
@@ -286,7 +286,7 @@ Glyphs show in Reading view and Live Preview alike. Where the cursor touches one
 shows as typed, so it can be edited. Code, maths, links, tags, web addresses and
 Source mode are left as typed.
 
-![Live Preview with the cursor on =2=, which shows as typed while the other glyphs are drawn](live-preview.png)
+![Live Preview with the cursor on :two-actions:, which shows as typed while the other glyphs are drawn](live-preview.jpg)
 
 *Live Preview: where the cursor is, `=2=` shows as typed, ready to edit.*
 
@@ -532,10 +532,12 @@ tool's own settings beneath it once it's on. Turning a tool off stops it at once
 nothing needs reloading. Then, under **Shared settings**, come **Colors**, **Note
 properties**, **Samples** and **Files**.
 
-- **Install samples**: a few small notes in `Samples/Anvil-Tools Examples` (or a folder
-  you choose), each showing a tool: a note style, inline glyphs, a base for base styles,
-  folded properties, a note that opens in Reading view and a locked note. It adds the
-  note style Parchment and three glyphs where you don't have them, and never replaces a file.
+- **Install samples**: a few notes from the Reach, a made-up campaign setting, in
+  `Samples/Tools` (or a folder you choose), each showing a tool: a ledger in a note
+  style, a character's actions in inline glyphs, a base for base styles, a character
+  with folded properties, rumors that open in Reading view and a locked charter. It adds
+  the note style Parchment and twelve glyphs where you don't have them, and never
+  replaces a file.
 - **Anvil folder** (`Anvil` unless set): where the files the tools make are kept,
   each kind in its own folder inside it: `Backups`, `Dictionary`, `Exports`, `Fonts`,
   `Palettes`, `Raster`, `Samples`, `Vectors`.

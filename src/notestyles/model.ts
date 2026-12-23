@@ -152,7 +152,7 @@ export const STYLE_GROUPS: StyleGroup[] = [
 			{ key: "table-text-size", name: "Text size", kind: "size", desc: "A number is pixels.", vars: ["--table-text-size", "--table-header-size"] },
 			{ key: "table-background", name: "Rows", kind: "color", vars: ["--table-background"] },
 			{ key: "table-alt-background", name: "Every other row", kind: "color", desc: "Stripes make wide tables easier to follow.", vars: ["--table-row-alt-background"] },
-			{ key: "table-border-color", name: "Lines", kind: "color", vars: ["--table-border-color"] },
+			{ key: "table-border-color", name: "Lines", kind: "color", vars: ["--table-border-color", "--table-header-border-color"] },
 		],
 	},
 	{

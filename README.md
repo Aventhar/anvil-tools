@@ -2,9 +2,9 @@
 
 Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday annoyance, such as properties that crowd the top of every note or duplicate tabs, and each one stays off until you turn it on.
 
-![A note with Inline glyphs: action symbols from an icon font, colored icons and status markers, with its properties folded away](docs/inline-glyphs.png)
+![A character's note with Inline glyphs: action diamonds, colored sword, shield, heart and coin icons, and READY, TO DO and DONE badges, with its properties folded away](docs/inline-glyphs.jpg)
 
-*A note in Reading view. The note says `=1=`, `:sword:` and `TODO`; you see symbols from an icon font, colored icons and status markers. Its properties are folded away by Fold properties.*
+*A note from the samples, in Reading view. The note says `:two-actions:`, `:shield:` and `:ready:`; you see action symbols, colored icons and status badges. Its properties are folded away.*
 
 ## Contents
 
@@ -177,6 +177,8 @@ Each box takes any CSS value. A size or height that's just a number is in pixels
 
 Your bases look the same in a PDF export. A base embedded in an Anvil-Layouts block with its own **Tables** settings takes that block's header colors and line color instead.
 
+![A base of the sample notes with a brown header row in Georgia and darker stripes on every other row](docs/base-styles.jpg)
+
 ### Take base styles to another vault
 
 1. In **Settings → Anvil-Tools → Base styles**, select **Export** beside **Export and import base styles**. A file is saved in the `Exports` folder inside your Anvil folder.
@@ -332,7 +334,7 @@ To turn it on: **Settings → Anvil-Tools → Inline glyphs → Turn on**.
 
 Glyphs show in Reading view and Live Preview. Where the cursor touches one, you see the text as typed, so you can edit it. Text inside code, math, links, tags and web addresses is left as typed, and so is Source mode.
 
-![Live Preview with the cursor on =2=, which shows as typed while the other glyphs are drawn](docs/live-preview.png)
+![Live Preview with the cursor on :two-actions:, which shows as typed while the other glyphs are drawn](docs/live-preview.jpg)
 
 ### Make a glyph
 
@@ -417,6 +419,8 @@ the text, headings, quotes, code, lists and tables; and the properties at the to
 Anything a style leaves empty keeps your theme's style.
 
 To turn it on: **Settings → Anvil-Tools → Note styles → Turn on**.
+
+![The Harbor Ledger in the sample style Parchment: warm paper on a page with a border, brown headings with a rule under them, a shaded quote, and a table in the style's colors](docs/note-style.jpg)
 
 ### Make a style
 
@@ -676,7 +680,7 @@ with it, one section each:
 - **Tools (vault)** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
-![A note with a map and an encyclopedia layout, and the Anvil sidebar beside it: the Landmarks section folded, then Layouts with the layout the note uses, Tools (note) with its properties, hidden properties, lock and glyphs, and Tools (vault) with the last backup, the trash and the spelling list](docs/anvil-sidebar.jpg)
+![A note with a map window and a gazetteer layout, and the Anvil sidebar beside it: Layouts with the layout the note uses, Landmarks and Chronicles folded, Tools (note) with its properties, hidden properties, lock and glyphs, and Tools (vault) with the last backup, the trash and the spelling list](docs/anvil-sidebar.jpg)
 
 *The Anvil sidebar with all three plugins installed. Landmarks is folded here; select its heading to open it.*
 
@@ -883,14 +887,14 @@ Renaming a property, by its prefix or by its own name, doesn't leave notes behin
 
 ### Samples
 
-**Install samples** (**Install…**) writes a few small notes into a folder you choose, by default `Samples/Anvil-Tools Examples` in your Anvil folder. Each shows a tool, and says which to turn on:
+**Install samples** (**Install…**) writes a few notes from the Reach, a made-up campaign setting, into a folder you choose, by default `Samples/Tools` in your Anvil folder. Each shows a tool, and says which to turn on:
 
-- **Note style**: a note in the sample style Parchment, named by its own property.
-- **Inline glyphs**: `:sample-star:`, `:sample-done:` and `:sample-forge:` shown as glyphs.
-- **Base styles**: a base listing the samples, to try base styles on.
-- **Folded properties**, **Reading view** and **Locked note**: notes whose own properties fold them, open them in Reading view, or lock them.
+- **The Harbor Ledger**: a harbormaster's ledger in the sample style Parchment, named by its own property.
+- **Corin of Greyford**: a character's actions, with action symbols such as `:two-actions:`, colored icons such as `:shield:` and status badges such as `:ready:`, all shown as glyphs.
+- **Who's who in the Reach**: a base listing the samples, to try base styles on.
+- **Edda Voss**, **Rumors at the Gull and Lantern** and **The Harbor Charter**: notes whose own properties fold them, open them in Reading view, or lock them.
 
-Installing adds the note style Parchment and the three glyphs to your settings, unless you have a style of that name or glyphs for that text already. Nothing is replaced: a file already in the folder is kept. The notes use your property names as they are when you install them. Delete the folder, the style and the glyphs when you're done with them.
+Installing adds the note style Parchment and the twelve glyphs to your settings, unless you have a style of that name or glyphs for that text already. Nothing is replaced: a file already in the folder is kept. The notes use your property names as they are when you install them. Delete the folder, the style and the glyphs when you're done with them.
 
 ### Files
 
