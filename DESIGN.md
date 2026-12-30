@@ -148,6 +148,15 @@ renaming one there hides the new name. Any settings change re-marks every window
 when *Still show them in the Properties sidebar* is on. Showing them for now is a
 body class, not saved.
 
+## Property links
+
+Asked for after the user's rulesets went into bases (2026-12-30), whose lists say things like "4th - [[Contortionist]]". Putting the words inside the links fixed only values with one link, and changed the notes, so it was undone for this.
+
+- **Never touch a field.** Obsidian saves a text property from what its field holds. The drawn text is a sibling, and the field is only out of sight, so Obsidian can still focus it from the keyboard. `:focus` brings it back, in CSS alone.
+- **A parser of our own** (`property-links-text.ts`), not Obsidian's Markdown renderer: that one works later than the cell is shown, makes blocks of "1. " and "- ", and would draw a base inside a base's cell.
+- **Values taken for one link:** Obsidian takes any value that starts with `[[` and ends with `]]` for a link, and a field and a card split it differently. `misreadLink` puts the value back together from either.
+- **Watching:** one watcher a window for bases and panels coming and going, and one for each of those. Redrawing a value that's right does nothing, which ends the loop.
+
 ## Import fonts
 
 Font files are kept in `Fonts` under the Anvil folder, with their family, weight and

@@ -49,6 +49,9 @@ Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday a
   - [Open notes in the right view by folder or tag](#open-notes-in-the-right-view-by-folder-or-tag)
   - [Let a note choose its view](#let-a-note-choose-its-view)
   - [Lock a finished note](#lock-a-finished-note)
+- [Property links](#property-links)
+  - [See links in properties and bases](#see-links-in-properties-and-bases)
+  - [Edit a value](#edit-a-value)
 - [Spelling list](#spelling-list)
   - [Keep your dictionary words in a note](#keep-your-dictionary-words-in-a-note)
   - [Add and remove words in the note](#add-and-remove-words-in-the-note)
@@ -73,6 +76,7 @@ Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday a
   - [Import fonts settings](#import-fonts-settings)
   - [Fold properties settings](#fold-properties-settings)
   - [Hidden properties settings](#hidden-properties-settings)
+  - [Property links settings](#property-links-settings)
   - [Note view settings](#note-view-settings)
   - [Tab tidy settings](#tab-tidy-settings)
   - [Vault backup settings](#vault-backup-settings)
@@ -521,6 +525,28 @@ To edit a locked note for a while, run **Anvil-Tools: Unlock this note until it'
 
 A lock guards against slips. It doesn't protect the file: other plugins, sync or another app can still change it. The lock setting is **Lock notes with a property**; the property's name is under [Note properties](#note-properties) (**Lock**).
 
+## Property links
+
+Shows links, bold and italics in your properties the way they look in a note. Obsidian draws a link in a property only when the link is the whole value. With any other text beside it, such as `[[Acrobatics]] +14`, or with two links in one value, you see the code. This tool shows *Acrobatics* +14 instead, with a link that works.
+
+To turn it on: **Settings → Anvil-Tools → Property links → Turn on**.
+
+### See links in properties and bases
+
+Once it's on, there's nothing to set up. It works on text and list properties in two places, each with a switch of its own:
+
+- **In bases**: every base's table, cards and list, formulas included.
+- **In notes' properties**: the properties at the top of a note, and the **Properties** view in the sidebar.
+
+It shows wikilinks, web links, **bold**, *italics*, ~~strikethrough~~, highlights and code. With [Inline glyphs](#inline-glyphs) on, your glyphs show too. Select a link to open it, hold Command (Ctrl on Windows and Linux) to open it in a new tab, or right-click it for its menu.
+
+Headings, lists, tables and embeds in a property still show as typed.
+
+### Edit a value
+
+Select a value anywhere but on a link, and it's shown as typed, ready to edit. When you leave it, its links are drawn again. Your notes keep exactly what you type.
+
+
 ## Spelling list
 
 *Desktop only.*
@@ -709,7 +735,7 @@ whenever files are deleted or brought back.
 **Settings → Anvil-Tools** lists the tools first, grouped by what they're for:
 
 - **Styling notes**: Note styles, Base styles, Inline glyphs, Import fonts.
-- **Properties**: Fold properties, Hidden properties.
+- **Properties**: Fold properties, Hidden properties, Property links.
 - **Opening notes**: Note view, Tab tidy.
 - **Vault care**: Vault backup, Trash manager, Spelling list.
 
@@ -798,6 +824,15 @@ See [Hidden properties](#hidden-properties).
 | **Still show them in the Properties sidebar** | The sidebar's Properties view still shows every property. | On |
 | **Hide the panel when all its properties are hidden** | A note with nothing left to show has no properties panel. | On |
 | **Export and import hidden properties** | **Export** writes the names you hide to a file in `Exports`; **Import…** adds the names in one. | |
+
+### Property links settings
+
+See [Property links](#property-links).
+
+| Setting | What it does | Default |
+|---|---|---|
+| **In bases** | Draws links and formatting in every base's table, cards and list. | On |
+| **In notes' properties** | Draws them in the properties at the top of a note, and in the Properties sidebar. | On |
 
 ### Note view settings
 
@@ -1051,6 +1086,7 @@ Anvil-Tools changes nothing until you turn a tool on. Here is what each tool wri
 - **Import fonts** saves font files in `Fonts` and font packages in `Exports`, inside your Anvil folder.
 - **Inline glyphs** only changes what's on screen, unless a glyph is set to **Replace as you type**; then it writes that character into your note as you type. **Import icon library** saves pictures in `Vectors` or `Raster` inside your Anvil folder.
 - **Note view** only changes which view a note is shown in. Its lock commands add or delete the note's `anv-locked` property.
+- **Property links** only changes what's on screen. It never changes your notes or bases.
 - **Spelling list** writes its note (in `Dictionary`) and that note's backups (in `Backups`), and adds words to and removes words from Obsidian's spell-check dictionary. On macOS, Obsidian may also pass words to the system's own spelling list. Backups past the number kept go to the trash.
 - **Tab tidy** moves between tabs and closes duplicate tabs. It never changes files.
 - **Trash manager** moves items out of the vault's `.trash` folder when you restore them, and deletes items there for good only when you ask, or when you set it to empty automatically.

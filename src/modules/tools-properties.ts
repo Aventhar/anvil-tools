@@ -1,6 +1,6 @@
 /**
- * The tools for properties: Fold properties and Hidden properties, as the settings
- * tab and the commands know them.
+ * The tools for properties: Fold properties, Hidden properties and Property links,
+ * as the settings tab and the commands know them.
  */
 
 import { Notice } from "obsidian";
@@ -9,10 +9,12 @@ import { AnvilToolsData } from "../settings";
 import { foldRulesExchange, hiddenExchange } from "./exchange-commands";
 import { FoldPropertiesModule, FoldView, formatPropertyRules, parseFolders, parsePropertyRules, parseTags } from "./fold-properties";
 import { HiddenPropertiesModule, parsePropertyNames } from "./hidden-properties";
+import { PropertyLinksModule } from "./property-links";
 import { ModuleControl, ToolModule, choiceControl, listControl, onModule, toggleControl } from "./types";
 
 const fold = (data: AnvilToolsData): AnvilToolsData["foldProperties"] => data.foldProperties;
 const hidden = (data: AnvilToolsData): AnvilToolsData["hiddenProperties"] => data.hiddenProperties;
+const links = (data: AnvilToolsData): AnvilToolsData["propertyLinks"] => data.propertyLinks;
 
 /** A text setting holding property rules, typed as "name" or "name: value". */
 function ruleControl(field: "properties" | "skipProperties"): ModuleControl {
@@ -198,5 +200,34 @@ export const PROPERTY_TOOLS: ToolModule[] = [
 			),
 		],
 		exchange: hiddenExchange(),
+	},
+	{
+		id: "property-links",
+		name: "Property links",
+		job: "properties",
+		description:
+			"Shows links, bold and italics in properties, where Obsidian shows their code when a value has other " +
+			"text too. Select a value to edit it as it's typed. Your notes and bases aren't changed.",
+		create: (ctx) => new PropertyLinksModule(ctx),
+		settings: [
+			{
+				items: [
+					{
+						name: "In bases",
+						desc: "In every base's table, cards and list, formulas included.",
+						control: { type: "toggle", key: "property-links.inBases" },
+					},
+					{
+						name: "In notes' properties",
+						desc: "In the properties at the top of a note, and in the Properties sidebar.",
+						control: { type: "toggle", key: "property-links.inPanel" },
+					},
+				],
+			},
+		],
+		controls: {
+			"property-links.inBases": toggleControl(links, "inBases"),
+			"property-links.inPanel": toggleControl(links, "inPanel"),
+		},
 	},
 ];

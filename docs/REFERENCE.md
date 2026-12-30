@@ -16,6 +16,8 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 **Note view.** Open each note the way you use it: reference notes and recipes in Reading view, drafts ready to edit. Choose by folder or tag, or let a note pick for itself. Lock a finished note so it can't be edited by accident.
 
+**Property links.** See links, bold and italics in your properties, in notes and in bases, even when a value has other text or several links. Select a value to edit it as typed.
+
 **Spelling list.** The words you teach Obsidian's spell checker are saved in a note, so they follow you to your other computers. Desktop only.
 
 **Tab tidy.** One tab per note. Open a note that's already open and you're taken to its tab instead of getting a second one. A command closes the duplicates you already have.
@@ -53,9 +55,9 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 1.3.** Ten modules so far: Base styles, Fold properties, Hidden properties, Import
-> fonts, Inline glyphs, Note view, Spelling list, Tab tidy, Trash manager, and Vault
-> backup. Tools that can't work on phones and tablets say **Desktop only** in
+> **Status: 1.3.** Eleven modules so far: Base styles, Fold properties, Hidden properties, Import
+> fonts, Inline glyphs, Note view, Property links, Spelling list, Tab tidy,
+> Trash manager, and Vault backup. Tools that can't work on phones and tablets say **Desktop only** in
 > settings: Spelling list and Vault backup. More are planned; see
 > [DESIGN.md](../DESIGN.md).
 
@@ -74,6 +76,7 @@ and where two of them could do the same job, one leaves it to the other. See
   - [Import fonts](#import-fonts)
   - [Inline glyphs](#inline-glyphs)
   - [Note view](#note-view)
+  - [Property links](#property-links)
   - [Spelling list](#spelling-list)
   - [Tab tidy](#tab-tidy)
   - [Trash manager](#trash-manager)
@@ -334,6 +337,21 @@ to editing switches it straight back. Three commands go with it:
 A lock guards against slips, not changes: the file can still be changed by other
 plugins, sync or another app.
 
+### Property links
+
+Draws links, bold, italics, strikethrough, highlights, code and inline glyphs in text and
+list properties. Obsidian draws a link in a property only when it's the whole value; a
+value that starts with one link and ends with another it takes for a single broken one.
+
+Settings:
+
+- **In bases.** On by default. Table, cards and list views, formula columns included.
+- **In notes' properties.** On by default. The panel at the top of a note, and the
+  Properties sidebar.
+
+A value is shown as typed while it's being edited. Headings, lists, tables and embeds
+aren't drawn. The base must be in a window: a PDF export shows values as Obsidian does.
+
 ### Spelling list
 
 Obsidian's spell-check dictionary, the words you add with **Add to dictionary**,
@@ -566,6 +584,10 @@ window's body, and marks every other row of a base's table with a class.
 
 Hidden properties changes only what's on screen: it marks the rows to hide with a
 class, and its stylesheet hides them. It reads no notes, and changes none.
+
+Property links changes only what's on screen: it draws a value's text beside the field
+it's in, and hides the field while it isn't being edited. The field itself, which Obsidian
+saves, is never touched.
 
 Import fonts writes font files into its `Fonts` folder and packages into `Exports`. Fonts
 are registered with Obsidian's windows while the module is on, and

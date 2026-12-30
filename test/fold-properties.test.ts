@@ -288,6 +288,7 @@ describe("module settings", () => {
 			"Import fonts",
 			"Fold properties",
 			"Hidden properties",
+			"Property links",
 			"Note view",
 			"Tab tidy",
 			"Vault backup",

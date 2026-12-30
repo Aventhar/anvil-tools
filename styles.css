@@ -938,6 +938,68 @@ body:not(.at-showing-hidden-properties) .metadata-container.at-all-properties-hi
 	background-color: var(--at-base-alt-background);
 }
 
+/* --------------------------------------------------------- property links -- */
+
+/* A field the drawn text stands in for: out of sight, but still there to be focused. */
+.at-property-source:not(:focus) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	padding: 0;
+	overflow: hidden;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.at-property-source:focus + .at-property-text {
+	display: none;
+}
+
+/* As Obsidian shows a field that isn't being typed in: the same text, on as many lines. */
+.metadata-input-longtext + .at-property-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	max-height: 300px;
+	padding: var(--input-padding);
+	overflow: hidden;
+	color: var(--metadata-input-text-color);
+	font-size: var(--metadata-input-font-size);
+	white-space: pre-wrap;
+	text-overflow: ellipsis;
+	word-break: break-word;
+	cursor: text;
+}
+
+.metadata-properties .metadata-input-longtext + .at-property-text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--metadata-input-longtext-lines);
+}
+
+.metadata-properties .metadata-input-longtext:focus + .at-property-text {
+	display: none;
+}
+
+/* In place of what Obsidian took for one link. */
+.metadata-link-inner + .at-property-text {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--metadata-input-text-color);
+	font-size: var(--metadata-input-font-size);
+	text-overflow: ellipsis;
+	word-break: break-word;
+}
+
+.bases-table-container:not(.mod-multiline) .metadata-input-longtext + .at-property-text,
+.bases-table-container:not(.mod-multiline) .metadata-link-inner + .at-property-text {
+	white-space: nowrap;
+}
+
+.bases-table-container.mod-multiline .metadata-input-longtext + .at-property-text {
+	overflow-y: auto;
+}
+
 /* ------------------------------------------------------------- note styles -- */
 
 /*

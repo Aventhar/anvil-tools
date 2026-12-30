@@ -12,6 +12,7 @@ import { SymbolRule, SymbolsSettings, cleanRule, defaultSymbolsSettings } from "
 import { DEFAULT_ANVIL_FOLDER } from "./modules/context";
 import { NoteViewSettings, defaultNoteViewSettings } from "./modules/note-default-view";
 import { HiddenPropertiesSettings, defaultHiddenPropertiesSettings } from "./modules/hidden-properties";
+import { PropertyLinksSettings, defaultPropertyLinksSettings } from "./modules/property-links";
 import { TabTidySettings, defaultTabTidySettings } from "./modules/tab-tidy";
 import { BaseStylesSettings, defaultBaseStylesSettings } from "./modules/base-styles";
 import { VaultBackupSettings, defaultVaultBackupSettings, keepCountFrom } from "./backup/rules";
@@ -37,6 +38,7 @@ export interface AnvilToolsData {
 	symbols: SymbolsSettings;
 	noteView: NoteViewSettings;
 	hiddenProperties: HiddenPropertiesSettings;
+	propertyLinks: PropertyLinksSettings;
 	tabTidy: TabTidySettings;
 	vaultBackup: VaultBackupSettings;
 	baseStyles: BaseStylesSettings;
@@ -60,6 +62,7 @@ export function defaultData(): AnvilToolsData {
 		symbols: defaultSymbolsSettings(),
 		noteView: defaultNoteViewSettings(),
 		hiddenProperties: defaultHiddenPropertiesSettings(),
+		propertyLinks: defaultPropertyLinksSettings(),
 		tabTidy: defaultTabTidySettings(),
 		vaultBackup: defaultVaultBackupSettings(),
 		baseStyles: defaultBaseStylesSettings(),
@@ -97,6 +100,7 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	}
 	data.hiddenProperties = { ...fresh.hiddenProperties, ...saved?.hiddenProperties };
 	if (!Array.isArray(data.hiddenProperties.names)) data.hiddenProperties.names = [];
+	data.propertyLinks = { ...fresh.propertyLinks, ...saved?.propertyLinks };
 	data.tabTidy = { ...fresh.tabTidy, ...saved?.tabTidy };
 	data.vaultBackup = { ...fresh.vaultBackup, ...saved?.vaultBackup };
 	if (!Array.isArray(data.vaultBackup.skipFolders)) data.vaultBackup.skipFolders = [];

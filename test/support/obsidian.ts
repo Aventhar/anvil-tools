@@ -6,6 +6,8 @@ export class TFile {}
 export class Component {}
 export class Events {}
 export class MarkdownView {}
+export class FileView {}
+export class Menu {}
 export class Notice {}
 export class Plugin extends Component {}
 export class PluginSettingTab {}
