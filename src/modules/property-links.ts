@@ -236,8 +236,8 @@ export class PropertyLinksModule extends Component implements HoverParent {
 	}
 
 	private textFor(value: string, near: HTMLElement): HTMLElement {
-		const text = near.doc.createElement("span");
-		text.addClass(TEXT);
+		// Putting it in another window's page makes it that page's.
+		const text = createSpan({ cls: TEXT });
 		this.values.set(text, value);
 		this.fill(text, inlineParts(value), this.sourceOf(near));
 		this.glyphs(text);

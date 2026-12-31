@@ -38,6 +38,12 @@ export default defineConfig([
 					})),
 				},
 			],
+			// The review asks for Obsidian's helpers on any window's document, which its own
+			// rule here only does for the main one's.
+			"no-restricted-syntax": [
+				"error",
+				{ selector: "CallExpression[callee.property.name='createElement']", message: "Use createEl, createDiv, createSpan or createFragment." },
+			],
 		},
 	},
 ]);
