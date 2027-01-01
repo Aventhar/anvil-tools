@@ -151,10 +151,12 @@ is striped by the stylesheet alone.
 
 Saves one view of a base as a new `.base` file, or copies it as a `base` code block. Two
 commands, **Save this base view as a new base** and **Copy this base view as a code
-block**, and the same two in a base's menu.
+block**, and the same two in a base's menu, at the end of its view switcher (the menu
+under the view's name, in notes too), and in the Anvil sidebar.
 
-- **Which view.** In a base's tab, the one it shows. In a note, or from the file list, you
-  choose from a list; a base embedded as `![[Name.base#View]]` has that view first.
+- **Which view.** In a base's tab, the one it shows. In the view switcher, the one named on
+  its button, or the one whose settings are open in it. In a note, or from the file list,
+  you choose from a list; a base embedded as `![[Name.base#View]]` has that view first.
 - **What comes along.** The view as it is, the base's shared filters, and the formulas,
   custom summaries and display names the view uses, with the formulas those use. Formulas
   it doesn't use are left out.

@@ -4,7 +4,7 @@
  * - Tools (note): the tools that act on the note in front. Its properties folded or not
  *   (and why, as it opens; told again however they're folded), hidden properties shown
  *   or not, Note view's lock, and the inline glyphs the note uses, each opening its own
- *   settings.
+ *   settings. For a base, or a note with one in it, Export base views' two buttons.
  * - Tools (vault): the tools for the whole vault. The last backup and Back up now, the
  *   trash, and the spelling list. Folded at first. The backup's time is told again
  *   each minute, and the trash counted again when files are deleted or come back.
@@ -15,6 +15,8 @@
 import { App, Component, MarkdownView, Setting, TFile } from "obsidian";
 import { SIDEBAR_ORDER, SidebarNote, SidebarSection } from "./kit/sidebar";
 import { AnvilToolsData } from "./settings";
+import { watchSwitcher } from "./modules/base-view-menu";
+import { ExportBaseViewsModule } from "./modules/export-base-views";
 import { HiddenPropertiesModule } from "./modules/hidden-properties";
 import { NoteDefaultViewModule, isLocked, viewFacts } from "./modules/note-default-view";
 import { StyledSymbolsModule } from "./modules/styled-symbols";
@@ -90,9 +92,30 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 			const glyphs = (): StyledSymbolsModule | null => as(host.running("styled-symbols"), StyledSymbolsModule);
 			const fold = (): FoldPropertiesModule | null => as(host.running(TOOLS_MODULES.foldProperties), FoldPropertiesModule);
 			const styles = (): NoteStylesModule | null => as(host.running("note-styles"), NoteStylesModule);
+			const baseViews = (): ExportBaseViewsModule | null => as(host.running("export-base-views"), ExportBaseViewsModule);
 			let shown: TFile | null = null;
 			/** Stops watching the shown note's properties fold, for the row drawn last. */
 			let stopWatching = (): void => {};
+
+			/** Save and copy, for a view of the base in front or of one in the note. `asks`: they let the user choose which. */
+			const addExport = (setting: Setting, module: ExportBaseViewsModule, asks: boolean): void => {
+				const more = asks ? "…" : "";
+				setting
+					.addButton((b) => b.setButtonText(`Save as a new base${more}`).onClick(() => void module.saveActive()))
+					.addButton((b) => b.setButtonText(`Copy as a code block${more}`).onClick(() => void module.copyActive()));
+			};
+
+			/** A base in front: the view it shows, told again as it's switched. */
+			const drawBase = (note: SidebarNote, file: TFile): void => {
+				const module = baseViews();
+				if (!module || !note.leaf) return;
+				const { leaf } = note;
+				const setting = new Setting(el).setName("Base view");
+				const tell = (): void => void setting.setDesc(module.shownIn(leaf, file) ?? "");
+				tell();
+				addExport(setting, module, false);
+				stopWatching = watchSwitcher(leaf.view.containerEl, tell);
+			};
 
 			const draw = (note: SidebarNote): void => {
 				el.empty();
@@ -100,6 +123,7 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 				stopWatching = () => {};
 				const file = note.file;
 				if (!file) return;
+				if (file.extension === "base") return drawBase(note, file);
 				const view = note.leaf?.view instanceof MarkdownView ? note.leaf.view : undefined;
 
 				const foldModule = fold();
@@ -158,6 +182,16 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 					});
 				}
 
+				const baseModule = baseViews();
+				if (baseModule) {
+					// Its place is kept, and filled once the note is known to have a base.
+					const place = el.createDiv();
+					void baseModule.hasBase(file).then((has) => {
+						if (!has || file !== shown || !place.isConnected) return;
+						addExport(new Setting(place).setName("Bases in this note").setDesc("Take out one of their views."), baseModule, true);
+					});
+				}
+
 				const glyphModule = glyphs();
 				if (glyphModule) {
 					const setting = new Setting(el).setName("Inline glyphs").setDesc("Looking…");
@@ -209,7 +243,11 @@ function noteSection(host: ToolsSectionHost): SidebarSection {
 			});
 
 			return {
-				shows: (note) => note.file?.extension === "md" && (fold() !== null || hidden() !== null || noteView() !== null || glyphs() !== null || styles() !== null),
+				shows: (note) => {
+					const kind = note.file?.extension;
+					if (baseViews() !== null && (kind === "base" || kind === "md")) return true;
+					return kind === "md" && [fold(), hidden(), noteView(), glyphs(), styles()].some((module) => module !== null);
+				},
 				update(note) {
 					shown = note.file;
 					draw(note);

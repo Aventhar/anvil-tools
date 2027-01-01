@@ -206,7 +206,9 @@ The new base or code block shows just what the view shows. It has the view's fil
 ### Save a view as a new base
 
 1. Open the base, and switch to the view.
-2. Run **Anvil-Tools: Save this base view as a new base**, or select **More options** (the three dots) and then **Save view as a new base**.
+2. Select the view's name at the top left of the base, and then **Save view as a new base**, at the end of the menu.
+
+It's also under **More options** (the three dots), in the [Anvil sidebar](#the-anvil-sidebar), and a command: **Anvil-Tools: Save this base view as a new base**. To save a view without switching to it, select the arrow beside it in the menu of views first.
 
 The new base is named after the view and saved beside the base it's from, then opened in a new tab. Nothing is replaced: if there's a base of that name already, the new one has a number after its name. You can choose another folder, or not to open it, in [settings](#export-base-views-settings).
 
@@ -215,14 +217,16 @@ You can also right-click a base in the file list and select **Save view as a new
 ### Copy a view into a note
 
 1. Open the base, and switch to the view.
-2. Run **Anvil-Tools: Copy this base view as a code block**, or select **More options** and then **Copy view as a code block**.
+2. Select the view's name at the top left of the base, and then **Copy view as a code block**. The other places are the same as for saving; the command is **Anvil-Tools: Copy this base view as a code block**.
 3. Paste it into a note.
 
 The note shows the view where you pasted it. Everything it needs is in the note, as text, so it keeps working if the base is changed or deleted.
 
 ### Export a view of a base in a note
 
-Both commands work in a note too, on any base embedded in it or written in it as a code block. Obsidian doesn't say which view such a base is showing, so you choose the view from a list, unless there's only one.
+A base embedded in a note, or written in it as a code block, has the same menu: select its view's name, and then **Save view as a new base** or **Copy view as a code block**.
+
+The commands and the Anvil sidebar work in a note too. They can't tell which base you mean, or which view it's showing, so you choose the view from a list, unless there's only one.
 
 ## Fold properties
 
@@ -736,7 +740,8 @@ with it, one section each:
 - **Layouts** (Anvil-Layouts): which layout the note uses, with **Edit layout**,
   **Fill in…**, and the layout's settings, to change a block's style right there.
 - **Tools (note)** (Anvil-Tools): the note's properties folded or not, hidden properties,
-  Note view's lock, the inline glyphs the note uses, and its note style.
+  Note view's lock, the inline glyphs the note uses, its note style, and its bases' views.
+  With a base in front, the view it shows.
 - **Tools (vault)** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
@@ -757,6 +762,7 @@ Each row in **Tools (note)** and **Tools (vault)** shows only while its tool is 
 | **Note view** | Note view, with **Lock notes with a property** on | **Lock** the note, or **Unlock until closed** and **Delete lock**. |
 | **Inline glyphs** | Inline glyphs | See which of your glyphs the note uses, and how often. Select one to change it. |
 | **Note style** | Note styles | See the note's style and why it has it; **Choose…** another, or **Edit** it. |
+| **Base view** or **Bases in this note** | Export base views | For a base: see the view it shows, and **Save as a new base** or **Copy as a code block**. For a note with bases in it: the same, choosing the view from a list. |
 | **Vault backup** | Vault backup (Desktop only) | See when the last backup was, **Back up now**, **Show backups**. |
 | **Trash** | Trash manager | See how many items are in the trash, and **Open…** it. |
 | **Spelling list** | Spelling list (Desktop only) | **Open** the spelling list. |

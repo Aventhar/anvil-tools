@@ -951,6 +951,38 @@ button.anvil-swatch.is-unset {
 	font-size: var(--anvil-text-small);
 }
 
+/* Export base views' actions, at the end of a base's view switcher (src/modules/base-view-menu.ts). */
+.at-view-actions {
+	flex-shrink: 0;
+	padding: var(--size-4-1) var(--size-2-3);
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.at-view-action {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	font-size: var(--font-ui-small);
+	cursor: var(--cursor);
+}
+
+.at-view-action:hover,
+.at-view-action:focus-visible {
+	background-color: var(--background-modifier-hover);
+}
+
+.at-view-action-icon {
+	display: flex;
+	color: var(--icon-color);
+}
+
+.at-view-action-icon .svg-icon {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
 /* The glyph form's Character box, drawn in the glyph's font. The picker itself is the
    kit's (anvil-glyph-, with the tokens). */
 .at-glyph-input {

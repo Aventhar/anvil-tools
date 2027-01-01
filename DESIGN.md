@@ -169,6 +169,8 @@ Asked for after the user's rulesets went into bases (2026-12-30), whose lists sa
 Asked for once the user's rulesets each had a single base of hundreds of views (2026-12-31): a view as a base of its own, and as a code block for a note.
 
 - **The view in front** comes from the tab's own state (`viewName` in `getViewState()`), which is public. An embedded base doesn't tell, so a note's views are chosen from a list rather than read from Obsidian's insides.
+- **In the view switcher** (`base-view-menu.ts`), where the user looked for it first. Obsidian has no way to add to that menu, so it's found as it's put in the window's body, by its class, and two rows go after the part Obsidian redraws. The view is the one on the button, in notes too, or the one whose settings are open. If Obsidian changes the menu, the rows are just not there.
+- **In the sidebar:** switching a base's view sends no event, so the row watches the name on the button (`watchSwitcher`).
 - **What a view needs** is worked out on the parsed YAML (`base-view-text.ts`), by name: a formula is kept when any text in the view, the shared filters or another kept formula names it. When unsure it's kept, as one too many is harmless and one too few breaks the view.
 - **The shared filters stay shared** instead of being folded into the view's, so views added to the new base later are limited the same way.
 
