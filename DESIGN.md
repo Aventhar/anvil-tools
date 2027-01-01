@@ -62,6 +62,13 @@ no rows (`at-job`), styled as a section heading rather than a card.
 Each tool is a card (`asCards`): its **Turn on** toggle, then its buttons, its
 settings and lists, and its Export and import row, shown only while it's on.
 
+Every card is folded to its heading when the tab opens, the user's choice
+(2026-12-31), and a tool's heading says **On** while it is (`src/settings-folds.ts`).
+Obsidian keeps a card's element while the tab is open, so the element remembers that
+it's open; nothing is saved. Folded rows are hidden by CSS alone, since Obsidian's
+settings search lists only rows that are drawn. It marks the row it goes to with
+`is-flashing`, which is what opens that row's card.
+
 The suite's palette is one `PaletteStore` for the plugin, given to every tool through
 `ToolContext.palette`. When the Anvil folder moves, Anvil-Tools moves the palette file
 with it (`moveFolder`); a follower that gets there first has moved it already.
@@ -156,6 +163,14 @@ Asked for after the user's rulesets went into bases (2026-12-30), whose lists sa
 - **A parser of our own** (`property-links-text.ts`), not Obsidian's Markdown renderer: that one works later than the cell is shown, makes blocks of "1. " and "- ", and would draw a base inside a base's cell.
 - **Values taken for one link:** Obsidian takes any value that starts with `[[` and ends with `]]` for a link, and a field and a card split it differently. `misreadLink` puts the value back together from either.
 - **Watching:** one watcher a window for bases and panels coming and going, and one for each of those. Redrawing a value that's right does nothing, which ends the loop.
+
+## Export base views
+
+Asked for once the user's rulesets each had a single base of hundreds of views (2026-12-31): a view as a base of its own, and as a code block for a note.
+
+- **The view in front** comes from the tab's own state (`viewName` in `getViewState()`), which is public. An embedded base doesn't tell, so a note's views are chosen from a list rather than read from Obsidian's insides.
+- **What a view needs** is worked out on the parsed YAML (`base-view-text.ts`), by name: a formula is kept when any text in the view, the shared filters or another kept formula names it. When unsure it's kept, as one too many is harmless and one too few breaks the view.
+- **The shared filters stay shared** instead of being folded into the view's, so views added to the new base later are limited the same way.
 
 ## Import fonts
 

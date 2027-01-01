@@ -286,6 +286,7 @@ describe("module settings", () => {
 			"Base styles",
 			"Inline glyphs",
 			"Import fonts",
+			"Export base views",
 			"Fold properties",
 			"Hidden properties",
 			"Property links",

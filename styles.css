@@ -688,6 +688,75 @@ button.anvil-swatch.is-unset {
 	display: none;
 }
 
+/*
+ * A card that folds to its heading (src/settings-folds.ts). The heading is the top of
+ * the card, and the whole card while it's folded.
+ */
+.setting-group.at-foldable + .setting-group.at-foldable {
+	margin-top: var(--anvil-space-3);
+}
+
+.setting-group.at-foldable > .setting-item-heading {
+	align-items: center;
+	gap: var(--anvil-space-3);
+	padding: var(--anvil-space-3) var(--anvil-space-5);
+	margin: 0;
+	background-color: var(--setting-items-background);
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--setting-items-radius) var(--setting-items-radius) 0 0;
+	cursor: pointer;
+}
+
+.setting-group.at-foldable.at-folded > .setting-item-heading {
+	border-radius: var(--setting-items-radius);
+}
+
+.setting-group.at-foldable > .setting-item-heading:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.setting-group.at-foldable > .setting-item-heading .setting-item-name {
+	flex: 1;
+	margin: 0;
+}
+
+.setting-group.at-foldable > .setting-items {
+	margin-top: 0;
+	border-top-width: 0;
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+
+.setting-group.at-folded > .setting-items,
+.setting-group.at-folded > .setting-item-heading .setting-item-control {
+	display: none;
+}
+
+.setting-group.at-foldable .at-fold-arrow {
+	margin: 0;
+}
+
+.at-fold-arrow .svg-icon {
+	transform: rotate(90deg);
+	transition: transform 100ms ease-in-out;
+}
+
+.at-folded .at-fold-arrow .svg-icon {
+	transform: none;
+}
+
+/* "On", at the end of a tool's heading while the tool is on. */
+.at-tool-on {
+	display: none;
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-small);
+	font-weight: var(--font-normal);
+}
+
+.at-tool-is-on .at-tool-on {
+	display: inline;
+}
+
 /* A heading inside a tool's card, above a few of its settings: quieter than the card's own. */
 .setting-group.at-module .at-module-section .setting-item-name {
 	color: var(--anvil-muted);

@@ -6,6 +6,8 @@ A small toolbox of everyday helpers for Obsidian. Every tool is off until you sw
 
 **Base styles.** Give every base's table view your own look: a header row, rows and every other row, each with its own font, size and colors.
 
+**Export base views.** Take one view out of a base: save it as a base of its own, or copy it as a code block to paste into a note. It brings along the filters and formulas it needs.
+
 **Fold properties.** Notes open with their properties tucked away, so your writing is the first thing you see. Choose which notes by folder, tag or property, leave brand-new notes open for filling in, or let a note decide for itself.
 
 **Hidden properties.** Tuck away the properties you never need to look at, such as `cssclasses` or the ones other tools read, without removing them from your notes. A note with nothing left to show has no properties panel at all.
@@ -55,8 +57,8 @@ when you want it.
 Every utility is a module, and every module starts switched off. Turn on the ones you
 want under Settings → Anvil-Tools; the rest do nothing at all.
 
-> **Status: 1.3.** Eleven modules so far: Base styles, Fold properties, Hidden properties, Import
-> fonts, Inline glyphs, Note view, Property links, Spelling list, Tab tidy,
+> **Status: 1.3.** Twelve modules so far: Base styles, Export base views, Fold properties, Hidden
+> properties, Import fonts, Inline glyphs, Note view, Property links, Spelling list, Tab tidy,
 > Trash manager, and Vault backup. Tools that can't work on phones and tablets say **Desktop only** in
 > settings: Spelling list and Vault backup. More are planned; see
 > [DESIGN.md](../DESIGN.md).
@@ -71,6 +73,7 @@ and where two of them could do the same job, one leaves it to the other. See
 - [Installing](#installing)
 - [Modules](#modules)
   - [Base styles](#base-styles)
+  - [Export base views](#export-base-views)
   - [Fold properties](#fold-properties)
   - [Hidden properties](#hidden-properties)
   - [Import fonts](#import-fonts)
@@ -143,6 +146,25 @@ wins: a callout, or an Anvil-Layouts block with Tables settings. Bases draws onl
 rows in view and reuses them as you scroll, so the tool marks every other row from its
 place in the table. A PDF export draws every row in order, and there every even row
 is striped by the stylesheet alone.
+
+### Export base views
+
+Saves one view of a base as a new `.base` file, or copies it as a `base` code block. Two
+commands, **Save this base view as a new base** and **Copy this base view as a code
+block**, and the same two in a base's menu.
+
+- **Which view.** In a base's tab, the one it shows. In a note, or from the file list, you
+  choose from a list; a base embedded as `![[Name.base#View]]` has that view first.
+- **What comes along.** The view as it is, the base's shared filters, and the formulas,
+  custom summaries and display names the view uses, with the formulas those use. Formulas
+  it doesn't use are left out.
+- **`this`** in a filter or formula means the file the base is in or opened from, so it can
+  mean another file in the new place.
+
+Settings:
+
+- **Folder for new bases.** Empty by default: beside the base, or the note, it's from.
+- **Open a new base once it's saved.** On by default.
 
 ### Fold properties
 
@@ -578,6 +600,9 @@ settings are in `.obsidian/plugins/anvil-tools/data.json`.
 Fold properties changes only what's on screen: it clicks the properties
 header as you would, and Obsidian remembers that fold as it would yours. It reads
 your notes' properties, tags and text, and changes none of them.
+
+Export base views writes new `.base` files, never over one that's there, and puts code
+blocks on the clipboard. It reads the base a view is from, and doesn't change it.
 
 Base styles changes only what's on screen: it sets variables and classes on each
 window's body, and marks every other row of a base's table with a class.

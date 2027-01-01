@@ -3,7 +3,8 @@
  * finds them in its settings search. The tools come first, under a heading for each
  * job, each in a card of its own: its switch, then its buttons, its settings and
  * lists, and its Export and import last. Then, under a heading of their own, Colors,
- * Note properties, Samples and Files, as in every Anvil plugin.
+ * Note properties, Samples and Files, as in every Anvil plugin. Every card is folded to
+ * its heading until it's opened (settings-folds.ts).
  */
 
 import { App, PluginSettingTab, Setting, SettingDefinition, SettingDefinitionItem } from "obsidian";
@@ -14,6 +15,7 @@ import { anvilSubfolder } from "./modules/context";
 import { MODULES, TOOL_JOBS, ToolModule, sectionRow } from "./modules";
 import { OwnedProperty, byPrefix, nameOf, renameProperty, setPropertyPrefix } from "./property-names";
 import { SamplesModal } from "./samples-modal";
+import { foldable, markOn } from "./settings-folds";
 
 /** The properties Anvil-Tools owns, as listed under Note properties: the tool reading each, and what it's for. */
 const OWNED_ROWS: Array<{ which: OwnedProperty; module: string; name: string; desc: string }> = [
@@ -84,7 +86,7 @@ export class AnvilToolsSettingTab extends PluginSettingTab {
 			changed: () => this.update(),
 			desc: "The named colors every Anvil plugin's color pickers offer. Changing one here changes it everywhere it's used.",
 		});
-		const cards = asCards([...MODULES.map((module) => this.moduleGroup(module)), colors, this.propertiesGroup(), this.samplesGroup(), this.filesGroup()]);
+		const cards = asCards([...MODULES.map((module) => this.moduleGroup(module)), colors, this.propertiesGroup(), this.samplesGroup(), this.filesGroup()]).map(foldable);
 		// A heading above each job's tools, and one above the settings every tool shares.
 		return TOOL_JOBS.flatMap(({ job, heading }): SettingDefinitionItem[] => [
 			jobHeading(job, heading),
@@ -113,6 +115,7 @@ export class AnvilToolsSettingTab extends PluginSettingTab {
 					desc: module.description,
 					aliases: [module.name],
 					render: (setting: Setting) => {
+						markOn(setting.settingEl, plugin.isOn(module.id));
 						if (module.desktopOnly) addDesktopOnlyBadge(setting.nameEl);
 						setting.addToggle((toggle) =>
 							toggle.setValue(plugin.isOn(module.id)).onChange(async (on) => {

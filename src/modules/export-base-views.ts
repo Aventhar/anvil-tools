@@ -1,0 +1,200 @@
+/**
+ * Export base views: a view of a base as a base of its own, or as a code block to paste
+ * into a note. The base it's in isn't changed.
+ *
+ * In a base's tab it's the view being shown, which the tab's own state names. A base in
+ * a note doesn't say which view it's on, so there the user chooses, as they do from a
+ * base's menu in the file list.
+ */
+
+import { App, Component, FuzzySuggestModal, Menu, Notice, TFile, WorkspaceLeaf, getLinkpath, parseLinktext, parseYaml, stringifyYaml } from "obsidian";
+import { writeUnique } from "../kit/vault-files";
+import { BaseConfig, baseBlocksIn, baseCodeBlock, singleView, viewNames } from "./base-view-text";
+import type { ToolContext } from "./context";
+
+export interface ExportBaseViewsSettings {
+	/** Where new bases go. Empty is beside the base, or the note, the view is from. */
+	folder: string;
+	/** Open a new base once it's saved. */
+	open: boolean;
+}
+
+export function defaultExportBaseViewsSettings(): ExportBaseViewsSettings {
+	return { folder: "", open: true };
+}
+
+/** A view that can be exported. */
+interface BaseView {
+	base: BaseConfig;
+	name: string;
+	/** The base, or the note with the base in it. */
+	file: TFile;
+	/** Which base it's from, where a note has several. */
+	from: string;
+}
+
+type Use = (view: BaseView) => void | Promise<void>;
+
+/** An unnamed view, as the picker lists it and a new base is called. */
+const UNNAMED = "Untitled view";
+
+class ViewPickModal extends FuzzySuggestModal<BaseView> {
+	constructor(
+		app: App,
+		private views: BaseView[],
+		private use: Use
+	) {
+		super(app);
+		this.setPlaceholder("Choose a view");
+	}
+
+	getItems(): BaseView[] {
+		return this.views;
+	}
+
+	getItemText(view: BaseView): string {
+		const name = view.name || UNNAMED;
+		return this.views.some((other) => other.from !== view.from) ? `${name} (${view.from})` : name;
+	}
+
+	onChooseItem(view: BaseView): void {
+		void this.use(view);
+	}
+}
+
+export class ExportBaseViewsModule extends Component {
+	constructor(private readonly ctx: ToolContext) {
+		super();
+	}
+
+	onload(): void {
+		this.registerEvent(
+			this.ctx.app.workspace.on("file-menu", (menu, file, _source, leaf) => {
+				if (file instanceof TFile && file.extension === "base") this.addToMenu(menu, file, leaf);
+			})
+		);
+	}
+
+	/** Saves the view in front as a base. */
+	saveActive(): Promise<void> {
+		return this.withActive((view) => this.save(view));
+	}
+
+	/** Copies the view in front as a code block. */
+	copyActive(): Promise<void> {
+		return this.withActive((view) => this.copy(view));
+	}
+
+	private addToMenu(menu: Menu, file: TFile, leaf?: WorkspaceLeaf): void {
+		const shown = leaf ? this.shownIn(leaf, file) : null;
+		const add = (title: string, icon: string, use: Use): void => {
+			menu.addItem((item) =>
+				item
+					.setSection("action")
+					.setTitle(shown === null ? `${title}…` : title)
+					.setIcon(icon)
+					.onClick(() => void this.withBase(file, shown, use))
+			);
+		};
+		add("Save view as a new base", "file-output", (view) => this.save(view));
+		add("Copy view as a code block", "clipboard-copy", (view) => this.copy(view));
+	}
+
+	/** The name of the view a tab shows, or null when it isn't showing this base. */
+	private shownIn(leaf: WorkspaceLeaf, file: TFile): string | null {
+		const { type, state } = leaf.getViewState();
+		return type === "bases" && state?.file === file.path && typeof state.viewName === "string" ? state.viewName : null;
+	}
+
+	private async withActive(use: Use): Promise<void> {
+		const { vault, workspace } = this.ctx.app;
+		const leaf = workspace.getMostRecentLeaf();
+		const path = leaf?.getViewState().state?.file;
+		const file = typeof path === "string" ? vault.getFileByPath(path) : null;
+		if (leaf && file?.extension === "base") return this.withBase(file, this.shownIn(leaf, file), use);
+		if (file?.extension === "md") return this.withNote(file, use);
+		new Notice("Open a base first, or a note with a base in it.");
+	}
+
+	/** One view of a base file: the one named, or else one the user chooses. */
+	private async withBase(file: TFile, name: string | null, use: Use): Promise<void> {
+		const views = await this.viewsIn(file);
+		if (!views) return;
+		const shown = name === null ? undefined : views.find((view) => view.name === name);
+		if (shown) await use(shown);
+		else this.choose(views, use);
+	}
+
+	/** One view of the bases a note shows, embedded or written in it as a code block. */
+	private async withNote(note: TFile, use: Use): Promise<void> {
+		const { metadataCache, vault } = this.ctx.app;
+		const views: BaseView[] = [];
+		const seen = new Set<string>();
+		for (const { link } of metadataCache.getFileCache(note)?.embeds ?? []) {
+			const file = metadataCache.getFirstLinkpathDest(getLinkpath(link), note.path);
+			if (file?.extension !== "base" || seen.has(file.path)) continue;
+			seen.add(file.path);
+			const inside = await this.viewsIn(file);
+			if (!inside) return;
+			// The one the note asks for comes first.
+			const asked = parseLinktext(link).subpath.replace(/^#/, "");
+			views.push(...inside.filter((view) => view.name === asked), ...inside.filter((view) => view.name !== asked));
+		}
+		const blocks = baseBlocksIn(await vault.cachedRead(note));
+		for (const [i, yaml] of blocks.entries()) {
+			const from = blocks.length > 1 ? `code block ${i + 1}` : "code block";
+			const inside = this.read(yaml, note, from);
+			if (!inside) return;
+			views.push(...inside);
+		}
+		if (views.length === 0) new Notice("Nothing to export: this note has no base in it.");
+		else this.choose(views, use);
+	}
+
+	private choose(views: BaseView[], use: Use): void {
+		if (views.length === 0) new Notice("Nothing to export: this base has no views yet.");
+		else if (views.length === 1) void use(views[0]);
+		else new ViewPickModal(this.ctx.app, views, use).open();
+	}
+
+	private async viewsIn(file: TFile): Promise<BaseView[] | null> {
+		return this.read(await this.ctx.app.vault.cachedRead(file), file, file.basename);
+	}
+
+	/** A base's views, or null, once said, when its YAML can't be read. */
+	private read(yaml: string, file: TFile, from: string): BaseView[] | null {
+		try {
+			const base = (parseYaml(yaml) ?? {}) as BaseConfig;
+			return viewNames(base).map((name) => ({ base, name, file, from }));
+		} catch {
+			new Notice(`Couldn't read the base in ${file.path}. Open it to see what's wrong.`);
+			return null;
+		}
+	}
+
+	private yamlOf(view: BaseView): string {
+		return stringifyYaml(singleView(view.base, view.name));
+	}
+
+	private async save(view: BaseView): Promise<void> {
+		const { vault, workspace } = this.ctx.app;
+		const { folder, open } = this.ctx.data().exportBaseViews;
+		try {
+			const path = await writeUnique(this.ctx.app, folder || (view.file.parent?.path ?? "/"), view.name || UNNAMED, "base", this.yamlOf(view));
+			new Notice(`Saved the view to ${path}.`);
+			const file = open ? vault.getFileByPath(path) : null;
+			if (file) await workspace.getLeaf("tab").openFile(file);
+		} catch (err) {
+			new Notice(`Couldn't save the view: ${err instanceof Error ? err.message : String(err)}`);
+		}
+	}
+
+	private async copy(view: BaseView): Promise<void> {
+		try {
+			await activeWindow.navigator.clipboard.writeText(baseCodeBlock(this.yamlOf(view)));
+			new Notice(`Copied ${view.name || UNNAMED}. Paste it into a note.`);
+		} catch {
+			new Notice("Couldn't copy the view: the clipboard isn't available. Select Obsidian's window and try again.");
+		}
+	}
+}

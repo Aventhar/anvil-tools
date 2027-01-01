@@ -13,6 +13,7 @@ import { DEFAULT_ANVIL_FOLDER } from "./modules/context";
 import { NoteViewSettings, defaultNoteViewSettings } from "./modules/note-default-view";
 import { HiddenPropertiesSettings, defaultHiddenPropertiesSettings } from "./modules/hidden-properties";
 import { PropertyLinksSettings, defaultPropertyLinksSettings } from "./modules/property-links";
+import { ExportBaseViewsSettings, defaultExportBaseViewsSettings } from "./modules/export-base-views";
 import { TabTidySettings, defaultTabTidySettings } from "./modules/tab-tidy";
 import { BaseStylesSettings, defaultBaseStylesSettings } from "./modules/base-styles";
 import { VaultBackupSettings, defaultVaultBackupSettings, keepCountFrom } from "./backup/rules";
@@ -39,6 +40,7 @@ export interface AnvilToolsData {
 	noteView: NoteViewSettings;
 	hiddenProperties: HiddenPropertiesSettings;
 	propertyLinks: PropertyLinksSettings;
+	exportBaseViews: ExportBaseViewsSettings;
 	tabTidy: TabTidySettings;
 	vaultBackup: VaultBackupSettings;
 	baseStyles: BaseStylesSettings;
@@ -63,6 +65,7 @@ export function defaultData(): AnvilToolsData {
 		noteView: defaultNoteViewSettings(),
 		hiddenProperties: defaultHiddenPropertiesSettings(),
 		propertyLinks: defaultPropertyLinksSettings(),
+		exportBaseViews: defaultExportBaseViewsSettings(),
 		tabTidy: defaultTabTidySettings(),
 		vaultBackup: defaultVaultBackupSettings(),
 		baseStyles: defaultBaseStylesSettings(),
@@ -101,6 +104,8 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 	data.hiddenProperties = { ...fresh.hiddenProperties, ...saved?.hiddenProperties };
 	if (!Array.isArray(data.hiddenProperties.names)) data.hiddenProperties.names = [];
 	data.propertyLinks = { ...fresh.propertyLinks, ...saved?.propertyLinks };
+	data.exportBaseViews = { ...fresh.exportBaseViews, ...saved?.exportBaseViews };
+	if (typeof data.exportBaseViews.folder !== "string") data.exportBaseViews.folder = "";
 	data.tabTidy = { ...fresh.tabTidy, ...saved?.tabTidy };
 	data.vaultBackup = { ...fresh.vaultBackup, ...saved?.vaultBackup };
 	if (!Array.isArray(data.vaultBackup.skipFolders)) data.vaultBackup.skipFolders = [];

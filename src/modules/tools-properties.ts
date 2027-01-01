@@ -1,11 +1,13 @@
 /**
- * The tools for properties: Fold properties, Hidden properties and Property links,
- * as the settings tab and the commands know them.
+ * The tools for properties and the bases that list them: Export base views, Fold
+ * properties, Hidden properties and Property links, as the settings tab and the
+ * commands know them.
  */
 
 import { Notice } from "obsidian";
 import { TOOLS_MODULES } from "../kit";
 import { AnvilToolsData } from "../settings";
+import { ExportBaseViewsModule } from "./export-base-views";
 import { foldRulesExchange, hiddenExchange } from "./exchange-commands";
 import { FoldPropertiesModule, FoldView, formatPropertyRules, parseFolders, parsePropertyRules, parseTags } from "./fold-properties";
 import { HiddenPropertiesModule, parsePropertyNames } from "./hidden-properties";
@@ -14,6 +16,7 @@ import { ModuleControl, ToolModule, choiceControl, listControl, onModule, toggle
 
 const fold = (data: AnvilToolsData): AnvilToolsData["foldProperties"] => data.foldProperties;
 const hidden = (data: AnvilToolsData): AnvilToolsData["hiddenProperties"] => data.hiddenProperties;
+const baseViews = (data: AnvilToolsData): AnvilToolsData["exportBaseViews"] => data.exportBaseViews;
 const links = (data: AnvilToolsData): AnvilToolsData["propertyLinks"] => data.propertyLinks;
 
 /** A text setting holding property rules, typed as "name" or "name: value". */
@@ -33,6 +36,44 @@ const VIEW_CHOICES: Record<FoldView, string> = {
 };
 
 export const PROPERTY_TOOLS: ToolModule[] = [
+	{
+		id: "export-base-views",
+		name: "Export base views",
+		job: "properties",
+		description:
+			"Takes one view out of a base: saves it as a base of its own, or copies it as a code block to paste " +
+			"into a note. Use the commands, or a base's menu. The base it's from isn't changed.",
+		create: (ctx) => new ExportBaseViewsModule(ctx),
+		settings: [
+			{
+				items: [
+					{
+						name: "Folder for new bases",
+						desc: "Empty saves each one beside the base it's from, or the note that base is in.",
+						control: { type: "folder", key: "export-base-views.folder", placeholder: "Bases" },
+					},
+					{
+						name: "Open a new base once it's saved",
+						desc: "In a new tab.",
+						control: { type: "toggle", key: "export-base-views.open" },
+					},
+				],
+			},
+		],
+		controls: {
+			"export-base-views.folder": {
+				get: (data) => baseViews(data).folder,
+				set: (data, value) => {
+					baseViews(data).folder = typeof value === "string" ? value.trim().replace(/^\/+|\/+$/g, "") : "";
+				},
+			},
+			"export-base-views.open": toggleControl(baseViews, "open"),
+		},
+		commands: [
+			onModule(ExportBaseViewsModule, "save", "Save this base view as a new base", (m) => m.saveActive()),
+			onModule(ExportBaseViewsModule, "copy", "Copy this base view as a code block", (m) => m.copyActive()),
+		],
+	},
 	{
 		id: TOOLS_MODULES.foldProperties,
 		name: "Fold properties",

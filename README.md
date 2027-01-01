@@ -20,6 +20,10 @@ Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday a
 - [Base styles](#base-styles)
   - [Style your base tables](#style-your-base-tables)
   - [Take base styles to another vault](#take-base-styles-to-another-vault)
+- [Export base views](#export-base-views)
+  - [Save a view as a new base](#save-a-view-as-a-new-base)
+  - [Copy a view into a note](#copy-a-view-into-a-note)
+  - [Export a view of a base in a note](#export-a-view-of-a-base-in-a-note)
 - [Fold properties](#fold-properties)
   - [Choose which notes fold](#choose-which-notes-fold)
   - [Let a note decide for itself](#let-a-note-decide-for-itself)
@@ -74,6 +78,7 @@ Anvil-Tools is a set of small helpers for Obsidian. Each one fixes an everyday a
   - [Base styles settings](#base-styles-settings)
   - [Inline glyphs settings](#inline-glyphs-settings)
   - [Import fonts settings](#import-fonts-settings)
+  - [Export base views settings](#export-base-views-settings)
   - [Fold properties settings](#fold-properties-settings)
   - [Hidden properties settings](#hidden-properties-settings)
   - [Property links settings](#property-links-settings)
@@ -135,8 +140,8 @@ This walkthrough takes about five minutes. You turn on two tools and try each on
 ### Turn a tool on
 
 1. Open **Settings → Anvil-Tools**.
-2. The tools are grouped by what they're for, each group under a heading: **Styling notes**, **Properties**, **Opening notes** and **Vault care**. Each tool has a box of its own, with its name at the top and a **Turn on** switch.
-3. Turn the switch on. The tool starts at once, and its settings appear under the switch.
+2. The tools are grouped by what they're for, each group under a heading: **Styling notes**, **Properties**, **Opening notes** and **Vault care**. Each tool has a box of its own, folded to its name.
+3. Select the tool's name to open its box, and turn on **Turn on**. The tool starts at once, and its settings appear under the switch.
 4. Turn the switch off to stop the tool. Whatever it changed on screen goes back to how it was. You don't need to restart Obsidian.
 
 The tool's commands only appear in the command palette while the tool is on.
@@ -189,6 +194,35 @@ Your bases look the same in a PDF export. A base embedded in an Anvil-Layouts bl
 2. In the other vault, put the file anywhere in the vault, select **Import…** there, and choose it.
 
 Importing replaces the base styles there. If that vault has some already, it asks first.
+
+## Export base views
+
+Takes one view out of a base: saves it as a base of its own, or copies it as a code block to paste into a note. Handy when one big base has a view you want on its own, or inside a note.
+
+To turn it on: **Settings → Anvil-Tools → Export base views → Turn on**.
+
+The new base or code block shows just what the view shows. It has the view's filters, columns, sorting and sizes, with whatever else of the base's the view needs: the filters all its views share, and the formulas, summaries and display names it uses. The base it's from isn't changed, and later changes to one don't reach the other.
+
+### Save a view as a new base
+
+1. Open the base, and switch to the view.
+2. Run **Anvil-Tools: Save this base view as a new base**, or select **More options** (the three dots) and then **Save view as a new base**.
+
+The new base is named after the view and saved beside the base it's from, then opened in a new tab. Nothing is replaced: if there's a base of that name already, the new one has a number after its name. You can choose another folder, or not to open it, in [settings](#export-base-views-settings).
+
+You can also right-click a base in the file list and select **Save view as a new base…**, then choose the view.
+
+### Copy a view into a note
+
+1. Open the base, and switch to the view.
+2. Run **Anvil-Tools: Copy this base view as a code block**, or select **More options** and then **Copy view as a code block**.
+3. Paste it into a note.
+
+The note shows the view where you pasted it. Everything it needs is in the note, as text, so it keeps working if the base is changed or deleted.
+
+### Export a view of a base in a note
+
+Both commands work in a note too, on any base embedded in it or written in it as a code block. Obsidian doesn't say which view such a base is showing, so you choose the view from a list, unless there's only one.
 
 ## Fold properties
 
@@ -735,13 +769,15 @@ whenever files are deleted or brought back.
 **Settings → Anvil-Tools** lists the tools first, grouped by what they're for:
 
 - **Styling notes**: Note styles, Base styles, Inline glyphs, Import fonts.
-- **Properties**: Fold properties, Hidden properties, Property links.
+- **Properties**: Export base views, Fold properties, Hidden properties, Property links.
 - **Opening notes**: Note view, Tab tidy.
 - **Vault care**: Vault backup, Trash manager, Spelling list.
 
 Then, under **Shared settings**, come **Colors**, **Note properties**, **Samples** and **Files**, as in every Anvil plugin.
 
-Each tool has a box of its own, with a **Turn on** switch (off to start with). Its other settings appear while it's on: its buttons first, then its settings and what it holds, and last, for a tool whose setup you can take to another vault, an **Export and import** row with **Export** and **Import…**. Buttons run the same actions as the tool's [commands](#commands). Rows of things you made end in icons: a pencil (**Edit**), **Duplicate**, a download arrow (**Export**) and a trash can (**Delete**, which asks first).
+Each tool has a box of its own, folded to its name when you open the settings. Select the name to open it, and again to fold it. **On** beside a name means the tool is on. To find a setting wherever it is, use **Search settings…**: choosing a result opens its box.
+
+In each tool's box there's a **Turn on** switch (off to start with). Its other settings appear while it's on: its buttons first, then its settings and what it holds, and last, for a tool whose setup you can take to another vault, an **Export and import** row with **Export** and **Import…**. Buttons run the same actions as the tool's [commands](#commands). Rows of things you made end in icons: a pencil (**Edit**), **Duplicate**, a download arrow (**Export**) and a trash can (**Delete**, which asks first).
 
 A box that names a file, a folder or a property's name is taken when you leave it or press Enter, not as you type.
 
@@ -789,6 +825,15 @@ See [Import fonts](#import-fonts).
 | **Import fonts…** | Button: choose font files to import. |
 | Your fonts | Each family, drawn in its own font, with **Edit** and **Delete**. |
 | **Export and import fonts** | **Export…** packs the families you choose into a zip; **Import…** brings in a zip made by Export fonts, or any zip of font files. |
+
+### Export base views settings
+
+See [Export base views](#export-base-views).
+
+| Setting | What it does | Default |
+|---|---|---|
+| **Folder for new bases** | Where a view saved as a new base goes. | Empty (beside the base or note it's from) |
+| **Open a new base once it's saved** | Opens it in a new tab. | On |
 
 ### Fold properties settings
 
@@ -947,6 +992,8 @@ Open the command palette (Ctrl+P, or Cmd+P on a Mac) and type `Anvil-Tools` to s
 | Fold properties | Anvil-Tools: Import fold rules | Adds the rules in an exported file. |
 | Base styles | Anvil-Tools: Export base styles | Saves your base styles to a file for another vault. |
 | Base styles | Anvil-Tools: Import base styles | Replaces your base styles with a file's, after asking. |
+| Export base views | Anvil-Tools: Save this base view as a new base | Saves the view you're looking at as a base of its own. |
+| Export base views | Anvil-Tools: Copy this base view as a code block | Copies the view you're looking at, to paste into a note. |
 | Hidden properties | Anvil-Tools: Show or hide hidden properties | Shows hidden properties, faded, or hides them again. |
 | Hidden properties | Anvil-Tools: Export hidden properties | Saves the names you hide to a file. |
 | Hidden properties | Anvil-Tools: Import hidden properties | Adds the names in an exported file. |
@@ -1081,6 +1128,7 @@ You use a newer Anvil-Tools on another device. Update the plugin here too, under
 Anvil-Tools changes nothing until you turn a tool on. Here is what each tool writes:
 
 - **Base styles** only changes what's on screen. It never changes your bases or notes.
+- **Export base views** saves new bases, beside the one they're from or in the folder you choose, and copies code blocks to the clipboard. It never changes a base you have.
 - **Fold properties** only changes what's on screen. It folds the properties panel as you would, and Obsidian remembers the fold. It never changes your notes.
 - **Hidden properties** only changes what's on screen. It never changes your notes.
 - **Import fonts** saves font files in `Fonts` and font packages in `Exports`, inside your Anvil folder.
