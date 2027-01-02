@@ -56,8 +56,8 @@ device through `onExternalSettingsChange`, which restarts modules as needed.
 
 The settings tab (`src/settings-tab.ts`) uses Obsidian's declarative settings, in the
 suite's order: the tools, under a heading for each job, then, under Shared settings,
-Colors (the kit's `paletteListDefinition`), Note properties (the prefix and each owned
-property's name), Samples and Files (the Anvil folder). A job's heading is a group with
+Colors (the kit's `paletteListDefinition`), Note properties (the kit's
+`notePropertyItems`: the prefix and each owned property's name), Samples and Files (the Anvil folder). A job's heading is a group with
 no rows (`at-job`), styled as a section heading rather than a card.
 Each tool is a card (`asCards`): its **Turn on** toggle, then its buttons, its
 settings and lists, and its Export and import row, shown only while it's on.

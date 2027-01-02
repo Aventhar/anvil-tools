@@ -959,17 +959,17 @@ The named colors every Anvil plugin's color pickers offer, the same list in each
 
 ### Note properties
 
-The properties the tools read from a note. Each name is taken when you leave its box or press Enter.
+The properties the tools read from a note. A box is empty, with the default name in gray, until you give the property a name of its own; empty it again for the default. Each name is taken when you leave its box or press Enter.
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Prefix** | What the properties the tools own start with, as in every Anvil plugin. Blank for none. A property named with the old prefix takes the new one; one you named yourself keeps its name. | `anv-` |
+| **Prefix** | What the properties the tools own start with, as in every Anvil plugin. Left empty, it's `anv-`. A property named with the old prefix takes the new one; one you named yourself keeps its name. | `anv-` |
 | **Note style** | A note's own style, by name. Shown while Note styles is on. | `anv-note-style` |
 | **Fold** | Folds a note's properties, or opens them. Shown while Fold properties is on. | `anv-fold-properties` |
 | **View** | The view a note opens in. Shown while Note view is on. | `anv-default-view` |
 | **Lock** | Keeps a note in Reading view. Shown while Note view is on. | `anv-locked` |
 
-Renaming a property, by its prefix or by its own name, doesn't leave notes behind: a note that uses a name it had still works, for as long as any note uses that name. A name a property can't have, such as one with a colon, is said under its box and not saved.
+Renaming a property, by its prefix or by its own name, doesn't leave notes behind: a note that uses a name it had still works, for as long as any note uses that name. The command **Anvil-Tools: Rename old tool properties** gives those notes, and your bases, the names in use. It asks first, and lists what it will rename. A name another property has, or one with spaces, quotes or `: # [ ] { } ,`, isn't taken, and the row says why.
 
 ### Samples
 
@@ -994,6 +994,7 @@ Open the command palette (Ctrl+P, or Cmd+P on a Mac) and type `Anvil-Tools` to s
 
 | Tool | Command | What it does |
 |---|---|---|
+| Any | Anvil-Tools: Rename old tool properties | Gives notes and bases that use a name one of the tools' properties had the name in use. Asks first. Always there. |
 | Fold properties | Anvil-Tools: Export fold rules | Saves the folders, tags and properties that decide folding to a file for another vault. |
 | Fold properties | Anvil-Tools: Import fold rules | Adds the rules in an exported file. |
 | Base styles | Anvil-Tools: Export base styles | Saves your base styles to a file for another vault. |

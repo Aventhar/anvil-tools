@@ -13,6 +13,7 @@ import { FoldPropertiesModule } from "./src/modules/fold-properties";
 import { FontsModule } from "./src/modules/fonts";
 import { StyledSymbolsModule } from "./src/modules/styled-symbols";
 import { Baked, bakeDeleted } from "./src/palette-colors";
+import { RENAME_OLD_COMMAND, offerRenameOldProperties } from "./src/old-properties";
 import { OWNED_KEYS, formerOf, nameOf, pruneFormer } from "./src/property-names";
 import { SAMPLES_FOLDER, SAMPLES_ROOT, cleanFolder, sampleFiles, samplesToAdd } from "./src/samples";
 import { SampleInstaller, SampleReport } from "./src/samples-modal";
@@ -87,6 +88,11 @@ export default class AnvilToolsPlugin extends Plugin implements SampleInstaller 
 		this.registerEditorExtension(this.editorExtensions);
 		this.addSettingTab(this.settingsTab);
 		this.addModuleCommands();
+		this.addCommand({
+			id: "rename-old-tool-properties",
+			name: RENAME_OLD_COMMAND,
+			callback: () => void offerRenameOldProperties(this.app, this.data),
+		});
 		this.syncModules();
 
 		// Tools (note) and Tools (vault), in the Anvil sidebar the Anvil plugins share: whichever

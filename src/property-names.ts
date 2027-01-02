@@ -5,7 +5,8 @@
  * behind; former names no note uses are let go.
  */
 
-import { SUITE_PREFIX, prefixProblem, propertyNameProblem } from "./kit/properties";
+import { SUITE_PREFIX, cleanPrefix, ownedNameProblem, ownedPrefixProblem, prefixProblem } from "./kit/properties";
+import { oldNames } from "./kit/rename-properties";
 import type { AnvilToolsData } from "./settings";
 
 export { SUITE_PREFIX, prefixProblem };
@@ -55,31 +56,53 @@ export function byPrefix(data: AnvilToolsData, which: OwnedProperty): string {
  */
 export function renameProperty(data: AnvilToolsData, which: OwnedProperty, given: unknown): string | null {
 	const typed = typeof given === "string" ? given.trim() : "";
-	const problem = propertyNameProblem(typed);
-	if (problem) return problem;
 	const name = typed || byPrefix(data, which);
 	const was = nameOf(data, which);
 	if (name === was) return null;
+	const problem = ownedNameProblem(name, OWNED_KEYS.filter((other) => other !== which).map((other) => nameOf(data, other)));
+	if (problem) return problem;
+	take(data, which, name);
+	return null;
+}
+
+/** Puts a name in use, keeping the one it had. */
+function take(data: AnvilToolsData, which: OwnedProperty, name: string): void {
+	const was = nameOf(data, which);
 	const former = formerOf(data, which);
 	const kept = former.filter((n) => n.toLowerCase() !== name.toLowerCase());
 	if (!kept.some((n) => n.toLowerCase() === was.toLowerCase())) kept.push(was);
 	former.splice(0, former.length, ...kept);
 	setName(data, which, name);
-	return null;
+	// The name is this property's now: another that had it once no longer reads it.
+	for (const other of OWNED_KEYS) {
+		const names = formerOf(data, other);
+		names.splice(0, names.length, ...names.filter((n) => n.toLowerCase() !== name.toLowerCase()));
+	}
+}
+
+/** The name the person gave a property, or "" while it has the prefix's. */
+export function ownName(data: AnvilToolsData, which: OwnedProperty): string {
+	const name = nameOf(data, which);
+	return name === byPrefix(data, which) ? "" : name;
+}
+
+/** Each name the properties had, to the one now in use. */
+export function oldPropertyNames(data: AnvilToolsData): Record<string, string> {
+	return oldNames(OWNED_KEYS.map((which) => ({ name: nameOf(data, which), former: formerOf(data, which) })));
 }
 
 /**
- * Changes the prefix: each property named by the old one takes the new one. Returns
+ * Changes the prefix, blank being anv-: each property named by the old one takes the new one. Returns
  * why the prefix can't be one, leaving it as it was, or null.
  */
 export function setPropertyPrefix(data: AnvilToolsData, given: unknown): string | null {
-	const prefix = typeof given === "string" ? given.trim() : "";
-	const problem = prefixProblem(prefix);
-	if (problem) return problem;
+	const prefix = cleanPrefix(given);
 	if (prefix === data.propertyPrefix) return null;
-	const byOld = OWNED_KEYS.filter((which) => nameOf(data, which) === byPrefix(data, which));
+	const byOld = OWNED_KEYS.filter((which) => !ownName(data, which));
+	const problem = ownedPrefixProblem(prefix, OWNED_KEYS.map((which) => ownName(data, which) || prefix + OWNED_PROPERTIES[which].end));
+	if (problem) return problem;
 	data.propertyPrefix = prefix;
-	for (const which of byOld) renameProperty(data, which, byPrefix(data, which));
+	for (const which of byOld) take(data, which, byPrefix(data, which));
 	return null;
 }
 

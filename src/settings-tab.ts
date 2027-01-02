@@ -10,10 +10,12 @@
 import { App, PluginSettingTab, Setting, SettingDefinition, SettingDefinitionItem } from "obsidian";
 import type AnvilToolsPlugin from "../main";
 import { addCommitText, addDesktopOnlyBadge } from "./kit/ui/fields";
+import { notePropertyItems } from "./kit/ui/note-properties";
 import { asCards, paletteListDefinition } from "./kit/ui/settings";
 import { anvilSubfolder } from "./modules/context";
 import { MODULES, TOOL_JOBS, ToolModule, sectionRow } from "./modules";
-import { OwnedProperty, byPrefix, nameOf, renameProperty, setPropertyPrefix } from "./property-names";
+import { RENAME_OLD_COMMAND } from "./old-properties";
+import { OwnedProperty, byPrefix, ownName, renameProperty, setPropertyPrefix } from "./property-names";
 import { SamplesModal } from "./samples-modal";
 import { foldable, markOn } from "./settings-folds";
 
@@ -199,58 +201,30 @@ export class AnvilToolsSettingTab extends PluginSettingTab {
 	private propertiesGroup(): SettingDefinitionItem {
 		const { plugin } = this;
 		const { data } = plugin;
-		const changed = async (redraw: boolean): Promise<void> => {
-			await plugin.save();
-			plugin.moduleEvents.trigger("changed");
-			if (redraw) this.update();
-		};
 		return {
 			type: "group",
 			id: "note-properties",
 			heading: "Note properties",
-			items: [
-				{
-					name: "Prefix",
-					id: "property-prefix",
-					desc:
-						"What the properties the tools own start with, as in every Anvil plugin: anv- unless you change it. " +
-						"Blank for none. Notes that use a name a property had still work.",
-					aliases: ["property prefix"],
-					render: (setting: Setting) =>
-						addCommitText(setting, {
-							value: data.propertyPrefix,
-							placeholder: "anv-",
-							commit: async (value) => {
-								const problem = setPropertyPrefix(data, value);
-								if (problem) return problem;
-								// The names that followed the prefix change with it.
-								await changed(true);
-								return null;
-							},
-						}),
+			items: notePropertyItems<OwnedProperty>({
+				prefix: data.propertyPrefix,
+				rows: OWNED_ROWS.map(({ which, module, name, desc }) => ({
+					key: which,
+					name,
+					desc,
+					own: ownName(data, which),
+					byPrefix: byPrefix(data, which),
+					visible: () => plugin.isOn(module),
+				})),
+				command: RENAME_OLD_COMMAND,
+				rename: async (key, name) => {
+					const problem = key === "prefix" ? setPropertyPrefix(data, name) : renameProperty(data, key, name);
+					if (problem) return problem;
+					await plugin.save();
+					plugin.moduleEvents.trigger("changed");
+					return null;
 				},
-				...OWNED_ROWS.map(
-					({ which, module, name, desc }): SettingDefinition => ({
-						name,
-						id: `property-${which}`,
-						desc,
-						aliases: [`${name} property`],
-						visible: () => plugin.isOn(module),
-						render: (setting: Setting) =>
-							addCommitText(setting, {
-								value: nameOf(data, which),
-								placeholder: byPrefix(data, which),
-								commit: async (value) => {
-									const problem = renameProperty(data, which, value);
-									if (problem) return problem;
-									// Left blank, it's back to the prefix and its name: show that.
-									await changed(!value.trim());
-									return null;
-								},
-							}),
-					})
-				),
-			],
+				redraw: () => this.update(),
+			}),
 		};
 	}
 

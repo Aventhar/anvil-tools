@@ -3,7 +3,7 @@
  */
 
 import { NoteStylesSettings, cleanNoteStyles, defaultNoteStylesSettings } from "./notestyles/model";
-import { SUITE_PREFIX, prefixProblem } from "./property-names";
+import { SUITE_PREFIX, prefixProblem, setPropertyPrefix } from "./property-names";
 import { FoldSettings, defaultFoldSettings } from "./modules/fold-properties";
 import { DictionarySettings, defaultDictionarySettings } from "./modules/spellcheck-dictionary";
 import { TrashSettings, defaultTrashSettings } from "./modules/obsidian-trash";
@@ -132,6 +132,9 @@ export function loadSettings(saved: SavedData | null): AnvilToolsData {
 		if (typeof view.overrideProperty !== "string") data.noteView.overrideProperty = "default-view";
 		if (typeof view.lockProperty !== "string") data.noteView.lockProperty = "locked";
 	}
+	// A blank prefix, which used to mean none, is anv-. The names it gave are still read;
+	// if the new ones can't be had, they stay as the properties' own.
+	if (!data.propertyPrefix && setPropertyPrefix(data, "")) data.propertyPrefix = SUITE_PREFIX;
 	// A file from a newer version keeps its number, so going back and forward again
 	// does not run steps twice.
 	data.dataVersion = Math.max(from, DATA_VERSION);

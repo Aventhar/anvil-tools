@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadSettings } from "../src/settings";
-import { pruneFormer, renameProperty, setPropertyPrefix } from "../src/property-names";
+import { oldPropertyNames, ownName, pruneFormer, renameProperty, setPropertyPrefix } from "../src/property-names";
 import { decide } from "../src/modules/fold-properties";
 import { isLocked } from "../src/modules/note-default-view";
 
@@ -40,11 +40,33 @@ describe("owned property names", () => {
 		const data = loadSettings(null);
 		setPropertyPrefix(data, "a b");
 		expect(data.propertyPrefix).toBe("anv-");
-		setPropertyPrefix(data, "");
+		setPropertyPrefix(data, "x-");
 		const again = loadSettings(JSON.parse(JSON.stringify(data)) as typeof data);
-		expect(again.propertyPrefix).toBe("");
-		expect(again.noteView.lockProperty).toBe("locked");
+		expect(again.propertyPrefix).toBe("x-");
+		expect(again.noteView.lockProperty).toBe("x-locked");
 		expect(again.noteView.formerLockProperties).toEqual(["anv-locked"]);
+	});
+
+	it("take a blank prefix as anv-, entered or saved before", () => {
+		const data = loadSettings(null);
+		setPropertyPrefix(data, "x-");
+		expect(setPropertyPrefix(data, " ")).toBeNull();
+		expect(data.propertyPrefix).toBe("anv-");
+		expect(data.noteView).toMatchObject({ lockProperty: "anv-locked", formerLockProperties: ["x-locked"] });
+
+		const saved = loadSettings(null);
+		saved.propertyPrefix = "";
+		saved.noteView.lockProperty = "locked";
+		saved.noteView.formerLockProperties = ["anv-locked"];
+		saved.noteView.overrideProperty = "opens-in";
+		const again = loadSettings(JSON.parse(JSON.stringify(saved)) as typeof saved);
+		expect(again.propertyPrefix).toBe("anv-");
+		expect(again.noteView).toMatchObject({ lockProperty: "anv-locked", formerLockProperties: ["locked"], overrideProperty: "opens-in" });
+
+		saved.noteView.overrideProperty = "anv-locked";
+		const clash = loadSettings(JSON.parse(JSON.stringify(saved)) as typeof saved);
+		expect(clash.propertyPrefix).toBe("anv-");
+		expect(clash.noteView).toMatchObject({ lockProperty: "locked", overrideProperty: "anv-locked" });
 	});
 
 	it("say why a name or prefix can't be one, and keep what they had (T5)", () => {
@@ -56,5 +78,17 @@ describe("owned property names", () => {
 		expect(data.noteStyles.formerProperties).toEqual([]);
 		expect(renameProperty(data, "style", "look")).toBeNull();
 		expect(data.noteStyles.property).toBe("look");
+	});
+
+	it("have no name of their own until given one, and can't share one", () => {
+		const data = loadSettings(null);
+		expect(ownName(data, "view")).toBe("");
+		expect(renameProperty(data, "view", "anv-locked")).toMatch(/another/);
+		expect(renameProperty(data, "view", "opens-in")).toBeNull();
+		expect(ownName(data, "view")).toBe("opens-in");
+		expect(oldPropertyNames(data)["anv-default-view"]).toBe("opens-in");
+		expect(renameProperty(data, "lock", "anv-default-view")).toBeNull();
+		expect(data.noteView.formerOverrideProperties).not.toContain("anv-default-view");
+		expect(oldPropertyNames(data)).not.toHaveProperty("anv-default-view");
 	});
 });
